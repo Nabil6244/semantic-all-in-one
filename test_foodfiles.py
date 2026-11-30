@@ -604,3 +604,59 @@ class TestFrontLoadedClips(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_host_rhythm_opens_with_host_and_keeps_words():
+    from foodfiles import runner
+    rows = [dict({c: "" for c in ("line", "shot", "item", "title", "name", "year", "place", "visual", "stamp", "note",
+                                  "rows", "source", "find", "url")}, **kw) for kw in (
+        {"line": "Walk up to the counter, ask for a serum, and pay one hundred and fifty dollars for it today.", "shot": "big",
+         "rows": "$150 = SERUM"},
+        {"line": "Number seven is the snail essence.", "item": "7", "name": "SNAIL"},
+        {"line": "It sounds like a dare.", "shot": "scene", "visual": "a snail"},
+    )]
+    words = " ".join(r["line"] for r in rows)
+    out = runner.host_rhythm([dict(r) for r in rows], log=lambda m: None)
+    assert out[0]["shot"] == "host" and out[1]["shot"] == "big"           # cut at a comma: host says the first half
+    assert " ".join(r["line"] for r in out) == words
+    assert out[-1]["shot"] == "host"                                      # the line after a #N card
+
+
+def test_wall_drops_fragment_counters():
+    from foodfiles import wall_moments as W
+    assert not W.clean_counter({"value": 3, "fmt": {}, "caption": "AISLES PAST THE PAPER"})
+    assert not W.clean_counter({"value": 2, "fmt": {"suf": "%"}, "caption": "NIACINAMIDE TO HELP YOUR"})
+    assert not W.clean_counter({"value": 8, "fmt": {}, "caption": "MOISTURIZER"})
+    assert W.clean_counter({"value": 96, "fmt": {"suf": "%"}, "caption": "SNAIL FILTRATE"})
+
+
+def test_skin_care_is_wired_into_the_app():
+    root = Path(__file__).resolve().parent
+    app_src = (root / "app.py").read_text(encoding="utf-8")
+    for hook in ("from ui import skincare_section as _sk_section", "_sk_section.activate(self)", "_sk_section.cta(self, action)",
+                 "_sk_section.sync_cta(self)", "_sk_section.resume_on_open(self)", 'return "Skin Care"',
+                 '("sk_generate", "sk_render", "sk_cancel")'):
+        assert hook in app_src, hook
+    from ui import style_registry as R
+    import export_state
+    import visual_bridge
+    from ui import skincare_section as S
+    from autorun import job as J
+    import make_video as MV
+    assert "Skin Care" in R.STANDALONE and R.group_of("Skin Care") == "Explainers"
+    assert "Skin Care" in R.EXTRA_CARDS and "Skin Care" in R.EXTRA_BLURBS
+    assert export_state.STYLE_LABELS["skincare"] == "Skin Care"
+    assert visual_bridge.OWNERS["skincare"][0] == "_sk_active"
+    assert S.STYLE == "Skin Care" and "mia" in S.HOSTS.values() and next(iter(S.VOICES.values())) == "en-US-AvaNeural"
+    assert J.STYLES["skin-care"]["fields"]["csv"] == "_sk_csv_var" and MV.STYLES["skin-care"][3] == "Skin Care"
+    src = (root / "ui" / "skincare_section.py").read_text(encoding="utf-8")
+    assert "_ff_" not in src and '"foodfiles"' not in src            # never shares the Food Files page's settings or folder
+
+
+def test_mia_host_pack_is_a_woman_with_her_own_brand():
+    import json
+    meta = json.loads((Path(__file__).resolve().parent / "foodfiles" / "hosts" / "mia" / "host.json").read_text())
+    assert meta["who"] == "woman" and meta["voice"] == "Aoede" and meta["brand"] == "SKIN FILES"
+    from prepper_host import flowvoice as fv
+    p = fv.clip_prompt(meta, "Hello there.")
+    assert "The woman from the reference pictures" in p and "She speaks" in p and " he " not in p.lower()

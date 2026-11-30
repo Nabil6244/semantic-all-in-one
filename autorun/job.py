@@ -59,6 +59,8 @@ STYLES: Dict[str, Dict[str, Any]] = {
                        fields={"script": "_ph_script_var", "csv": "_ph_csv_var", "voice": "_ph_voice_var"}),
     "food-files": _s("Food Files", "optional", "foodfiles/csv_prompt.txt", voice="optional",
                      fields={"script": "_ff_script_var", "csv": "_ff_csv_var", "voice": "_ff_voice_var"}),
+    "skin-care": _s("Skin Care", "optional", "foodfiles/csv_prompt.txt", voice="optional",
+                    fields={"script": "_sk_script_var", "csv": "_sk_csv_var", "voice": "_sk_voice_var"}),
     "senior-trivia": _s("Senior Trivia", "required", "senior_trivia/csv_prompt.txt", voice="optional", fields={"csv": "_st_csv_var"}),
 }
 VOICE_EXT = (".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg")
@@ -93,6 +95,8 @@ def make_job(style: str, voice: str = "", script: str = "", csv: str = "", title
         raise JobError("the prepper-host style needs a Prepper Host CSV (--csv) or the script (--script)")
     if style == "food-files" and c is None and s is None:
         raise JobError("the food-files style needs a Food Files CSV (--csv) or the script (--script)")
+    if style == "skin-care" and c is None and s is None:
+        raise JobError("the skin-care style needs a Skin Care CSV (--csv, Food Files columns) or the script (--script)")
     if c is None and STYLES[style]["csv"] == "required":
         raise JobError(f"the {style} style needs a CSV (--csv); write it with: make_video.py prompt --style {style}")
     o = Path(out).expanduser().resolve() if out else None

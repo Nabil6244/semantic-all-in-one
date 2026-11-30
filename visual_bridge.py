@@ -271,6 +271,13 @@ OWNERS["prepper_host"] = ("_ph_active", _ph_dir)   # Prepper Host Flow pictures 
 OWNERS["foodfiles"] = ("_ff_active", _ff_dir)      # Food Files Flow pictures (ui/foodfiles_section.py)
 
 
+def _sk_dir(ws) -> Path:
+    return Path(ws.root) / "state" / "skincare" / "assets"
+
+
+OWNERS["skincare"] = ("_sk_active", _sk_dir)       # Skin Care Flow pictures (ui/skincare_section.py)
+
+
 def spec_rows(images_dir: Path, spec: dict) -> List:
     """The plan's pictures as table rows (made ones seeded into the manifest), in plan order. Main-thread safe: only files."""
     import json

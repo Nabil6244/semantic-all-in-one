@@ -98,7 +98,8 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     spare = {}
     for _pass in range(3):
         vo = fv.build(rows2, clips, edge_voice, log=log, cloned=cloned, tight=True, spare=spare)
-        spec = director.direct(rows2, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "")
+        spec = director.direct(rows2, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "",
+                               brand=meta.get("brand") or "FOOD FILES")
         fv.attach(spec, rows2, vo["said"])
         bad = sliver_cuts(spec, vo.get("cuts") or {})
         if not bad:
@@ -133,6 +134,8 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
         rows = _rows_from_script(text)
     meta = _host.load(host or "theo")
     size = size_for(preview)
+    if talking in ("flow", "budget", True) and rows:
+        rows = host_rhythm(rows, log=log)
 
     # the host pack comes first: every host picture and clip is made from it
     if (not meta.get("portrait") or not meta.get("set_image")) and use_flow and not (cancel and cancel()):
@@ -151,7 +154,8 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
         talking = False
 
     vo = _voice(csvplan.script_of(rows), voice_file, edge_voice, log)
-    spec = director.direct(rows, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "")
+    spec = director.direct(rows, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "",
+                           brand=meta.get("brand") or "FOOD FILES")
     if talking in ("flow", "budget"):
         if voice_file:
             log("food files: Flow voice needs the Edge voice for the other lines; your voice file is used as it is")
@@ -177,7 +181,7 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
         tprompt = thumb_row["visual"] or "{host} looking shocked, holding a strange old candy up to the camera"
         tlines = [x.strip() for x in (thumb_row["title"] or title or "").split("|")]
     else:
-        tprompt = "{host} looking shocked at the camera, holding up a strange old snack, his studio shelves behind him"
+        tprompt = "{host} looking shocked at the camera, holding up a strange old snack, the studio shelves behind"
         words = re.sub(r"(?i)^the\s+", "", title or "").split()
         tlines = [" ".join(words[:1]).upper(), " ".join(words[1:3]).upper()] if words else ["", ""]
     tfull = _host.expand(tprompt, meta) + ". Photorealistic, bright, high contrast YouTube thumbnail photo, no text."
@@ -208,8 +212,8 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
                     fs.pictures(plain, refs=None, cancel=cancel)
                 if want_loops:
                     jobs = {f"ff_talk_{meta['name'].lower()}_{i}": (
-                        f"Photorealistic video, static medium shot on a tripod. The man from the reference pictures {meta['set']}. "
-                        f"He looks straight into the camera and talks with lively natural hand gestures. He says: \"{line}\" "
+                        f"Photorealistic video, static medium shot on a tripod. The {meta.get('who') or 'man'} from the reference pictures {meta['set']}. "
+                        f"{'She' if meta.get('who') == 'woman' else 'He'} looks straight into the camera and talks with lively natural hand gestures. He says: \"{line}\" "
                         "No music, quiet room tone. No text, no subtitles, no logos.")
                         for i, line in enumerate(TALK_LINES[len(clips):3], len(clips) + 1)}
                     made = fs.clips(jobs, refs=_host.refs(meta), cancel=cancel)
@@ -236,7 +240,7 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
     spec["real"] = real
     try:   # Wall Moments (as in War / Aviation): about 10 % of the film on the evidence wall, where numbers and twists pile up
         from . import wall_moments as _wall
-        _wall.plan(spec, vo["words"], pct=wall_pct, log=log)
+        _wall.plan(spec, vo["words"], pct=wall_pct, log=log, theme=meta.get("wall_theme"))
     except Exception as e:  # noqa: BLE001 - the video never stops for the wall
         spec.pop("wall", None)
         log(f"food files: wall moments skipped ({type(e).__name__}: {e})")
@@ -263,6 +267,53 @@ GRAVE = re.compile(r"\b(died|dead|death|deaths|dying|killed|kill|sick|ill|poison
                    r"injur\w*|victim\w*|tragic|tragedy|blind\w*|burn\w*|toxic|ruin\w*|suffer\w*|lost|crippl\w*|"
                    r"vomit\w*|seizure\w*|scar\w*|disaster|outbreak|epidemic|grief|mourn\w*|buried|bury)\b", re.I)
 TWIST = re.compile(r"(here'?s the|it gets worse|but then|turned out|weird|nobody knew|shock|!)", re.I)
+
+
+OPEN_WORDS = 170          # about the first minute of speech (172 wpm)
+OPEN_GAP = 50             # in it, the host is back on screen at least every ~50 words (~18 s)
+
+
+def host_rhythm(rows, log=print):
+    """Retention rhythm for host-led films (owner, 2026-11-30): the host's face opens the film, comes back every ~18 s in
+    the first minute, and right after every #N item card. Only rows with no card of their own (an empty shot or a plain
+    scene picture) become host rows; a first line that carries a card is cut in two at a comma or dash, the host saying
+    the first half, the card staying on the second. The words never change."""
+    if not rows:
+        return rows
+    first = rows[0]
+    if first.get("shot") != "host":
+        bare = not first.get("shot") and not any(first.get(c) for c in EXTRA_COLS)
+        if bare or first.get("shot") == "scene":
+            first.update({c: "" for c in EXTRA_COLS}) if not bare else None
+            first["shot"] = "host"
+        else:
+            words = first["line"].split()
+            cuts = [i + 1 for i, w in enumerate(words[:-4]) if i >= 4 and w[-1:] in (",", "—", ";", ":")]
+            if cuts:
+                k = min(cuts, key=lambda i: abs(i - len(words) / 2))
+                head = dict({c: "" for c in first}, line=" ".join(words[:k]), shot="host")
+                first["line"] = " ".join(words[k:])
+                rows.insert(0, head)
+            else:
+                log("food files: the first line keeps its card (no place to cut it for the host)")
+    said, last_host, fixed = 0, 0, 0
+    for i, r in enumerate(rows):
+        n = len(r["line"].split())
+        free = r.get("shot") in ("", "scene") and not r.get("item") and not (r.get("shot") == "" and any(
+            r.get(c) for c in ("title", "rows", "stamp", "place")))
+        after_item = i > 0 and bool(rows[i - 1].get("item"))
+        if r.get("shot") == "host":
+            last_host = said
+        elif free and (after_item or (said < OPEN_WORDS and said - last_host >= OPEN_GAP)):
+            r.update({c: "" for c in EXTRA_COLS if c not in ("note", "name")})
+            r["shot"] = "host"
+            last_host = said
+            fixed += 1
+        said += n
+    if fixed:
+        log(f"food files: host rhythm: the host opens the film and {fixed} more line(s) became host lines "
+            f"(every ~{OPEN_GAP} words in the first minute, and after each #N card)")
+    return rows
 
 
 def front_load(rows2, rows, spec, budget, log=print):

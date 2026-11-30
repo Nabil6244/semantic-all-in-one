@@ -118,6 +118,7 @@ from ui import senior_trivia_section as _st_section   # Senior Trivia (ui/senior
 from ui import reddit_shorts_section as _rs_section   # Reddit Shorts (ui/reddit_shorts_section.py, reddit_shorts/)
 from ui import ai_director_section as _ad_section   # AI Director (ui/ai_director_section.py, agent_kit/)
 from ui import foodfiles_section as _ff_section   # Food Files (ui/foodfiles_section.py, foodfiles/)
+from ui import skincare_section as _sk_section   # Skin Care (ui/skincare_section.py, the Food Files engine with host Mia)
 from ui import aviation_section as _av_section   # Aviation (ui/aviation_section.py, aviation/)
 from ui import game_launch_section as _gl_section   # Game Launch (ui/game_launch_section.py, game_launch/)
 from ui import ocean_section as _oc_section   # Ocean Predators (ui/ocean_section.py, ocean/)
@@ -3402,6 +3403,8 @@ class VideoGeneratorApp(ctk.CTk):
             return "Reddit Shorts"
         if getattr(self, "_ad_active", False):   # AI Director (ui/ai_director_section.py): opt-in, per session
             return _ad_section.style_name(self)   # "AI Director", or a preset card on the same page ("City Planning")
+        if getattr(self, "_sk_active", False):   # Skin Care (ui/skincare_section.py): opt-in, per session
+            return "Skin Care"
         if getattr(self, "_ff_active", False):   # Food Files (ui/foodfiles_section.py): opt-in, per session
             return "Food Files"
         if getattr(self, "_av_active", False):   # Aviation (ui/aviation_section.py): opt-in, per session
@@ -3533,6 +3536,8 @@ class VideoGeneratorApp(ctk.CTk):
                                 ("Kids Learn", _kl_section), ("Roblox Cinema", _rc_section), ("Motivation", _pc_section)):
             if choice != _sec_name:
                 _sec.deactivate(self)
+        if choice != "Skin Care":   # Skin Care (ui/skincare_section.py) off too, whichever style is picked
+            _sk_section.deactivate(self)
         if choice != "Doodle Survival":   # Doodle Survival (ui/doodle_section.py) off too, whichever style is picked
             _ds_section.deactivate(self)
         if choice != "Senior Trivia":   # Senior Trivia (ui/senior_trivia_section.py) off too, whichever style is picked
@@ -3619,6 +3624,10 @@ class VideoGeneratorApp(ctk.CTk):
             return
         if choice != "Food Files":
             _ff_section.deactivate(self)
+        if choice == "Skin Care":   # its own page (ui/skincare_section.py); nothing runs until Generate
+            _sk_section.activate(self)
+            self._sync_primary_cta()
+            return
         if choice == "Food Files":   # its own page (ui/foodfiles_section.py); nothing runs until Generate
             _ff_section.activate(self)
             self._sync_primary_cta()
@@ -7805,6 +7814,8 @@ class VideoGeneratorApp(ctk.CTk):
             _rs_section.cta(self, action)
         elif action in ("ad_generate", "ad_cancel"):
             _ad_section.cta(self, action)
+        elif action in ("sk_generate", "sk_render", "sk_cancel"):
+            _sk_section.cta(self, action)
         elif action in ("ff_generate", "ff_render", "ff_cancel"):
             _ff_section.cta(self, action)
         elif action in ("av_generate", "av_render", "av_cancel"):
@@ -8652,6 +8663,8 @@ class VideoGeneratorApp(ctk.CTk):
             return _rs_section.sync_cta(self)
         if getattr(self, "_ad_active", False) and getattr(self, "_ad_block", None) is not None:   # AI Director owns the button while its page is up
             return _ad_section.sync_cta(self)
+        if getattr(self, "_sk_active", False) and getattr(self, "_sk_block", None) is not None:   # Skin Care owns the button while its page is up
+            return _sk_section.sync_cta(self)
         if getattr(self, "_ff_active", False) and getattr(self, "_ff_block", None) is not None:   # Food Files owns the button while its page is up
             return _ff_section.sync_cta(self)
         if getattr(self, "_av_active", False) and getattr(self, "_av_block", None) is not None:   # Aviation owns the button while its page is up
@@ -9517,6 +9530,7 @@ class VideoGeneratorApp(ctk.CTk):
         _rs_section.deactivate(self, remember=False)   # Reddit Shorts likewise, until resume_on_open below
         _ad_section.deactivate(self, remember=False)   # AI Director likewise, until resume_on_open below
         _ff_section.deactivate(self, remember=False)   # Food Files likewise, until resume_on_open below
+        _sk_section.deactivate(self, remember=False)   # Skin Care likewise, until resume_on_open below
         _av_section.deactivate(self, remember=False)   # Aviation likewise, until resume_on_open below
         _gl_section.deactivate(self, remember=False)   # Game Launch likewise, until resume_on_open below
         _oc_section.deactivate(self, remember=False)   # Ocean Predators likewise, until resume_on_open below
@@ -9535,6 +9549,7 @@ class VideoGeneratorApp(ctk.CTk):
         _rs_section.resume_on_open(self)   # a project left on the Reddit Shorts page opens on it again; nothing runs until Generate
         _ad_section.resume_on_open(self)   # a project left on the AI Director page opens on it again; nothing runs until Generate
         _ff_section.resume_on_open(self)   # a project left on the Food Files page opens on it again; nothing runs until Generate
+        _sk_section.resume_on_open(self)   # a project left on the Skin Care page opens on it again; nothing runs until Generate
         _av_section.resume_on_open(self)   # a project left on the Aviation page opens on it again; nothing runs until Generate scenes
         _gl_section.resume_on_open(self)   # a project left on the Game Launch page opens on it again; nothing runs until Generate
         _oc_section.resume_on_open(self)   # a project left on the Ocean Predators page opens on it again; nothing runs until Generate

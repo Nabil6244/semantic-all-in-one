@@ -84,11 +84,14 @@ def flow_voice(meta):
 
 
 def clip_prompt(meta, line):
-    return (f"Photorealistic video, 8 seconds long, static medium shot on a tripod. The man from the reference pictures "
-            f"{meta.get('set') or ''}. He looks straight into the camera and says, clearly, at a calm natural pace: \"{line}\" "
-            "Then he stops talking and stays quiet. "
-            + (f"He speaks in the attached voice, {meta['voice']}. " if meta.get("voice")
-               else "Deep, warm, slightly gravelly American male voice, the same voice every time. ")
+    who = meta.get("who") or "man"                       # "woman" for a female host (host.json)
+    he = "She" if who == "woman" else "He"
+    return (f"Photorealistic video, 8 seconds long, static medium shot on a tripod. The {who} from the reference pictures "
+            f"{meta.get('set') or ''}. {he} looks straight into the camera and says, clearly, at a calm natural pace: \"{line}\" "
+            f"Then {he.lower()} stops talking and stays quiet. "
+            + (f"{he} speaks in the attached voice, {meta['voice']}. " if meta.get("voice")
+               else ("Warm, clear American female voice, the same voice every time. " if who == "woman"
+                     else "Deep, warm, slightly gravelly American male voice, the same voice every time. "))
             + "Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.")
 
 

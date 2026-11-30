@@ -36,6 +36,7 @@ STYLE_LABELS["doodle_ai"] = "Doodle Survival"   # ui/doodle_section.py
 STYLE_LABELS["senior_trivia"] = "Senior Trivia"   # ui/senior_trivia_section.py
 STYLE_LABELS["ai_director"] = "AI Director"   # ui/ai_director_section.py
 STYLE_LABELS["foodfiles"] = "Food Files"   # ui/foodfiles_section.py
+STYLE_LABELS["skincare"] = "Skin Care"     # ui/skincare_section.py
 # the other page styles (their render engine keys as ui/*_section.py pass them to _track_generation_start)
 STYLE_LABELS.update({"rules_horror": "Rules Horror", "voxel_map": "Voxel Map", "roblox_cinema": "Roblox Cinema", "podcast_cut": "Motivation",
                      "city_timelapse": "City Timelapse", "kids_learn": "Kids Learn", "kids_stories": "Kids Stories", "toon_tales": "Toon Tales"})

@@ -26,6 +26,7 @@ KNOWN = {
     "_av_running": ("Aviation", "mod:aviation_section"),
     "_ct_running": ("City Timelapse", "mod:city_timelapse_section"),
     "_ff_running": ("Food Files", "mod:foodfiles_section"),
+    "_sk_running": ("Skin Care", "mod:skincare_section"),
     "_gl_running": ("Game Launch", "mod:game_launch_section"),
     "_kl_running": ("Kids Learn", "mod:kids_learn_section"),
     "_ks_running": ("Kids Stories", "mod:kids_stories_section"),

@@ -251,6 +251,16 @@ EXTRA_BLURBS[FOOD_FILES] = ("A host-led countdown of real food stories, 'The Dea
 EXTRA_CARDS[FOOD_FILES] = ("\u26a0", "Deadliest-food countdowns", "A Food Files CSV or a script",
                            "Deadliest candy, snacks, energy drinks, recalls, banned foods, chains that destroyed themselves")
 
+# Skin Care (ui/skincare_section.py): the Food Files engine with a female host (Mia, Flow voice Aoede); appended here
+SKIN_CARE = "Skin Care"
+STANDALONE = STANDALONE + (SKIN_CARE,)
+GROUPS = tuple((title, names + (SKIN_CARE,) if title == "Explainers" else names) for title, names in GROUPS)
+EXTRA_BLURBS[SKIN_CARE] = ("A host-led skincare countdown, '7 Korean Anti-Aging Bottles Hiding at Walmart': the same female AI host "
+                           "(Mia) opens the film and speaks her own lines in her Flow voice, #N product cards, price compares, "
+                           "big numbers, ingredient explainers and word captions. From a Skin Care CSV (Food Files columns) or a script.")
+EXTRA_CARDS[SKIN_CARE] = ("\u2728", "Skincare countdowns", "A Skin Care CSV or a script",
+                          "Cheap vs luxury serums, anti-aging picks, ingredient label checks, best drugstore creams")
+
 
 # PK (ui/pk_section.py): the Normal video engine with the Pakistan documentary recipe (Hybrid graphics + sound, CSV graphics, English
 # on-screen text for Urdu narration, levelled voice and music); appended here so nothing above changes

@@ -65,6 +65,10 @@ Variety: use each card type where the story calls for it (a lawsuit -> folder, t
 symptoms, several places -> states, people hurt -> tally, a company's own words -> browser or page) and never the same
 card type twice in a row.
 
+Host opening (retention): the FIRST row is shot=host (the host says the hook to camera; the hook's card goes on the
+next row). In the first minute the host is on camera at least every ~50 words, and the row right after every number
+row is a host row. (The app enforces this too.)
+
 Rhythm: a new row (shot) every 4-5 seconds of speech (10-14 words). Every item: number -> 2-4 cards/pictures around the
 case -> host lines with notes -> a stamp on the fallout -> next. End with one thumbnail row:
   "",thumbnail,,"DEADLIEST | CANDY",,,,"{host} looking shocked, holding up a jawbreaker",,,,

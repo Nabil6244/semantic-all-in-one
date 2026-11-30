@@ -23,7 +23,7 @@ def _encode_shot(args):
     W, H = spec["size"]
     fps = spec["fps"]
     p = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps),
-                          "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", str(crf), "-pix_fmt", "yuv420p",
+                          "-i", "-", "-c:v", "libx264", "-preset", os.environ.get("FOOD_FILES_PRESET", "veryfast"), "-crf", str(crf), "-pix_fmt", "yuv420p",
                           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", out], stdin=subprocess.PIPE)
     try:
         for fr in range(f0, f1):

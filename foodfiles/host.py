@@ -75,8 +75,8 @@ def pack_jobs(meta):
                                   f"grey studio backdrop, even soft light. {LOOK}"}, False))
     if not meta.get("set_image"):
         jobs.append(("set", {f"ff_host_{meta['name'].lower()}_set":
-                             f"The man from the reference picture, {meta['look']}, {meta['set']}. Medium shot from the chest up, "
-                             f"he looks straight into the camera mid-sentence with one hand raised in a small gesture, centred "
+                             f"The {meta.get('who') or 'man'} from the reference picture, {meta['look']}, {meta['set']}. Medium shot from the chest up, "
+                             f"{'she' if meta.get('who') == 'woman' else 'he'} looks straight into the camera mid-sentence with one hand raised in a small gesture, centred "
                              f"framing, the microphone at the lower edge of the frame. {LOOK}"}, True))
     return jobs
 
@@ -116,7 +116,8 @@ POSES = (   # free test mode (talking="stills"): Flow pictures of the host at hi
 def pose_jobs(meta):
     """{key: prompt} for the host's still poses (same face, clothes and set as his pack)."""
     return {f"ff_host_{meta['name'].lower()}_pose_{i + 1}":
-            f"The man from the reference pictures, {meta['look']}, {meta['set']}. Medium shot from the chest up, he is {pose}, "
+            f"The {meta.get('who') or 'man'} from the reference pictures, {meta['look']}, {meta['set']}. Medium shot from the chest up, "
+            f"{'she' if meta.get('who') == 'woman' else 'he'} is {pose}, "
             f"centred framing, the microphone at the lower edge of the frame. {LOOK}"
             for i, pose in enumerate(POSES)}
 
