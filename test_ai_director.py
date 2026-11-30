@@ -199,10 +199,190 @@ def test_mix_rules_flag_clip_blocks_repeats_and_slow_pace():
     from agent_kit import kit
     sc = lambda n, a, b, kind='graphic', tpl='sat', media='': {'name': n, 'start': a, 'end': b, 'kind': kind, 'tpl': tpl, 'media': media, 'hooks': ['pop:x'] * 3}
     clips = [sc(f'c{i}', i * 3, i * 3 + 3, 'footage', 'foot', f'/m/a{i % 2}.mp4') for i in range(3)]
-    probs = kit._mix_rules(clips + [sc('g1', 9, 15), sc('g2', 15, 18)], 18, 'city_lens')
+    probs = kit._mix_rules(clips + [sc('g1', 9, 19), sc('g2', 19, 21), sc('g3', 21, 25, tpl='chart')], 25, 'city_lens')
     text = '\n'.join(probs)
     assert '3 footage scenes in a row' in text
     assert 'already shown' in text            # a0 again 6 s later
     assert 'twice in a row' in text           # sat, sat
-    assert 'g1: 6.0s' in text                  # slower than city_lens pace
+    assert 'g1: 10.0s' in text                 # one picture held too long
+    assert 'g2: 2.0s; too short' in text       # filler cut too fast
     assert not kit._mix_rules([sc('a', 0, 3), sc('b', 3, 6, tpl='chart')], 6, 'doc_teal')
+
+
+def test_visual_rules_flag_filler_and_repeated_pictures(tmp_path):
+    import json
+    from agent_kit import kit
+    (tmp_path / 'scenes').mkdir()
+    words = [{'w': w, 's': i * 0.5, 'e': i * 0.5 + 0.4} for i, w in enumerate(
+        'the bayous flood every spring storm . voters rejected zoning three times . parking lots cover downtown blocks .'.split())]
+    go = lambda a: "import * as T from '/@scene/tpl.js';\nawait T.go(" + json.dumps(a) + ');\n'   # noqa: E731
+    sc = []
+    for i, (a, b, shows, args) in enumerate([(0, 3, ['bayous', 'flood'], {'tpl': 'sat', 'map': 'metro', 'focus': 'Downtown', 'chip': 'x'}),
+                                              (3, 6, ['Houston'], {'tpl': 'sat', 'map': 'metro', 'focus': 'Downtown', 'chip': 'y'}),
+                                              (6, 9, ['parking lots'], {'tpl': 'grid', 'split': 1})]):
+        n = f's{i}'
+        (tmp_path / 'scenes' / f'{n}.html').write_text(go(args))
+        sc.append({'name': n, 'start': a, 'end': b, 'kind': 'graphic', 'tpl': args['tpl'], 'shows': shows})
+    text = '\n'.join(kit._visual_rules(tmp_path, sc, words))
+    assert 's1: nothing on screen comes from what is said' in text     # a generic city map over "voters rejected zoning"
+    assert 's1: looks the same as s0' in text                          # same template, map and place, other caption
+    assert 's0: nothing' not in text and 's2: nothing' not in text
+
+
+def test_render_all_needs_a_fresh_still_audit(tmp_path):
+    import json, time
+    from agent_kit import kit
+    (tmp_path / 'scenes').mkdir(); (tmp_path / 'look').mkdir()
+    (tmp_path / 'plan.json').write_text(json.dumps({'scenes': []}))
+    assert 'audit_stills' in kit._audit_ok(tmp_path)
+    (tmp_path / 'look' / 'audit.json').write_text(json.dumps({'time': time.time() + 5}))
+    assert kit._audit_ok(tmp_path) == ''
+
+
+def test_ink_tells_an_empty_frame_from_a_drawn_one():
+    from PIL import Image, ImageDraw
+    from agent_kit import kit
+    empty = Image.new('RGB', (1920, 1080), (40, 42, 46))
+    drawn = empty.copy(); ImageDraw.Draw(drawn).ellipse([600, 300, 1300, 800], outline=(240, 150, 40), width=40)
+    assert kit._ink(empty) < 0.004 < kit._ink(drawn)
+
+
+def test_visual_sig_counts_the_words_of_a_number_card():
+    from agent_kit import kit
+    assert kit._visual_sig({'tpl': 'num', 'to': 7.5}) != kit._visual_sig({'tpl': 'num', 'to': 640})
+    assert kit._visual_sig({'tpl': 'sat', 'map': 'core', 'chip': 'a'}) == kit._visual_sig({'tpl': 'sat', 'map': 'core', 'chip': 'b'})
+
+
+def test_clip_label_must_name_what_the_clip_shows(tmp_path):
+    import json
+    from agent_kit import kit
+    (tmp_path / 'scenes').mkdir(); (tmp_path / 'media').mkdir()
+    kit._remember_about(tmp_path, tmp_path / 'media' / 'a_wiki1.jpg', 'Greenway Plaza office towers, Houston')
+    words = [{'w': w, 's': i * 0.5} for i, w in enumerate('uptown rises with the galleria and greenway towers'.split())]
+    sc = [{'name': 's0', 'start': 0, 'end': 2, 'kind': 'photo', 'media': str(tmp_path / 'media' / 'a_wiki1.jpg'), 'shows': ['Uptown and the Galleria']},
+          {'name': 's1', 'start': 2, 'end': 4, 'kind': 'photo', 'media': str(tmp_path / 'media' / 'a_wiki1.jpg'), 'shows': ['Greenway Plaza']}]
+    text = '\n'.join(kit._visual_rules(tmp_path, sc, words))
+    assert 's0: its label names galleria, uptown' in text
+    assert 's1: its label' not in text
+
+
+def test_clip_fits_reads_the_photo_title_not_the_search_words(tmp_path):
+    from agent_kit import kit
+    (tmp_path / 'media').mkdir()
+    f = tmp_path / 'media' / 'river_oaks_houston_house_wiki1.jpg'
+    kit._remember_about(tmp_path, f, 'HoustonFireStation3RiverOaks')
+    assert not kit.clip_fits(tmp_path, str(f), 'mansions in River Oaks ban strip clubs and factories', region={'houston'} | {'river', 'oaks'})
+    assert kit.clip_fits(tmp_path, str(f), 'a fire station in the neighborhood', region={'houston'})
+    g = tmp_path / 'media' / 'houston_highway_traffic_pexels9.mp4'
+    assert kit.clip_fits(tmp_path, str(g), 'the freeway traffic jams every day on the highway')
+
+
+def test_number_card_needs_a_picture_and_a_number(tmp_path):
+    import agent_kit.kit as kit
+    (tmp_path / "scenes").mkdir()
+    calls = {"n1": {"tpl": "num", "to": 7.5, "unit": "M", "chip": "metro"},
+             "n2": {"tpl": "num", "v": "Tens of thousands", "map": "metro_sat"},
+             "n3": {"tpl": "num", "pre": "$", "to": 330, "unit": "K", "img": "media/house.jpg"},
+             "n4": {"tpl": "num", "to": 40, "icon": "house", "n": 40}}
+    for k, a in calls.items():
+        (tmp_path / "scenes" / f"{k}.html").write_text(f"await T.go({json.dumps(a)});")
+    scenes = [{"name": k, "kind": "graphic", "tpl": "num", "start": i * 4, "end": i * 4 + 4} for i, k in enumerate(calls)]
+    probs = " | ".join(kit._visual_rules(tmp_path, scenes, []))
+    assert "n1: number card 7.5M on an empty ground" in probs
+    assert "n2: number card 'Tens of thousands' has no number" in probs
+    assert "n3:" not in probs and "n4:" not in probs
+
+
+def test_geo_brief_pack_is_wired(tmp_path):
+    """The geopolitics look (every line drawn, dark maps, briefing cards) is offered everywhere a pack is chosen."""
+    from agent_kit import kit, runner
+    from ui import ai_director_section as S
+    from ui import style_registry as R
+    import agent_kit_mcp as M
+    import studio_mcp
+    pack = ROOT / "agent_kit" / "looks" / "geo_brief"
+    for f in ("look.css", "palette.js", "brief.js", "README.md", "thumb.png", "preview.jpg", "sound.json", "sound/bed.opus",
+              "fonts/Anton-Regular.ttf", "fonts/Inter-Bold.ttf", "fonts/JetBrainsMono-Bold.ttf", "examples/plan.json"):
+        assert (pack / f).exists(), f
+    assert "geo_brief" in S.PACKS.values() and "geo_brief" in runner.PACKS and "geo_brief" in kit._PACK_IMPORTS
+    assert "geo_brief" in kit.SHORT_FORM_NAMES and "geo_brief" in kit.GRADES and "geo_brief" in studio_mcp.AI_PACKS
+    assert S.PRESETS["Geo Brief"] == "geo_brief" and R.BUILT_ON["Geo Brief"] == "AI Director"
+    assert any("Geo Brief" in names for title, names in R.GROUPS if title == "Documentary")
+    g = M.guide("geo_brief")
+    assert "Your look pack: geo_brief" in g and "\n## 3D first" not in g and "THE HARD RULE" in g
+    assert "fill" in M.TOOLS["map"][2]
+    P = tmp_path / "p"
+    (P / "scenes").mkdir(parents=True)
+    (P / "plan.json").write_text(json.dumps({"look": "geo_brief"}), encoding="utf-8")
+    (P / "scenes" / "a.html").write_text("window.renderAt = async (t) => {};", encoding="utf-8")
+    page = kit._page(P / "scenes" / "a.html", P).read_text(encoding="utf-8")
+    assert "/agent_kit/looks/geo_brief/look.css" in page and "geo_brief/brief.js" in page
+
+
+def test_geo_brief_pictures_follow_their_own_line(tmp_path):
+    """geo_brief has no templates: every graphic says what it draws for its line, nothing is drawn twice, and a scene
+    file that is another scene's drawing with new labels is refused."""
+    from agent_kit import kit
+    P = tmp_path / "p"
+    (P / "voice").mkdir(parents=True)
+    (P / "scenes").mkdir()
+    text = ("Neptune missiles struck the railway side of the bridge . petrol is limited to twenty litres a car . "
+            "the governor said repairs will take weeks . then all of Sevastopol lost power .")
+    words = [{"w": w, "s": i * 0.4, "e": i * 0.4 + 0.3} for i, w in enumerate(text.split())]
+    (P / "voice" / "words.json").write_text(json.dumps(words), encoding="utf-8")
+    ends = [0.0, 4.0, 7.6, 11.2, 14.6]
+    draws = ["arch bridge at night, Neptune missile trails hit the railway deck",
+             "fuel pump readout counting to twenty litres with a LIMIT stamp",
+             "faceless governor bust with name tag, repairs weeks chip",
+             "Sevastopol skyline at night, every window going dark, power lines dead"]
+    def scenes(over=None):
+        over = over or {}
+        out = []
+        for i, d in enumerate(draws):
+            sc = {"name": f"s{i}", "start": ends[i], "end": ends[i + 1], "kind": "graphic", "draw": d, "shows": d.split(", "),
+                  "hooks": ["pop:" + text.split()[int(ends[i] / 0.4) + 1], "pop:" + text.split()[int(ends[i] / 0.4) + 2]]}
+            sc.update(over.get(i, {}))
+            out.append(sc)
+        return out
+    good = kit._geo_brief_rules(P, scenes(), words, 14.6)
+    assert good == [], good
+    bad = "\n".join(kit._geo_brief_rules(P, scenes({1: {"draw": ""}, 2: {"draw": "a tank rolling across a snowy field near trees"},
+                                                       3: {"draw": draws[0]}, 0: {"tpl": "num"}}), words, 14.6))
+    assert "s1: `draw` is missing" in bad and "s2: what it draws" in bad and "s3: draws nearly the same picture as s0" in bad
+    assert "s0: uses tpl" in bad
+    long = scenes({0: {"end": 9.0}, 1: {"start": 9.0}})
+    assert "s0: 9.0s for one picture" in "\n".join(kit._geo_brief_rules(P, long, words, 14.6))
+    body = "s.innerHTML = B.defs() + B.night({moon: [1500, 170]}) + B.bridge(960, 640, 1700, {broken: K.prog(t, 1, .8)}) + B.chip(1100, 500, '%s');"
+    (P / "scenes" / "s0.html").write_text(body % "Railway side", encoding="utf-8")
+    (P / "scenes" / "s3.html").write_text(body % "Sevastopol", encoding="utf-8")
+    assert "s3: its scene file is s0's drawing with new labels" in "\n".join(kit._geo_brief_rules(P, scenes(), words, 14.6))
+
+
+def test_map_fill_makes_country_and_region_shapes(tmp_path):
+    from agent_kit import kit
+    if not (ROOT / "map_scene" / "data" / "admin1.json.gz").exists():
+        pytest.skip("no map data")
+    r = kit.map_svg(str(tmp_path), "m", 30.5, 43.6, 40.5, 48.6, fill="Russia, Crimea, Nowhereland")
+    svg = (tmp_path / "scenes" / "m.svg").read_text()
+    assert 'id="f_russia" class="fill"' in svg and 'id="f_crimea" class="fill"' in svg
+    assert "f_russia, f_crimea" in r and "Not found (try another spelling): Nowhereland" in r
+
+
+def test_geo_brief_refuses_the_same_drawing_again_and_too_few_photos(tmp_path):
+    """The same main drawing (a side-on bridge) twice in a row or in too many scenes is refused, each bridge view counts
+    on its own, and real photos must be 10 %+ of a long video."""
+    from agent_kit import kit
+    P = tmp_path / "p"
+    (P / "scenes").mkdir(parents=True)
+    scenes = []
+    for i in range(20):
+        view = ["side", "low", "side", "top"][i % 4] if i < 6 else "none"
+        body = f"s.innerHTML = B.defs() + B.bridge(960, 600, 2000, {{ view: '{view}' }});" if view != "none" else f"s.innerHTML = B.kremlin(0, {i});"
+        (P / "scenes" / f"s{i}.html").write_text(body, encoding="utf-8")
+        scenes.append({"name": f"s{i}", "start": i * 4.0, "end": i * 4.0 + 4.0, "kind": "graphic", "draw": f"scene number {i} drawn here"})
+    probs = "\n".join(kit._geo_brief_rules(P, scenes, [], 80.0))
+    assert "photos: 0 real photo/footage scenes" in probs
+    assert "bridge:side as the scene before" not in probs                    # side, low, side, top: never twice in a row
+    assert "s7: the same kremlin as the scene before" in probs              # 14 Kremlins in a row
+    assert "variety: kremlin is drawn in 14 scenes" in probs and "variety: bridge:side" not in probs
+    assert kit._hero_parts("B.bridge(1, 2, 3, { view: 'low' }) + B.map(M) fetch('/@scene/region.svg')") == {"bridge:low", "map:region"}

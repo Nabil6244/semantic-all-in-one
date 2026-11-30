@@ -1,0 +1,10 @@
+// geo_brief example: "The governor, Mikhail Razvozhayev, said repairs could take weeks. Analysts at OSW say a full blockade is unlikely."
+const tOsw = K.when('analysts', 2.2), tUn = K.when('unlikely', 3.6);
+window.renderAt = async (t) => {
+  s.innerHTML = B.defs() + B.hud({ tone: 'black', glows: [[1500, 300, P.red], [300, 900, P.blue]] })
+    + B.fade(B.person(470, 1080, { s: 1.5, halo: true }), K.prog(t, 0, 0.5))
+    + B.nameTag(140, 860, 'Mikhail Razvozhayev', 'Governor of Sevastopol', { flagCode: 'ru', k: K.prog(t, 0.3, 0.5) })
+    + B.doc(940, 220, { source: 'OSW Analysis', date: 'Centre for Eastern Studies', title: 'A complete blockade of Crimea is unlikely', hl: ['unlikely'],
+      mark: K.prog(t, tUn, 0.3) > 0.5 ? ['blockade'] : [], lines: 5, k: K.prog(t, tOsw, 0.6), stampText: K.prog(t, tUn, 0.1) > 0 ? 'Unlikely' : '' });
+  cam.style.transform = K.drift(t, 5, { zoom: 0.03, x: -8, y: -4 });
+};

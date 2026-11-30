@@ -1,0 +1,11 @@
+// geo_brief example: "Then, at night, all of Sevastopol lost power."
+const tOut = K.when('power', 2.0);
+window.renderAt = async (t) => {
+  const lit = 0.75 * (1 - K.prog(t, tOut, 0.9, K.easeOutExpo)), live = 1 - K.prog(t, tOut - 0.2, 0.5);
+  s.innerHTML = B.defs() + B.night({ sky: 'navy', moon: [1620, 160], horizon: 880, stars: 80 })
+    + B.pylons(880, { n: 3, x0: 1250, x1: 1840, h: 330, live })
+    + B.skyline(880, { x0: 40, x1: 1180, seed: 8, lit, maxH: 460 }) + B.groundBand(880)
+    + B.head(960, 1010, 'Sevastopol went dark', { size: 80, hl: ['dark'], anchor: 'middle', hlColor: P.red, k: K.prog(t, tOut, 0.5) });
+  tags.innerHTML = B.defs() + B.kicker('Sevastopol', 'the same night', K.prog(t, 0, 0.5));
+  cam.style.transform = K.drift(t, 5, { zoom: 0.05, x: 10, y: -6 });
+};

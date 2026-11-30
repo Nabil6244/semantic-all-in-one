@@ -40,7 +40,9 @@ export const fade = (svg, k) => k <= 0 ? '' : `<g opacity="${cl(k).toFixed(3)}">
 // ================= grounds =================
 /** The satellite picture made by the `satellite` tool (scenes/<name>_sat.jpg), dark and grey so orange glows. lit: brighter. */
 export const sat = (name, { lit = false, x = 0, y = 0, w = 1920, h = 1080 } = {}) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${P.sat}"/><image href="/@scene/${name}_sat.jpg" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" style="filter:${lit ? 'saturate(.45) brightness(.82) contrast(1.05)' : 'saturate(.18) brightness(.6) contrast(1.12)'}"/>`;
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${P.sat}"/><image href="/@scene/${name}_sat.jpg" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" style="filter:${lit ? 'saturate(.45) brightness(.82) contrast(1.05)' : 'saturate(.18) brightness(.6) contrast(1.12)'}"/>`
+  // a soft dark edge: hides blurry fallback tiles at the corners and keeps the eye on the middle
+  + `<defs><radialGradient id="satvig" cx="50%" cy="50%" r="72%"><stop offset="62%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".7"/></radialGradient></defs><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#satvig)"/>`;
 /** Dark navy map ground with a faint dot grid (for line maps: counties, rail, beltways). */
 export const nightGround = () => `<rect width="1920" height="1080" fill="${P.night}"/><rect width="1920" height="1080" fill="url(#dots)" opacity=".7"/>`;
 /** Warm paper ground with a faint dot grid (infographics, documents, charts). */

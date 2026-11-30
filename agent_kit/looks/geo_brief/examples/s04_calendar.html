@@ -1,0 +1,11 @@
+// geo_brief example: "In ten days in November, the bridges over the small Mius river were hit four times."
+const tTen = K.when('ten', 0.6), tFour = K.when('four', 2.2), tRiver = K.when('river', 1.6);
+window.renderAt = async (t) => {
+  s.innerHTML = B.defs() + B.hud({ tone: 'navy', glows: [[420, 900, P.amber], [1600, 160, P.blue]] })
+    + B.rise(B.calendar(150, 200, { month: 'November', year: '2026', first: 6, marks: { 8: 'x', 13: 'x', 15: 'x', 17: 'x' }, k: K.prog(t, tFour, 1.2, K.linear) }), K.prog(t, 0, 0.6))
+    + B.chip(820, 250, 'Bridges over the Mius', { k: K.prog(t, 0.3, 0.4) })
+    + B.bigNum(900, 420, K.countUp(t, tFour, 0.6, 0, 4), { unit: 'ATTACKS', anchor: 'start', size: 150, k: K.prog(t, tFour, 0.4) })
+    + B.bigNum(900, 620, '10', { unit: 'DAYS', anchor: 'start', size: 150, k: K.prog(t, tTen, 0.4) })
+    + B.bigNum(900, 820, '1', { unit: 'SMALL RIVER', anchor: 'start', size: 150, color: P.blue, k: K.prog(t, tRiver, 0.4) });
+  cam.style.transform = K.drift(t, 5, { zoom: 0.03, x: -6, y: -4 });
+};

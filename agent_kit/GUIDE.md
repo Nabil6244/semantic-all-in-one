@@ -111,6 +111,12 @@ kind: graphic | footage | photo. `shows`: every concrete thing the scene puts on
   big orange numbers, a 3D grey block city. Plenty of real footage of that city (a clip about every 20 s) with place tags.
   `<link rel="stylesheet" href="/agent_kit/looks/city_lens/look.css">`. Read `agent_kit/looks/city_lens/README.md`
   before the first scene.
+- **geo_brief**: geopolitics / war news analysis. A dark navy night where every sentence is drawn as its own flat
+  picture (the bridge, the tanker, the fuel pump, the Kremlin, the factory), dark maps with coloured countries
+  (`map` tool `fill="Russia, Ukraine, Crimea"`), glowing routes and strike marks, and near-black briefing cards for
+  people, quotes, documents and numbers. **No templates**: `brief.js` (`B`) is parts only; plan.json says what each scene
+  `draw`s in its line's words and check_plan refuses repeats. `<link rel="stylesheet" href="/agent_kit/looks/geo_brief/look.css">`.
+  Read `agent_kit/looks/geo_brief/README.md` before the first scene.
 - A new look: copy a pack's folder, change colours and fonts, keep the class names.
 
 ## Scene page rules (the renderer depends on these)

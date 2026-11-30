@@ -1,0 +1,12 @@
+// geo_brief example: "Petrol is now limited to twenty litres a car, and on the black market it costs up to 450 roubles."
+const tLim = K.when('limited', 0.8), tBlack = K.when('black', 2.6);
+window.renderAt = async (t) => {
+  const litres = K.countUp(t, 0.1, Math.max(0.4, tLim - 0.1), 0, 20, 2);
+  s.innerHTML = B.defs() + B.hud({ tone: 'black', glows: [[300, 880, P.amber], [1650, 200, P.red]] })
+    + B.at(B.icon('fuel', 0, 0, { s: 3.2, c: '#5b6680', w: 3 }), 330, 470)
+    + B.readout(520, 300, litres, { label: 'Litres · allowed', size: 150 })
+    + B.stamp(1010, 640, 'Limit · 20 L', { k: K.prog(t, tLim, 0.35) })
+    + B.rise(B.readout(520, 760, 'UP TO 450 ₽', { label: 'Black-market petrol · per litre', color: P.red, size: 92 }), K.prog(t, tBlack, 0.5));
+  tags.innerHTML = B.defs() + B.kicker('Fuel in Crimea', 'per car, per visit', K.prog(t, 0, 0.5));
+  cam.style.transform = K.drift(t, 5, { zoom: 0.03, x: -8, y: -4 });
+};

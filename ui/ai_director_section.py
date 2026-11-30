@@ -28,15 +28,16 @@ from .widgets import make_button
 
 STYLE = "AI Director"
 # Style cards that open this same page with one look pack chosen (they show under their own name in the picker)
-PRESETS = {"City Planning": "city_lens"}
+PRESETS = {"City Planning": "city_lens", "Geo Brief": "geo_brief"}
 TAG = "[AI DIRECTOR]"
 AGENTS = {"Claude Code": "claude", "Gemini CLI": "gemini", "Antigravity CLI (Google AI Pro)": "antigravity"}
-VOICES = {"My voiceover file (below)": "", "Andrew (US, calm man)": "en-US-AndrewNeural", "Brian (US)": "en-US-BrianNeural",
+VOICES = {"Custom voiceover (my own file)": "", "Andrew (US, calm man)": "en-US-AndrewNeural", "Brian (US)": "en-US-BrianNeural",
           "Guy (US)": "en-US-GuyNeural", "Jenny (US, warm woman)": "en-US-JennyNeural", "Aria (US)": "en-US-AriaNeural"}
 # Tiers, mapped per AI in agent_kit/runner.py: Claude Sonnet / Opus, Antigravity Gemini Flash / top Gemini.
 MODELS = {"Fast (Sonnet / Gemini Flash)": "fast", "Best drawings, slower (Opus / top Gemini)": "best", "My plan's default": ""}
 PACKS = {"Teal documentary (3D + footage)": "doc_teal", "Cartoon history (drawn)": "history_toon",
-         "Doodle night story (drawn)": "doodle_dark", "City planning (satellite maps)": "city_lens"}
+         "Doodle night story (drawn)": "doodle_dark", "City planning (satellite maps)": "city_lens",
+         "Geopolitics brief (drawn from every line)": "geo_brief"}
 SCOPES = {"Test: first 2 minutes": 2.0, "Test: first 5 minutes": 5.0, "Whole video": 0.0}
 _ROOT = Path(__file__).resolve().parent.parent
 
@@ -77,15 +78,26 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     app._ad_block = block
 
     body = section(block, 0, 1, "Script and voice", "the AI times every scene to your voice")
+    # Paste the script here, or pick a .txt below; pasted text wins. Kept in the project (state/.../pasted_script.txt).
+    paste = ctk.CTkFrame(body, fg_color="transparent")
+    paste.grid(row=0, column=0, sticky="ew")
+    paste.grid_columnconfigure(0, weight=1)
+    ctk.CTkLabel(paste, text="Script: paste it here", font=ctk.CTkFont(size=12, weight="bold"), anchor="w").grid(row=0, column=0, sticky="w")
+    app._ad_text = ctk.CTkTextbox(paste, height=160, wrap="word", font=ctk.CTkFont(size=12))
+    app._ad_text.grid(row=1, column=0, sticky="ew", pady=(4, 0))
+    app._ad_text_count = ctk.CTkLabel(paste, text="", font=ctk.CTkFont(size=11), text_color=T.MUTED, anchor="w")
+    app._ad_text_count.grid(row=2, column=0, sticky="w")
+    app._ad_text.bind("<KeyRelease>", lambda _e: _text_changed(app))
+    app._ad_text.bind("<<Paste>>", lambda _e: app.after(50, lambda: _text_changed(app)))
     rows = ctk.CTkFrame(body, fg_color="transparent")
-    rows.grid(row=0, column=0, sticky="ew")
+    rows.grid(row=1, column=0, sticky="ew")
     rows.grid_columnconfigure(0, weight=1)
-    app._path_row(0, "Script (.txt)", app._ad_script_var, lambda: _browse(app, "script"), parent=rows,
+    app._path_row(0, "...or a script file (.txt)", app._ad_script_var, lambda: _browse(app, "script"), parent=rows,
                   placeholder_text="the narration, plain text")
     app._path_row(1, "Voiceover (optional)", app._ad_voice_var, lambda: _browse(app, "voice"), parent=rows,
                   placeholder_text="mp3 / wav of the script read aloud; empty = a free Edge voice")
     out = ctk.CTkFrame(body, fg_color="transparent")
-    out.grid(row=1, column=0, sticky="w", pady=(8, 0))
+    out.grid(row=2, column=0, sticky="w", pady=(8, 0))
     _label(out, "Voice", 0)
     ctk.CTkOptionMenu(out, values=list(VOICES), variable=app._ad_edge_var, width=260,
                       command=lambda v: _browse(app, "voice") if VOICES.get(v) == "" and not app._ad_voice_var.get().strip() else None,
@@ -151,6 +163,52 @@ def _picks(app: Any) -> dict:
     return {"script": app._ad_script_var.get().strip(), "voice": app._ad_voice_var.get().strip(), "edge": app._ad_edge_var.get(),
             "look": app._ad_look_var.get().strip(), "pack": app._ad_pack_var.get(), "model": app._ad_model_var.get(), "agent": app._ad_agent_var.get(),
             "scope": app._ad_scope_var.get()}
+
+
+def _pasted_file(app: Any) -> Optional[Path]:
+    d = _state_dir(app)
+    return d / "pasted_script.txt" if d is not None else None
+
+
+def _pasted_text(app: Any) -> str:
+    box = getattr(app, "_ad_text", None)
+    return box.get("1.0", "end").strip() if box is not None else ""
+
+
+def _text_changed(app: Any) -> None:
+    """Typing/pasting in the script box: show the word count and remember the text (after a short pause). Nothing starts."""
+    text = _pasted_text(app)
+    words = len(text.split())
+    app._ad_text_count.configure(text=(f"{words} words, about {words / 150:.1f} min of voice; this is used instead of a file"
+                                       if words else ""))
+    job = getattr(app, "_ad_text_job", None)
+    if job:
+        app.after_cancel(job)
+
+    def keep() -> None:
+        f = _pasted_file(app)
+        if f is None or getattr(app, "_ad_restoring", False):
+            return
+        try:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(_pasted_text(app) + "\n", encoding="utf-8")
+        except OSError:
+            pass
+        _save(app)   # so the page comes back with this text when the project is opened again
+    app._ad_text_job = app.after(600, keep)
+
+
+def _script_for_run(app: Any) -> str:
+    """The script file Generate uses: the pasted text (saved under a name from its first words, so every pasted
+    script gets its own work folder), else the chosen .txt."""
+    text, d = _pasted_text(app), _state_dir(app)
+    if not text or d is None:
+        return app._ad_script_var.get().strip()
+    slug = re.sub(r"[^a-z0-9]+", "_", " ".join(text.split()[:6]).lower()).strip("_")[:40] or "pasted"
+    f = d / "pasted" / f"{slug}.txt"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(text + "\n", encoding="utf-8")
+    return str(f)
 
 
 def _changed(app: Any) -> None:
@@ -316,8 +374,18 @@ def _restore(app: Any) -> None:
             v = p.get(k)
             if v is not None and (allowed is None or v in allowed):
                 var.set(v)
+        if app._ad_voice_var.get().strip():          # a chosen voice file is what Generate uses: show it in the menu
+            app._ad_edge_var.set(next(iter(VOICES)))
+        f = _pasted_file(app)
+        box = getattr(app, "_ad_text", None)
+        if box is not None:
+            box.delete("1.0", "end")
+            if f is not None and f.is_file():
+                box.insert("1.0", f.read_text(encoding="utf-8", errors="replace").strip())
     finally:
         app._ad_restoring = False
+    if getattr(app, "_ad_text", None) is not None:
+        _text_changed(app)
 
 
 def style_name(app: Any) -> str:
@@ -451,8 +519,9 @@ def on_generate(app: Any) -> None:
         messagebox.showerror("Cannot start", "Create or choose a project first.")
         return
     p = _picks(app)
+    p["script"] = _script_for_run(app)
     if not p["script"] or not Path(p["script"]).is_file():
-        messagebox.showerror("Cannot start", "Choose the script (.txt) first.")
+        messagebox.showerror("Cannot start", "Paste the script in the box, or choose a script file (.txt).")
         return
     edge = VOICES.get(p["edge"], "")
     if p["voice"] and not Path(p["voice"]).is_file():

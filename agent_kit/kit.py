@@ -11,7 +11,9 @@ A project is a folder: voice/, media/, scenes/, clips/, look/ and final.mp4 live
 
 from __future__ import annotations
 
+import hashlib
 import json
+import time
 import math
 import os
 import re
@@ -167,60 +169,104 @@ def _slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")[:40] or "item"
 
 
-def find(project: str, query: str, kind: str = "video", count: int = 3, min_seconds: float = 0) -> str:
+
+def _remember_about(P: Path, f: Path, text: str) -> None:
+    """media/about.json: what each fetched file actually shows (its own title / description), so check_plan can tell
+    a label that names something the picture is not of."""
+    af = P / "media" / "about.json"
+    try:
+        d = json.loads(af.read_text(encoding="utf-8")) if af.exists() else {}
+    except ValueError:
+        d = {}
+    d[f.name] = " ".join(text.split())[:400]
+    af.write_text(json.dumps(d, indent=0), encoding="utf-8")
+
+
+def find(project: str, query: str, kind: str = "video", count: int = 3, min_seconds: float = 0, place: str = "") -> str:
     """kind: video | photo (Pexels) | wiki (Wikimedia Commons photo: people, places, history, science).
-    Downloads up to `count` results into media/ and lists them with size, length and source."""
+    Downloads up to `count` results into media/ and lists them with size, length and source.
+    place: keep only results whose own title/description names this place (e.g. "houston"), so a clip of a hospital
+    in another country never stands in for the city's medical center. Pexels is searched over 3 pages for it."""
     P = _project(project)
     kind = (kind or "video").lower()
     out = []
+    plc = [w for w in re.split(r"[\s,]+", place.lower()) if w]
     if kind in ("video", "photo"):
         key = os.environ.get("PEXELS_API_KEY") or _settings().get("pexels_api_key", "")
         if not key:
             raise RuntimeError("no Pexels key: add it in the app's settings or set PEXELS_API_KEY")
         hdr = {"Authorization": key}
+        named = lambda url: all(w in url.lower() for w in plc)   # noqa: E731 - the Pexels page slug is its description
         if kind == "video":
-            data = _get("https://api.pexels.com/videos/search", headers=hdr,
-                        params={"query": query, "per_page": 15, "orientation": "landscape", "size": "medium"}).json()
-            for v in data.get("videos", []):
+            vids = []
+            for page in range(1, 4 if plc else 2):
+                data = _get("https://api.pexels.com/videos/search", headers=hdr,
+                            params={"query": query, "per_page": 40 if plc else 15, "page": page, "orientation": "landscape", "size": "medium"}).json()
+                vids += data.get("videos", [])
+                if not plc or sum(named(v.get("url", "")) for v in vids) >= count:
+                    break
+            for v in vids:
                 if len(out) >= count:
                     break
-                if (v.get("duration") or 0) < min_seconds:
+                if (v.get("duration") or 0) < min_seconds or (plc and not named(v.get("url", ""))):
                     continue
                 files = [f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4" and (f.get("height") or 0) >= 720]
                 if not files:
                     continue
                 f = min(files, key=lambda f: abs((f.get("height") or 0) - 1080))   # the 1080p file, not 4K
                 dst = P / "media" / f"{_slug(query)}_pexels{v['id']}.mp4"
+                _remember_about(P, dst, re.sub(r"[-/]", " ", v.get("url", "").rstrip("/").split("/")[-1]))   # the Pexels slug describes the clip
                 if not dst.exists():
                     _download(f["link"], dst)
                 out.append(f"{dst}  video {f.get('width')}x{f.get('height')} {v.get('duration')}s  pexels.com/video/{v['id']} by {v.get('user', {}).get('name', '')}")
         else:
             data = _get("https://api.pexels.com/v1/search", headers=hdr,
-                        params={"query": query, "per_page": 15, "orientation": "landscape"}).json()
-            for ph in data.get("photos", [])[:count]:
+                        params={"query": query, "per_page": 40 if plc else 15, "orientation": "landscape"}).json()
+            for ph in [p for p in data.get("photos", []) if not plc or named(p.get("url", "") + " " + (p.get("alt") or ""))][:count]:
                 dst = P / "media" / f"{_slug(query)}_pexels{ph['id']}.jpg"
                 if not dst.exists():
                     _download(ph["src"].get("large2x") or ph["src"]["original"], dst)
                 out.append(f"{dst}  photo {ph.get('width')}x{ph.get('height')}  pexels.com/photo/{ph['id']} by {ph.get('photographer', '')}")
     elif kind == "wiki":
         api = "https://commons.wikimedia.org/w/api.php"
-        data = _get(api, params={"action": "query", "format": "json", "generator": "search", "gsrsearch": f"{query} filetype:bitmap",
-                                 "gsrnamespace": 6, "gsrlimit": 12, "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime",
-                                 "iiurlwidth": 1920}).json()
-        pages = sorted((data.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
+        ii_p = {"prop": "imageinfo", "iiprop": "url|size|extmetadata|mime", "iiurlwidth": 1920}
+        try:
+            data = _get(api, params={"action": "query", "format": "json", "generator": "search", "gsrsearch": f"{query} filetype:bitmap",
+                                     "gsrnamespace": 6, "gsrlimit": 12, **ii_p}).json()
+            pages = sorted((data.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
+        except Exception:   # noqa: BLE001 - Commons blocked on some networks: the pictures of the best Wikipedia articles instead
+            wp = "https://en.wikipedia.org/w/api.php"
+            hits = _get(wp, params={"action": "query", "format": "json", "list": "search", "srsearch": query, "srlimit": 3}).json()
+            titles = "|".join(h["title"] for h in (hits.get("query") or {}).get("search", []))
+            data = _get(wp, params={"action": "query", "format": "json", "generator": "images", "titles": titles, "gimlimit": 60, **ii_p}).json() if titles else {}
+            pages = [pg for pg in (data.get("query") or {}).get("pages", {}).values()
+                     if not re.search(r"logo|map|icon|flag|seal|symbol|locator|svg|diagram|chart|coat|signature", pg.get("title", ""), re.I)]
+            qw = [w for w in re.split(r"\W+", query.lower()) if len(w) > 3]
+            pages.sort(key=lambda pg: -sum(w in pg.get("title", "").lower() for w in qw))
         for pg in pages:
             if len(out) >= count:
                 break
             ii = (pg.get("imageinfo") or [{}])[0]
-            if ii.get("mime") not in ("image/jpeg", "image/png") or (ii.get("width") or 0) < 400:
+            if ii.get("mime") not in ("image/jpeg", "image/png") or (ii.get("width") or 0) < 900:
                 continue
             meta = ii.get("extmetadata") or {}
+            if plc and not all(w in (pg.get("title", "") + " " + re.sub(r"<[^>]+>", "", (meta.get("ImageDescription") or {}).get("value", ""))).lower() for w in plc):
+                continue
             lic = re.sub(r"<[^>]+>", "", (meta.get("LicenseShortName") or {}).get("value", ""))
             artist = re.sub(r"<[^>]+>", "", (meta.get("Artist") or {}).get("value", ""))[:60]
             ext = ".png" if ii.get("mime") == "image/png" else ".jpg"
-            dst = P / "media" / f"{_slug(query)}_wiki{pg['pageid']}{ext}"
+            dst = P / "media" / f"{_slug(query)}_wiki{pg.get('pageid') or int(hashlib.md5(pg.get('title', '').encode()).hexdigest()[:8], 16)}{ext}"
             if not dst.exists():
-                _download(ii.get("thumburl") or ii["url"], dst)
+                for wait in (0, 4, 12):                 # upload.wikimedia.org rate-limits bursts (429): wait, then skip the file
+                    time.sleep(wait)
+                    try:
+                        _download(ii.get("thumburl") or ii["url"], dst)
+                        break
+                    except Exception:   # noqa: BLE001
+                        continue
+                if not dst.exists():
+                    continue
+            _remember_about(P, dst, pg.get("title", "") + " " + re.sub(r"<[^>]+>", "", (meta.get("ImageDescription") or {}).get("value", ""))[:300])
             out.append(f"{dst}  photo {ii.get('width')}x{ii.get('height')}  {lic}  {artist}  {ii.get('descriptionurl', '')}")
     else:
         raise ValueError("kind must be video, photo or wiki")
@@ -239,6 +285,7 @@ GRADES = {
     "warm": "eq=contrast=1.04:saturation=1.05,colorbalance=rs=0.05:bs=-0.04,vignette=PI/5",
     "bw": "hue=s=0,eq=contrast=1.12,vignette=PI/5",
     "city_lens": "eq=contrast=1.06:saturation=0.9:brightness=-0.01,colorbalance=rs=0.02:bs=-0.02,vignette=PI/6",
+    "geo_brief": "eq=contrast=1.08:saturation=0.6:brightness=-0.09,colorbalance=rs=-0.03:bs=0.05:bm=0.03,vignette=PI/4.5",
 }
 
 
@@ -274,10 +321,13 @@ _PACK_IMPORTS = {
     "city_lens": ("import * as C from '/agent_kit/looks/city_lens/city.js';\n"
                   "import { P, shade } from '/agent_kit/looks/city_lens/palette.js';\n"
                   "import { makeCity } from '/agent_kit/looks/city_lens/city3d.js';\n"),
+    "geo_brief": ("import * as B from '/agent_kit/looks/geo_brief/brief.js';\n"
+                  "import { P, shade } from '/agent_kit/looks/geo_brief/palette.js';\n"),
 }
 SHORT_FORM_NAMES = {"doc_teal": "K", "history_toon": "K, H, P, shade, person, personAt, OUTFITS",
                     "doodle_dark": "K, hero, heroAt, SPEED, L (light.js), P",
-                    "city_lens": "K, C (city.js), P, shade, makeCity (city3d.js)"}
+                    "city_lens": "K, C (city.js), P, shade, makeCity (city3d.js)",
+                    "geo_brief": "K, B (brief.js parts), P, shade"}
 
 
 def _pack_of(P: Path) -> str:
@@ -380,12 +430,112 @@ def scene(project: str, name: str, duration: float, html: str = "", media: str =
     return f"{out}  {_probe(out):.2f}s"
 
 
+def _ink(img) -> float:
+    """Share of the frame that is drawn: saturated colour, or dark ink on a light ground. An empty map or card is ~0."""
+    sm = img.convert("RGB").resize((320, 180))     # small text survives at this size
+    hsv = list(sm.convert("HSV").getdata())
+    light = sum(v for _, _, v in hsv) / len(hsv) > 150
+    n = sum(1 for _, s_, v in hsv if (s_ > 100 and v > 100) or (light and v < 90) or (not light and v > 175 and s_ < 70))
+    return n / len(hsv)
+
+
+def _blank(img) -> bool:
+    """A frame that is one flat ground with nothing on it (a satellite map or a document card is not blank)."""
+    from PIL import ImageStat
+    g = img.convert("L").resize((320, 180))
+    return ImageStat.Stat(g).stddev[0] < 14 and _ink(img) < 0.002
+
+
+def audit_stills(project: str, names: str = "", at: float = 0.85) -> str:
+    """Before render_all: a still of EVERY drawn scene at `at` of its length (when its reveals are done) into
+    look/audit/, contact sheets look/audit_sheet_<n>.jpg (36 a sheet, named), and automatic flags: a frame with almost
+    nothing drawn on it (empty map/card), page errors, a scene that fails. Open every sheet and fix what looks broken,
+    repeated or unrelated to its line; render_all refuses to start until an audit is newer than the plan and scenes."""
+    from PIL import Image, ImageDraw
+    P = _project(project)
+    plan = json.loads((P / "plan.json").read_text(encoding="utf-8"))
+    want = {n.strip() for n in names.split(",") if n.strip()}
+    od = P / "look" / "audit"
+    od.mkdir(parents=True, exist_ok=True)
+    flags, shots = [], []
+    for sc in plan.get("scenes", []):
+        name = sc.get("name", "")
+        if sc.get("kind", "graphic") != "graphic" or (want and name not in want):
+            continue
+        hp = P / "scenes" / (sc.get("html") or f"{name}.html")
+        if not hp.exists():
+            flags.append(f"{name}: no scene file"); continue
+        d = float(sc["end"]) - float(sc["start"])
+        try:      # one still a third of the way in (the viewer must not wait on an empty frame) and one when reveals are done
+            r = look(str(hp), times=f"{max(0.3, d * 0.3):.2f},{max(0.4, d * at):.2f}", at=float(sc["start"]), duration=d, size=480)
+        except Exception as exc:   # noqa: BLE001
+            flags.append(f"{name}: FAILED {str(exc)[:160]}"); continue
+        paths = [Path(x) for x in r.splitlines() if x.endswith(".jpg")]
+        if len(paths) < 2:
+            flags.append(f"{name}: no stills"); continue
+        early = od / f"{name}_early.jpg"
+        dst = od / f"{name}.jpg"
+        shutil.move(str(paths[0]), early)
+        shutil.move(str(paths[1]), dst)
+        if "page errors" in r:
+            flags.append(f"{name}: {r.splitlines()[-1][:200]}")
+        ink = _ink(Image.open(dst))
+        if ink < 0.003:
+            flags.append(f"{name} ({sc.get('tpl', '')}): almost nothing drawn ({ink:.1%} of the frame); an empty map or card says nothing")
+        elif _blank(Image.open(early)):
+            flags.append(f"{name} ({sc.get('tpl', '')}): still empty {d * 0.3:.1f}s in; show the main picture within the first second "
+                         "(reveal details on words, not the whole picture)")
+        early.unlink(missing_ok=True)
+        shots.append((name, sc.get("tpl", ""), dst))
+    if str(plan.get("look", "")).strip() == "geo_brief":       # the same picture again, whatever its code looks like
+        import numpy as np
+        thumbs = [(n, np.asarray(Image.open(fp).convert("L").resize((48, 27)), dtype=float)) for n, _, fp in shots]
+        for i, (n1, a1) in enumerate(thumbs):
+            for n2, a2 in thumbs[i + 1:]:
+                if float(np.abs(a1 - a2).mean()) < 6.0:
+                    flags.append(f"{n2}: looks the same as {n1}; draw this line's own picture")
+                    break
+    sheets = []
+    for k in range(0, len(shots), 36):
+        part = shots[k:k + 36]
+        sh = Image.new("RGB", (480 * 6, 270 * ((len(part) + 5) // 6)))
+        dr = ImageDraw.Draw(sh)
+        for j, (n, t, fp) in enumerate(part):
+            x, y = (j % 6) * 480, (j // 6) * 270
+            sh.paste(Image.open(fp).resize((480, 270)), (x, y))
+            dr.rectangle([x, y + 248, x + 200, y + 270], fill=(0, 0, 0))
+            dr.text((x + 4, y + 252), f"{n} {t}", fill=(255, 220, 0))
+        out = P / "look" / f"audit_sheet_{k // 36 + 1}.jpg"
+        sh.save(out, quality=80)
+        sheets.append(str(out))
+    if not want:
+        (P / "look" / "audit.json").write_text(json.dumps({"time": time.time(), "flags": flags, "sheets": sheets}), encoding="utf-8")
+    return (f"{len(shots)} stills; {len(flags)} flag(s)" + ("".join(f"\n- {x}" for x in flags)) +
+            "\nOpen every sheet and look for: empty or broken pictures, the same picture again, numbers or labels that do not "
+            "match the voice, overlapping text, pictures unrelated to their line:\n" + "\n".join(sheets))
+
+
+def _audit_ok(P: Path) -> str:
+    af = P / "look" / "audit.json"
+    deps = [P / "plan.json"] + list((P / "scenes").glob("*.html")) + list((P / "scenes").glob("*.js"))
+    newest = max((f.stat().st_mtime for f in deps if f.exists()), default=0)
+    if not af.exists() or json.loads(af.read_text()).get("time", 0) < newest - 1:
+        return ("no still audit newer than the plan and scene files: run audit_stills first, open its sheets and fix what is "
+                "empty, broken, repeated or unrelated to its line (then render_all)")
+    return ""
+
+
 def render_all(project: str, workers: int = 3) -> str:
     """Render every drawn scene in plan.json (scenes/<name>.html, timed by its start/end) in ONE call. A clip newer than
     its scene file, scenes/common.js and the word times is kept, so call it again after fixing a few scenes."""
     P = _project(project)
+    why = _audit_ok(P)
+    if why:
+        raise RuntimeError(why)
     plan = json.loads((P / "plan.json").read_text(encoding="utf-8"))
     common = [f for f in (P / "scenes").glob("*.js")] + [P / "voice" / "words.json"]
+    pack = HERE / "looks" / _pack_of(P)       # a change to the look pack's own parts (brief.js, look.css) redraws its scenes too
+    common += [f for ext in ("*.js", "*.css") for f in pack.glob(ext)] + [HERE / "lib" / "kit.js"]
     newest_dep = max((f.stat().st_mtime for f in common if f.exists()), default=0)
     lines, made, kept = [], 0, 0
     for sc in plan.get("scenes", []):
@@ -411,10 +561,12 @@ def render_all(project: str, workers: int = 3) -> str:
 # ---- map --------------------------------------------------------------------------------------------------------
 
 def map_svg(project: str, name: str, west: float, south: float, east: float, north: float, width: int = W, height: int = H,
-            countries: bool = True) -> str:
+            countries: bool = True, fill: str = "") -> str:
     """A sharp vector map of a region (Mercator, fitted to width x height): scenes/<name>.svg with land as <path id="land">
     and country borders as <path id="borders">, plus scenes/<name>.json with the projection. In a scene:
-    const proj = await (await fetch('/@scene/<name>.json')).json();  const [x, y] = K.lonlat(proj, lon, lat);"""
+    const proj = await (await fetch('/@scene/<name>.json')).json();  const [x, y] = K.lonlat(proj, lon, lat);
+    fill = "Russia, Ukraine, Crimea, Donetsk": those countries or regions (provinces, oblasts, states) as their own
+    <path id="f_<name>" class="fill"> shapes on top, so a scene can colour them (Russia maroon, Ukraine blue, Crimea glowing)."""
     import gzip
     import math
     P = _project(project)
@@ -460,13 +612,30 @@ def map_svg(project: str, name: str, west: float, south: float, east: float, nor
 
     land = path_of(f["g"] for f in json.load(gzip.open(data / "land.json.gz"))["features"])
     borders = path_of(f["g"] for f in json.load(gzip.open(data / "countries.json.gz"))["features"]) if countries else ""
+    fills, missing = [], []
+    for want in [w.strip() for w in str(fill or "").split(",") if w.strip()]:
+        key = want.lower()
+        hit = None
+        for src in ("countries", "admin1"):
+            feats = json.load(gzip.open(data / f"{src}.json.gz"))["features"]
+            hit = next((f for f in feats if key in (str(f.get("n", "")).lower(), str(f.get("iso", "")).lower() if src == "countries" else "")
+                        or key in [str(a).lower() for a in f.get("alt") or []]), None)
+            if hit:
+                break
+        d = path_of([hit["g"]]) if hit else ""
+        if d:
+            fills.append(f'<path id="f_{_slug(want).replace("-", "_")}" class="fill" d="{d}"/>')
+        else:
+            missing.append(want)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
-           f'<path id="land" d="{land}"/>' + (f'<path id="borders" d="{borders}" fill="none"/>' if borders else "") + "</svg>")
+           f'<path id="land" d="{land}"/>' + (f'<path id="borders" d="{borders}" fill="none"/>' if borders else "") + "".join(fills) + "</svg>")
     (P / "scenes" / f"{name}.svg").write_text(svg, encoding="utf-8")
     (P / "scenes" / f"{name}.json").write_text(json.dumps(proj), encoding="utf-8")
     kb = len(svg) // 1024
     return (f"{P / 'scenes' / (name + '.svg')} ({kb} KB) and {name}.json (projection). Inline the SVG with fetch('/@scene/{name}.svg') "
-            f"or use it as <img>; style #land (fill) and #borders (stroke). Place things with K.lonlat(proj, lon, lat).")
+            f"or use it as <img>; style #land (fill) and #borders (stroke). Place things with K.lonlat(proj, lon, lat)."
+            + (f" Filled shapes: {', '.join(re.findall(r'id=\"(f_[^\"]+)\"', ''.join(fills)))}." if fills else "")
+            + (f" Not found (try another spelling): {', '.join(missing)}." if missing else ""))
 
 
 # ---- terrain (real 3D relief, land and seafloor) ---------------------------------------------------------------
@@ -525,14 +694,19 @@ def terrain(project: str, name: str, west: float, south: float, east: float, nor
 # ---- satellite (city maps: real aerial picture of a city, darkened in the scene) --------------------------------------
 
 SAT_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+DARK_URL = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"   # the dark street map
 SAT_CACHE = Path.home() / ".videogen" / "satellite"
 
 
-def satellite(project: str, name: str, west: float, south: float, east: float, north: float, zoom: int = 0) -> str:
+def satellite(project: str, name: str, west: float, south: float, east: float, north: float, zoom: int = 0, style: str = "",
+              _depth: int = 0) -> str:
     """A real satellite picture of a place (Esri World Imagery tiles, cached in ~/.videogen/satellite) into
     scenes/<name>_sat.jpg (2880x1620, so the camera can push in 1.5x and stay sharp) + scenes/<name>_sat.json, a
     projection in FRAME pixels (1920x1080) like the map tool: K.lonlat(proj, lon, lat). The box is widened to 16:9.
-    zoom 0 = pick the sharpest that fits (a downtown: 15-16; a whole metro: 11-12)."""
+    zoom 0 = pick the sharpest that fits (a downtown: 15-16; a whole metro: 11-12).
+    style="dark": the dark grey street map instead (every street drawn faintly; the navy line-map ground of city_lens)."""
+    url = DARK_URL if style == "dark" else SAT_URL
+    pre = "d" if style == "dark" else ""
     import math
     from PIL import Image
     P = _project(project)
@@ -549,35 +723,83 @@ def satellite(project: str, name: str, west: float, south: float, east: float, n
     mx0, mx1, my0, my1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
     OW, OH = int(W * 1.5), int(H * 1.5)
     if not zoom:   # sharpest zoom whose tiles cover OW px across, within 400 tiles
-        zoom = max(1, min(18, int(math.ceil(math.log2(OW * 2 * math.pi / w / 256)))))
+        zoom = max(1, min(18, int(math.ceil(math.log2(OW * 2 * math.pi / w / 256))) + 1))   # one level sharper, then scaled down
     z = int(zoom)
     while True:
         tx0, tx1 = (mx0 + math.pi) / (2 * math.pi) * 2 ** z, (mx1 + math.pi) / (2 * math.pi) * 2 ** z
         ty0, ty1 = (1 - my1 / math.pi) / 2 * 2 ** z, (1 - my0 / math.pi) / 2 * 2 ** z
         n = (int(math.ceil(tx1)) - int(tx0)) * (int(math.ceil(ty1)) - int(ty0))
-        if n <= 400 or z <= 1:
+        if n <= 900 or z <= 1:
             break
         z -= 1
     canvas = Image.new("RGB", ((int(math.ceil(tx1)) - int(tx0)) * 256, (int(math.ceil(ty1)) - int(ty0)) * 256), (40, 42, 40))
+    missing = []          # tiles with no picture at this zoom (open water, edges): patched from a lower zoom below
     for x in range(int(tx0), int(math.ceil(tx1))):
         for y in range(int(ty0), int(math.ceil(ty1))):
-            f = SAT_CACHE / f"{z}_{x}_{y}.jpg"
+            f = SAT_CACHE / f"{pre}{z}_{x}_{y}.jpg"
             if not f.exists():
                 try:
-                    _download(SAT_URL.format(z=z, x=x, y=y), f, max_mb=5)
+                    _download(url.format(z=z, x=x, y=y), f, max_mb=5)
                 except Exception:   # noqa: BLE001 - a missing tile stays dark grey
                     continue
             try:
-                canvas.paste(Image.open(f).convert("RGB"), ((x - int(tx0)) * 256, (y - int(ty0)) * 256))
+                tile = Image.open(f).convert("RGB")
             except Exception:   # noqa: BLE001
-                f.unlink(missing_ok=True)
+                f.unlink(missing_ok=True); tile = None
+            if tile is None or (tile.getextrema()[1][1] - tile.getextrema()[1][0]) < (1 if style == 'dark' else 6):   # missing / blank: the parent tile, scaled up
+                missing.append((x, y))
+                pf = SAT_CACHE / f"{pre}{z - 1}_{x // 2}_{y // 2}.jpg"
+                try:
+                    if not pf.exists():
+                        _download(url.format(z=z - 1, x=x // 2, y=y // 2), pf, max_mb=5)
+                    tile = Image.open(pf).convert("RGB").crop(((x % 2) * 128, (y % 2) * 128, (x % 2) * 128 + 128, (y % 2) * 128 + 128)).resize((256, 256), Image.BICUBIC)
+                except Exception:   # noqa: BLE001
+                    tile = None
+            if tile is not None:
+                canvas.paste(tile, ((x - int(tx0)) * 256, (y - int(ty0)) * 256))
     box = tuple(round(v) for v in ((tx0 - int(tx0)) * 256, (ty0 - int(ty0)) * 256, (tx1 - int(tx0)) * 256, (ty1 - int(ty0)) * 256))
     img = canvas.crop(box).resize((OW, OH), Image.LANCZOS)
+    if _depth == 0 and z > 3 and (missing or (z >= 11 and style != "dark")):
+        # Patch from a lower zoom with a soft edge: (1) tiles with no picture (a parent tile scaled up shows as a hard
+        # square), (2) at high zoom, tiles whose colour differs clearly from the same spot two zooms down: open water and
+        # edges are mosaics of photos from other dates, which show as big mismatched blocks. Two zooms down is one picture.
+        from PIL import ImageDraw, ImageFilter, ImageStat
+        lz = z - 2 if z >= 11 else z - 1
+        satellite(project, name + "__lo", west, south, east, north, zoom=lz, style=style, _depth=1)
+        lo_f = P / "scenes" / f"{name}__lo_sat.jpg"
+        lo_img = Image.open(lo_f).convert("RGB")
+        bw, bh = box[2] - box[0], box[3] - box[1]
+        ref = Image.new("RGB", canvas.size)
+        ref.paste(lo_img.resize((bw, bh), Image.LANCZOS), (box[0], box[1]))
+        if z >= 11 and style != "dark":
+            diffs = {}
+            for x in range(int(tx0), int(math.ceil(tx1))):
+                for y in range(int(ty0), int(math.ceil(ty1))):
+                    r = ((x - int(tx0)) * 256, (y - int(ty0)) * 256, (x - int(tx0) + 1) * 256, (y - int(ty0) + 1) * 256)
+                    r = (max(r[0], box[0]), max(r[1], box[1]), min(r[2], box[2]), min(r[3], box[3]))
+                    if r[2] - r[0] < 16 or r[3] - r[1] < 16 or (x, y) in missing:
+                        continue
+                    m1 = ImageStat.Stat(canvas.crop(r)).mean
+                    m2 = ImageStat.Stat(ref.crop(r)).mean
+                    diffs[(x, y)] = sum(abs(u - v) for u, v in zip(m1, m2)) / 3
+            if diffs:                       # the lower zoom is graded a little differently everywhere: only clear outliers
+                med = sorted(diffs.values())[len(diffs) // 2]
+                missing += [k for k, v in diffs.items() if v > med + 6]
+        if missing:
+            mask = Image.new("L", canvas.size, 0)
+            dr = ImageDraw.Draw(mask)
+            for (x, y) in missing:
+                dr.rectangle([(x - int(tx0)) * 256 - 64, (y - int(ty0)) * 256 - 64, (x - int(tx0) + 1) * 256 + 64, (y - int(ty0) + 1) * 256 + 64], fill=255)
+            mask = mask.crop(box).resize((OW, OH)).filter(ImageFilter.GaussianBlur(70))
+            img = Image.composite(lo_img.resize((OW, OH), Image.LANCZOS), img, mask)
+        lo_f.unlink(missing_ok=True)
+        (P / "scenes" / f"{name}__lo_sat.json").unlink(missing_ok=True)
     img.save(P / "scenes" / f"{name}_sat.jpg", quality=90)
     proj = {"type": "mercator", "west": math.degrees(mx0), "east": math.degrees(mx1), "scale": W / w, "ox": 0, "oy": 0,
             "x0": mx0, "y1": my1, "width": W, "height": H, "zoom": z}
     (P / "scenes" / f"{name}_sat.json").write_text(json.dumps(proj), encoding="utf-8")
-    return (f"{P / 'scenes' / (name + '_sat.jpg')} {OW}x{OH}, zoom {z}, {n} tiles. Draw it full frame: C.sat('{name}') "
+    return (f"{P / 'scenes' / (name + '_sat.jpg')} {OW}x{OH}, zoom {z}, {n} tiles"
+            f"{f' ({len(missing)} empty or mismatched tiles blended from a lower zoom)' if missing else ''}. Draw it full frame: C.sat('{name}') "
             f"(city_lens) or <img class=\"sat\" src=\"/@scene/{name}_sat.jpg\" style=\"width:1920px;height:1080px\">. "
             f"const proj = await (await fetch('/@scene/{name}_sat.json')).json(); K.lonlat(proj, lon, lat) -> frame px. "
             "Credit line: 'Imagery: Esri, Maxar, Earthstar Geographics'.")
@@ -655,6 +877,366 @@ def _shown(item: str, shows: list) -> bool:
     return any(t in blob or (len(t) > 4 and t[:5] in blob) for t in toks)
 
 
+_TEXT_ONLY = {"title", "text", "sub", "quote_only"}
+_CITY_LENS_KINDS = set("sat tilt night foot framed num title card bars chart vs compare timeline list cycle table icons lanes "
+                       "stack3d city3d lot cross sub street grid".split())
+
+
+_FILLER_STOP = set("that this these those with have has had more than into from just what when where which while will would could "
+                   "should about every other also only even still very much many most some such then there their them they your "
+                   "here like over under after before because through across around being been were does did done make made "
+                   "look looks keep going gets get got says said know right left back down away each again ever never".split())
+_TEXTY = {"num", "title", "title_map", "list", "card", "bars", "vs", "timeline", "chart", "text", "table", "compare", "quote"}   # "sub" looks the same whatever it says
+_GEO_STOP = set("north south east west northern southern eastern western earth world america american americans gulf ocean "
+                "coast state states country nation city cities county region metro".split())
+_MAPLIKE = {"sat", "tilt", "night", "map", "title", "title_map", "list", "num", "card", "text", "foot", "sub"}
+
+
+def _tokens(text: str) -> set:
+    return {t for t in (_norm(x) for x in re.split(r"[\s_\-/,.;:()]+", text)) if len(t) > 3 and t not in _SMALL
+            and t not in _FILLER_STOP and not t.isdigit()}
+
+
+def _scene_args(P: Path, name: str, kind: str = "graphic") -> dict | None:
+    """The template call a scene file makes (T.go({...})), or None for a hand-written scene. A footage scene reads its
+    overlay file (o_<name>.html), never a stale drawn file of the same name."""
+    fs = [P / "scenes" / f"{name}.html"] if kind == "graphic" else [P / "scenes" / f"o_{name}.html"]
+    for f in fs:
+        if f.exists():
+            m = re.search(r"\.go\((\{.*\})\)\s*;?\s*$", f.read_text(encoding="utf-8"), re.S)
+            if m:
+                try:
+                    return json.loads(m.group(1))
+                except ValueError:
+                    return None
+    return None
+
+
+def _visual_sig(a: dict) -> str:
+    """What a picture LOOKS like (template, ground, place, drawn things), ignoring its caption text. For a card whose
+    words ARE the picture (a number, title, list, chart) the words count too: two different numbers are two pictures."""
+    if str(a.get("tpl", "")) in _TEXTY:
+        return json.dumps({k: v for k, v in a.items() if k not in ("dur", "beats", "stack", "yaw0", "yaw1")}, sort_keys=True, default=str)
+    keep = {k: a.get(k) for k in ("tpl", "map", "ground", "focus", "loop", "ring", "pins", "places", "rings", "lines",
+                                  "zones", "v", "split", "band", "legend") if a.get(k) not in (None, [], "")}
+    # a random seed, a distance or a camera angle does not make a new picture: the same 3D city is the same picture
+    if a.get("dots"):
+        keep["dots"] = a["dots"][0]
+    if isinstance(a.get("items"), list) and a["items"] and isinstance(a["items"][0], dict):
+        keep["items"] = [i.get("kind") for i in a["items"]]
+    for k in ("pins", "places", "rings", "lines", "zones"):
+        if isinstance(keep.get(k), list):
+            keep[k] = sorted(map(str, keep[k]))
+    return json.dumps(keep, sort_keys=True)
+
+
+
+def _about(P: Path) -> dict:
+    """What each media file shows: media/about.json (written by find) plus, for older downloads, the Commons file
+    title from media/CREDITS.txt ("File:Houston_Fire_Station_3.jpg" -> "Houston Fire Station 3")."""
+    from urllib.parse import unquote
+    af = P / "media" / "about.json"
+    try:
+        d = json.loads(af.read_text(encoding="utf-8")) if af.exists() else {}
+    except ValueError:
+        d = {}
+    cf = P / "media" / "CREDITS.txt"
+    if cf.exists():
+        txt = cf.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r"(\S+?\.(?:jpg|png|mp4))\s.*?(?:wiki/File:(\S+)|(?=\n\S+?\.(?:jpg|png|mp4)\s)|$)", txt, re.S):
+            name = Path(m.group(1)).name
+            if name not in d and m.group(2):
+                d[name] = re.sub(r"\.(jpe?g|png|tiff?)$", "", unquote(m.group(2)).replace("_", " "), flags=re.I)
+    return d
+
+
+_PHOTO_WORDS = set("photo image file view jpeg pexels wiki shot footage video clip stock".split())
+# words that name the same subject: a freeway photo fits "highway", a townhouse fits "homes"
+_FAMILY = {}
+for _fam in ("freeway highway interstate parkway beltway lanes lane traffic commute road roads cars drivers loop expressway tollway",
+             "house houses home homes townhomes townhouses townhouse neighborhood neighborhoods residential suburb suburbs suburban bungalow bungalows",
+             "flood flooding floods flooded rain rainfall storm hurricane harvey water bayou bayous reservoir",
+             "construction building build builds built builders developer developers development",
+             "skyline skyscraper skyscrapers towers tower downtown high-rise highrise",
+             "mall malls strip shopping store stores retail",
+             "refinery refineries petrochemical petrochemicals oil port ship channel tanker",
+             "parking asphalt pavement paved concrete lots",
+             "prairie grass grassland wetlands fields",
+             "damage damaged collapse collapsed fell fallen destroyed broken wrecked"):
+    for _w in _fam.split():
+        _FAMILY[_w] = _fam.split()[0]
+_ESTABLISHING = set("skyline aerial drone sunset night downtown cityscape city panorama".split())
+
+
+def _fam(tokens: set) -> set:
+    return {_FAMILY.get(t, t) for t in tokens}
+
+
+def clip_fits(project: str, media: str, text: str, about: dict | None = None, region: set | None = None) -> bool:
+    """True when what a clip or photo SHOWS (its own title / description, else its file name) shares a word with the
+    narration `text`. A photo of the right town but the wrong subject (a fire station for 'no strip clubs') is False.
+    Use it when picking clips: a clip that does not fit its line is worse than a drawn graphic of that line."""
+    P = _project(project) if isinstance(project, str) else project
+    ab = about if about is not None else _about(P)
+    own = ab.get(Path(media).name, "")
+    own = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Za-z])(?=\d)", " ", own)        # "HoustonFireStation3" -> "Houston Fire Station 3"
+    # its own title says what it shows; the file name only says what was searched for (a fire station found by "river oaks house")
+    desc = _tokens(own if own.strip() and not own.startswith(("pexels", "http")) else Path(media).stem) - _PHOTO_WORDS - (region or set())
+    said = _tokens(text) - (region or set())
+    if desc and desc <= _ESTABLISHING:
+        return True                      # a skyline / aerial / night shot of the city itself is b-roll for any line about it
+    desc, said = _fam(desc), _fam(said)
+    return any(x == y or (len(x) > 4 and len(y) > 4 and x[:5] == y[:5]) for x in desc for y in said)
+
+
+def _visual_rules(P: Path, scenes: list, words: list) -> list:
+    """Filler and repeats: every picture must come from what is said over it (not a generic map of the city), the
+    same-looking picture never comes back within 90 s or more than twice, and no drawn showpiece is used over and over."""
+    probs = []
+    from collections import Counter
+    df = Counter(t for s in scenes for t in _tokens(" ".join(map(str, s.get("shows") or []))))
+    common = {t for t, n in df.items() if n >= 5 and n > 0.25 * len(scenes)}            # the city's own name etc. is no evidence
+    said_all = sorted(words, key=lambda w: w["s"])
+    filler = []
+    for s in scenes:
+        a, b = float(s["start"]), float(s["end"])
+        said = [w for w in said_all if a - 1.0 <= w["s"] < b + 1.0]
+        st = _tokens(" ".join(w["w"] for w in said)) - common
+        if not st:
+            continue
+        on = _tokens(" ".join(map(str, s.get("shows") or [])) + " " + Path(str(s.get("media") or "")).stem) - common
+        hit = any(x == y or (len(x) > 4 and len(y) > 4 and x[:5] == y[:5]) for x in st for y in on)
+        if not hit and not any(_shown(it, [str(x) for x in s.get("shows") or []]) for it in _named(said)):
+            filler.append(s)
+            probs.append(f"{s.get('name')}: nothing on screen comes from what is said here ('{' '.join(w['w'] for w in said)[:70]}'); "
+                         "draw or show THIS line (its place, number, object, action), never a generic filler picture")
+    about = _about(P)
+    stems = [_tokens(Path(str(s.get("media"))).stem) for s in scenes if s.get("media")]
+    rc = Counter(t for st in stems for t in st)
+    region = {t for t, n in rc.items() if stems and n >= 3 and n > 0.2 * len(stems)}   # the city / state every clip names
+    for s in scenes:                     # a clip's label must name what the clip shows, not a nearby place or topic
+        m = str(s.get("media") or "")
+        if s.get("kind") not in ("footage", "photo") or not m:
+            continue
+        a, b = float(s["start"]), float(s["end"])
+        line = " ".join(w["w"] for w in said_all if a - 2.0 <= w["s"] < b + 2.0)
+        # geo_brief: the subject every scene names (the bridge, the pipeline) and the words every photo search shared are what
+    # its photos show, so they count there
+        if not clip_fits(P, m, line, about, set() if _pack_of(P) == "geo_brief" else region | common):
+            probs.append(f"{s.get('name')}: the clip shows '{(about.get(Path(m).name) or Path(m).stem)[:60]}', which is not what is "
+                         f"said here ('{line[:60]}'); use a clip of THIS line or draw it (its overlay text does not change the picture)")
+            continue
+        names = set()
+        for sh in map(str, s.get("shows") or []):
+            ws = sh.split()
+            if any(_norm(w) in common or _norm(w) in region for w in ws) and "," in sh:
+                continue                     # "Houston, Texas": the city and its state, not a subject
+            title = len(ws) <= 4 and all(w[:1].isupper() or w.lower() in _SMALL for w in ws)
+            names |= {_norm(w) for k, w in enumerate(ws) if w[:1].isupper() and (k or title) and len(_norm(w)) > 3}
+        names -= common | _SMALL | _FILLER_STOP | _GEO_STOP | region
+        desc = _tokens(Path(m).stem + " " + about.get(Path(m).name, ""))
+        if names and not any(x == y or (len(x) > 4 and len(y) > 4 and x[:5] == y[:5]) for x in names for y in desc):
+            probs.append(f"{s.get('name')}: its label names {', '.join(sorted(names))} but the picture is "
+                         f"'{(about.get(Path(m).name) or Path(m).stem)[:60]}'; use a clip OF that, or label what the clip shows")
+    for s in scenes:                     # a number card is a picture of its number, never big text on an empty ground
+        args = _scene_args(P, s.get("name", ""), "graphic") if s.get("kind", "graphic") == "graphic" else None
+        if not args or args.get("tpl") != "num":
+            continue
+        val = str(args.get("pre", "")) + str(args.get("to", args.get("v", "")))
+        if not re.search(r"\d", val):
+            probs.append(f"{s.get('name')}: number card '{val}' has no number in it; words like 'thousands' go on a map, "
+                         "photo or icons, not a big-number card")
+        elif not (args.get("map") or args.get("img") or (args.get("icon") and args.get("n"))):
+            probs.append(f"{s.get('name')}: number card {val}{args.get('unit', '')} on an empty ground; give it a picture of what it "
+                         "counts: map (the place), img (a photo or still of the thing) or icon + n (a row of icons)")
+    seen, count = {}, Counter()
+    for s in scenes:
+        if s.get("kind", "graphic") != "graphic":
+            continue
+        args = _scene_args(P, s.get("name", ""), "graphic")
+        if not args:
+            continue
+        sig = _visual_sig(args)
+        count[sig] += 1
+        a = float(s["start"])
+        if sig in seen and a - seen[sig][1] < 90:
+            probs.append(f"{s.get('name')}: looks the same as {seen[sig][0]} ({a - seen[sig][1]:.0f}s ago: same template, place and "
+                         "drawing); show something new for this line")
+        elif count[sig] == 3:
+            probs.append(f"{s.get('name')}: the same-looking picture a 3rd time ({json.loads(sig).get('tpl')}); at most twice per video")
+        seen[sig] = (s.get("name"), a)
+    gr = [s for s in scenes if s.get("kind", "graphic") == "graphic"]
+    kinds = Counter((s.get("tpl") or s.get("type") or "") for s in gr)
+    cap = max(3, int(len(gr) * 0.12))
+    for k, n in kinds.items():
+        if k and k not in _MAPLIKE and n > cap:
+            probs.append(f"variety: the '{k}' drawing is used {n} times; at most {cap}: past that it reads as the same picture again")
+    return probs
+
+
+def i_last(s: dict, scenes: list) -> bool:
+    """False for the last scene (an end card may be short)."""
+    return s is not scenes[-1]
+
+
+def _mix_rules(scenes: list, total: float, look: str) -> list:
+    """Mixing and repetition: footage never in long runs (a clip, then graphics, then a clip), the same graphic
+    template never twice in a row or overused, the same clip file never shown twice within a minute, few text-only
+    screens. city_lens pace: 3-6 s per picture (2-3 s filler cuts were rejected as too fast and meaningless)."""
+    probs, run, grun = [], 0, 0
+    tp = lambda s: s.get("tpl") or s.get("type") or ""   # noqa: E731
+    is_clip = lambda s: s.get("kind") in ("footage", "photo")   # noqa: E731
+    seen_media = {}
+    for i, s in enumerate(scenes):
+        nm, a = s.get("name", f"#{i + 1}"), float(s["start"])
+        run = run + 1 if is_clip(s) else 0
+        grun = 0 if is_clip(s) else grun + 1
+        if run == 3:
+            probs.append(f"{nm}: 3 footage scenes in a row; mix them: at most 2 clips, then a graphic (no 'stock block, graphics block' pattern)")
+        if look == "city_lens" and grun == 6:
+            probs.append(f"{nm}: 6 graphics in a row with no footage; put a clip of that city between them")
+        if i and not is_clip(s) and tp(s) and tp(s) == tp(scenes[i - 1]):
+            probs.append(f"{nm}: the same template '{tp(s)}' twice in a row; use another kind of picture")
+        m = str(s.get("media") or "")
+        if is_clip(s) and m:
+            if m in seen_media and a - seen_media[m] < 60:
+                probs.append(f"{nm}: clip {Path(m).name} was already shown {a - seen_media[m]:.0f}s ago; use another clip")
+            seen_media[m] = a
+    gr = [s for s in scenes if not is_clip(s) and tp(s)]
+    if gr:
+        from collections import Counter
+        cnt = Counter(tp(s) for s in gr)
+        top, n = cnt.most_common(1)[0]
+        if len(gr) >= 20 and n / len(gr) > 0.25:
+            probs.append(f"variety: '{top}' is {n} of {len(gr)} graphics ({n / len(gr):.0%}); keep any one template under 25 %")
+        if len(gr) >= 40 and len(cnt) < 10:
+            probs.append(f"variety: only {len(cnt)} kinds of graphic in {len(gr)} graphics; use at least 10 (maps, tilted map, line map, cards, "
+                         "charts, lanes, compare, cycle, table, icons, 3D city, cross-section, archive photo...)")
+        texts = [s for s in gr if tp(s) in _TEXT_ONLY]
+        if total and len(texts) > max(1, total // 40):
+            probs.append(f"variety: {len(texts)} text-only screens; at most one per 40 s (put words on a map or card instead)")
+    if look == "city_lens":
+        for s in scenes:
+            d = float(s["end"]) - float(s["start"])
+            lim = 6.5 if is_clip(s) else 8.0
+            if d > lim + 0.05:
+                probs.append(f"{s.get('name')}: {d:.1f}s; too long for one picture (max {lim} s for this kind); give the line a second picture of what it says")
+            if d < 2.5 and i_last(s, scenes):
+                probs.append(f"{s.get('name')}: {d:.1f}s; too short to read; one picture per idea, 3-6 s each (the owner found 2-3 s cuts too fast)")
+            if not is_clip(s) and len(s.get("hooks") or []) < max(2, int(d / 2.5)):
+                probs.append(f"{s.get('name')}: something new must appear every ~2.5 s; {len(s.get('hooks') or [])} hooks in {d:.1f}s")
+        custom = [s for s in scenes if s.get("kind") == "graphic" and (s.get("tpl") or "").split("_")[0] not in _CITY_LENS_KINDS]
+        if total > 90 and len(custom) < total // 60:
+            probs.append(f"custom: {len(custom)} graphics drawn for this video's own lines; draw at least one per minute "
+                         f"({int(total // 60)}) with tpl.js register(): a picture of exactly what that sentence says, not a ready kind")
+        if scenes and not 3.8 <= total / len(scenes) <= 6.0:
+            probs.append(f"pace: {total / len(scenes):.1f}s per scene on average; city_lens wants 3.8-6 s (one picture per idea, never filler cuts)")
+    return probs
+
+
+def _code_shape(src: str) -> set:
+    """A scene file's drawing code with its words and numbers taken out, as 6-token shingles: two scenes with the same
+    shape are the same picture with other labels."""
+    src = re.sub(r"//[^\n]*|/\*.*?\*/", " ", src, flags=re.S)
+    src = re.sub(r"`(?:[^`\\]|\\.)*`|'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"", "S", src)
+    toks = re.findall(r"[A-Za-z_]\w*|\S", re.sub(r"\d+(?:\.\d+)?", "0", src))
+    return {" ".join(toks[i:i + 6]) for i in range(max(0, len(toks) - 5))}
+
+
+_HERO = ("bridge", "kremlin", "skyline", "govBuilding", "factory", "mine", "road", "calendar", "tearDate", "iconGrid",
+         "table", "pylons", "dotField")
+
+
+def _hero_parts(src: str) -> set:
+    """The big drawn subjects a geo_brief scene uses ('bridge:side', 'bridge:low', 'kremlin', 'map:region', ...)."""
+    out = set()
+    for m in re.finditer(r"B\.(" + "|".join(_HERO) + r")\(", src):
+        name = m.group(1)
+        if name == "bridge":
+            call = src[m.end():m.end() + 240].split("B.", 1)[0]
+            v = re.search(r"view:\s*['\"](\w+)['\"]", call)
+            name = f"bridge:{v.group(1) if v else 'side'}"
+        out.add(name)
+    out |= {f"map:{n}" for n in re.findall(r"/@scene/([\w-]+)\.svg", src)}
+    return out
+
+
+def _geo_brief_rules(P: Path, scenes: list, words: list, total: float) -> list:
+    """geo_brief: the narration draws the picture. Every graphic says in `draw` what was drawn for its own line (in the
+    line's words), no two scenes draw nearly the same thing, there are no templates, one picture per idea (2.5-7 s,
+    3-5.5 s on average), and no scene file is a copy of another with new labels."""
+    from collections import Counter
+    probs = []
+    said_all = sorted(words, key=lambda w: w["s"])
+    draws = []
+    for s in scenes:
+        nm, a, b = s.get("name", "?"), float(s["start"]), float(s["end"])
+        d = b - a
+        if s.get("tpl"):
+            probs.append(f"{nm}: uses tpl '{s['tpl']}'; geo_brief has no templates: draw THIS line from the brief.js parts")
+        if d > 7.05:
+            probs.append(f"{nm}: {d:.1f}s for one picture (max 7 s); give the rest of the sentence its own picture")
+        if s.get("kind", "graphic") != "graphic":
+            continue
+        dr = str(s.get("draw") or "").strip()
+        if len(dr.split()) < 4:
+            probs.append(f"{nm}: `draw` is missing or too short; write what this scene draws for its line, in the line's words "
+                         "(\"arch bridge at night, two missile trails hit the rail deck, fire on the rail side\")")
+            continue
+        line = " ".join(w["w"] for w in said_all if a - 1.0 <= w["s"] < b + 1.0)
+        st, dt = _tokens(line), _tokens(dr)
+        if st and not any(x == y or (len(x) > 4 and len(y) > 4 and x[:5] == y[:5]) for x in st for y in dt) \
+                and not any(_shown(it, [dr]) for it in _named([w for w in said_all if a - 1.0 <= w["s"] < b + 1.0])):
+            probs.append(f"{nm}: what it draws ('{dr[:60]}') has nothing from its line ('{line[:70]}'); draw what THIS line says")
+        draws.append((nm, a, dt))
+    for i, (n1, a1, t1) in enumerate(draws):
+        for n2, a2, t2 in draws[i + 1:]:
+            if t1 and t2 and len(t1 & t2) / len(t1 | t2) >= 0.6:
+                probs.append(f"{n2}: draws nearly the same picture as {n1} ({a2 - a1:.0f}s earlier); every line gets its own picture")
+                break
+    if scenes and total and not 3.0 <= total / len(scenes) <= 5.5:
+        probs.append(f"pace: {total / len(scenes):.1f}s per picture on average; geo_brief wants 3-5.5 s (one picture per sentence or clause)")
+    clips = [s for s in scenes if s.get("kind") in ("footage", "photo")]
+    share = sum(float(s["end"]) - float(s["start"]) for s in clips) / total if total else 0
+    if total > 60 and (share < 0.10 or len(clips) < int(total // 30)):
+        probs.append(f"photos: {len(clips)} real photo/footage scenes, {share:.0%} of the runtime; geo_brief wants at least "
+                     f"{max(1, int(total // 30))} and 10 %+: a real photo of each person, ship, bridge, place or attack named "
+                     "(find kind=wiki with its exact name), darkened, with an overlay")
+    prev, count = set(), Counter()
+    graphics = [s for s in scenes if s.get("kind", "graphic") == "graphic"]
+    for s in graphics:
+        f = P / "scenes" / f"{s.get('name', '')}.html"
+        parts = _hero_parts(f.read_text(encoding="utf-8")) if f.exists() else set()
+        for part in sorted(parts & prev):
+            if not part.startswith("map:"):
+                probs.append(f"{s.get('name')}: the same {part} as the scene before; show it another way (another view, a photo, "
+                             "a map, a close-up) or show something else from this line")
+        count.update(parts)
+        prev = parts
+    places = [s for s in graphics if (P / "scenes" / f"{s.get('name', '')}.html").exists()
+              and "B.night(" in (P / "scenes" / f"{s.get('name', '')}.html").read_text(encoding="utf-8")]
+    flat = [s.get("name") for s in places if "B.layers(" not in (P / "scenes" / f"{s.get('name', '')}.html").read_text(encoding="utf-8")]
+    if len(places) >= 4 and len(flat) > len(places) / 2:
+        probs.append(f"depth: {len(flat)} of {len(places)} drawn places are flat ({', '.join(flat[:6])}); build at least half of them in "
+                     "B.layers (sky far, water middle, bridge/boats near) so the camera moves through the place")
+    for part, n in count.items():
+        cap = max(3, round(len(graphics) * (0.15 if part.startswith("map:") else 0.13)))
+        if n > cap:
+            probs.append(f"variety: {part} is drawn in {n} scenes (at most {cap}); the viewer sees the same picture again: use "
+                         "its other views (bridge view 'low' or 'top'), real photos, maps, or draw what else the line names")
+    shapes = []
+    for s in scenes:
+        f = P / "scenes" / f"{s.get('name', '')}.html"
+        if s.get("kind", "graphic") == "graphic" and f.exists():
+            sh = _code_shape(f.read_text(encoding="utf-8"))
+            for n0, sh0 in shapes:
+                if sh and sh0 and len(sh & sh0) / len(sh | sh0) >= 0.85:
+                    probs.append(f"{s.get('name')}: its scene file is {n0}'s drawing with new labels; draw this line's own picture")
+                    break
+            shapes.append((s.get("name"), sh))
+    return probs
+
+
 def check_plan(project: str) -> str:
     """Check <project>/plan.json against the voice before any scene is made: timing (gaps, overlaps, coverage, scene
     lengths), graphics share, bare footage, hooks on spoken words, and names/places/numbers that are said but not shown.
@@ -729,6 +1311,10 @@ def check_plan(project: str) -> str:
             probs.append(f"footage: {len(clips)} footage/photo scenes, {fshare:.0%} of the runtime; city_lens wants at least {need} "
                          "(one every ~20 s) and 25-40 % of the runtime: drone, street and archive footage of THAT city (search with "
                          "its name), each with a place tag or number on it")
+    probs += _mix_rules(scenes, total, str(plan.get("look", "")).strip())
+    if str(plan.get("look", "")).strip() == "geo_brief":
+        probs += _geo_brief_rules(P, scenes, words, total)
+    probs += _visual_rules(P, scenes, words)
     share = graphics / total if total else 0
     if share < 0.7:
         probs.append(f"graphics: {share:.0%} of the runtime is graphics (half credit for footage with an overlay); aim for 70 %+")
@@ -879,10 +1465,10 @@ def _profile_ambience(prof: dict, P: Path, plan_scenes: list, end: float) -> lis
         kind = sc.get("kind")
         hp = P / "scenes" / f"{sc.get('name')}.html"
         src = hp.read_text(encoding="utf-8") if kind == "graphic" and hp.exists() else ""
-        is_map = kind == "graphic" and any(k in src for k in ("C.sat(", "makeCity(", "_sat.json"))
+        is_map = kind == "graphic" and any(k in src for k in ("C.sat(", "makeCity(", "_sat.json", "B.night(", "B.water("))   # geo_brief: drawn places
         if kind == "graphic" and not is_map:
             continue
-        words = " ".join([str(sc.get("name", "")), str(sc.get("media", ""))] + [str(x) for x in sc.get("shows") or []]).lower()
+        words = " ".join([str(sc.get("name", "")), str(sc.get("media", "")), str(sc.get("draw", ""))] + [str(x) for x in sc.get("shows") or []]).lower()
         pick = None
         for r in amb.get("rules", []):
             if any((w == "*footage" and kind in ("footage", "photo")) or (w != "*footage" and w in words) for w in r["words"]):

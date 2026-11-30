@@ -333,6 +333,21 @@ EXTRA_CARDS[CITY_PLANNING] = ("🏙", "City planning documentaries on satellite 
                               "Worst designed downtown, a highway that can't be fixed, why a state has no main city")
 
 
+# Geo Brief: the AI Director page with the geo_brief look set (ui/ai_director_section.py PRESETS); appended so nothing above changes
+GEO_BRIEF = "Geo Brief"
+STANDALONE = STANDALONE + (GEO_BRIEF,)
+GROUPS = tuple((title, names + (GEO_BRIEF,) if title == "Documentary" else names) for title, names in GROUPS)
+BUILT_ON[GEO_BRIEF] = AI_DIRECTOR
+EXTRA_BLURBS[GEO_BRIEF] = ("Geopolitics and war news analysis (why Russia wants the Donbas, Crimea just went dark, a deal nobody "
+                           "mentions): every sentence is drawn as its own picture - the bridge losing its span, the tanker, the "
+                           "fuel pump stuck at 20 litres, the Kremlin at night - plus dark maps with coloured countries, glowing "
+                           "routes and strike marks, and briefing cards for people, quotes, documents and numbers. No ready "
+                           "templates and no repeated pictures. Claude or Gemini makes it from your script and voiceover; "
+                           "test the first 2 minutes first.")
+EXTRA_CARDS[GEO_BRIEF] = ("🛰", "Geopolitics news, drawn from every line", "A script (+ your voiceover, or a free voice)",
+                          "War, sanctions, summits, front lines, supply routes")
+
+
 # Reddit Shorts (ui/reddit_shorts_section.py, reddit_shorts/): appended here so nothing above changes
 REDDIT_SHORTS = "Reddit Shorts"
 STANDALONE = STANDALONE + (REDDIT_SHORTS,)

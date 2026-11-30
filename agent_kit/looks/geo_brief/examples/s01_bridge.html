@@ -1,0 +1,12 @@
+// geo_brief example: "Two nights later, Neptune missiles struck the railway side of the bridge." Drawn for that line only.
+const tHit = K.when('struck', 1.6), tRail = K.when('railway', 2.4);
+window.renderAt = async (t) => {
+  const k1 = K.prog(t, 0.2, tHit - 0.2, K.linear), k2 = K.prog(t, 0.5, tHit - 0.5, K.linear), hit = K.prog(t, tHit, 1.2, K.linear);
+  const [dx, dy] = K.shake(t, tHit, 10);
+  s.innerHTML = B.defs() + B.night({ moon: [1560, 170], horizon: 640, stars: 70 }) + B.water(640, { t })
+    + B.bridge(960, 640, 1760, { kind: 'rail', fireK: K.prog(t, tHit + 0.1, 0.8), t })
+    + B.trail(220, 120, 1010, 600, k1) + B.trail(120, 260, 1060, 610, k2, { bend: 0.1 }) + B.blast(1030, 610, hit, { s: 1.2 })
+    + B.chip(1160, 520, 'Railway side', { kind: 'red', k: K.prog(t, tRail, 0.4) });
+  tags.innerHTML = B.defs() + B.kicker('19 November', 'Neptune missiles', K.prog(t, 0, 0.5));
+  cam.style.transform = `${K.drift(t, 5, { zoom: 0.05, x: -14, y: -4 })} translate(${dx}px,${dy}px)`;
+};

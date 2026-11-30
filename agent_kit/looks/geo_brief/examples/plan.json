@@ -1,0 +1,9 @@
+{"look": "geo_brief",
+ "story": {"question": "Can Russia still supply Crimea?", "beats": ["hook: the bridge is hit", "setup: the road through occupied land", "turn: fuel runs out", "payoff: the lights go out"], "threads": ["the Crimean Bridge", "the R-280 road"]},
+ "scenes": [
+  {"name": "s01_bridge", "start": 0.0, "end": 5.0, "kind": "graphic", "shows": ["bridge", "Neptune missiles", "railway"],
+   "draw": "arch rail bridge at night, two Neptune missile trails hit the railway deck, blast and fire on the railway side",
+   "hooks": ["shake:struck", "pop:railway"]},
+  {"name": "s02_fuel", "start": 5.0, "end": 10.0, "kind": "graphic", "shows": ["20 litres", "450 roubles", "petrol"],
+   "draw": "fuel pump readout counting to 20 litres, LIMIT stamp, red black-market petrol price 450 roubles",
+   "hooks": ["slam:limited", "rise:black"]}]}

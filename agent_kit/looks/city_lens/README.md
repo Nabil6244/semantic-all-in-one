@@ -19,6 +19,35 @@ bars, timelines, feedback loops, newspaper and zoning-code cards), big orange mo
 - **Different picture for every sentence, same world**: satellite wide → push to the junction (hotspot) → paper card
   with the number → footage of the street → back to the map with one more layer.
 
+## Pace, mixing and variety (check_plan enforces these)
+- **One picture per idea, 3-6 s each** (graphics at most 8 s, clips at most 6.5 s, never under 2.5 s, 3.8-6 s average).
+  2-3 s cuts were rejected as too fast. Inside each picture something new on a spoken word about every 2.5 s (`hooks`).
+- **Every picture is written for its own sentence.** Never fill time with a generic map of the city: no auto "companion"
+  maps or forced splits. If a line has no fitting clip left, use a graphic of what it says (not a random city photo).
+  check_plan flags a picture with nothing from its own line on it, and the same-looking picture within 90 s or a 3rd time.
+- **Audit stills before rendering**: `audit_stills` makes a still of every drawn scene and contact sheets; open every sheet
+  and fix empty, broken, repeated or wrong pictures (render_all will not start without a fresh audit). Make counters and
+  reveals finish by ~70 % of a scene, so the number on screen matches the voice. The main picture is on screen within
+  the first second (a number counts up to land on its word; a 3D city rises at once): never a blank frame waiting for a word.
+- **Mix clips in, never in blocks**: at most 2 clips in a row, then a graphic; never 6 graphics without a clip.
+  Not "5 clips, then 5 graphics".
+- **Never the same template twice in a row**, no template over 25 % of the graphics, at least 10 kinds in a long video,
+  at most one text-only screen per 40 s (titles sit on a moving dark satellite map).
+- **Every clip is THAT city**: `find(..., place="<city>")` keeps only clips whose own Pexels/Commons description names
+  the city (no hospital or street from another country standing in for it). A clip is used at most twice in the video,
+  never within 60 s. When the pool runs out, show a map of what is said, not a repeat.
+- **Real photos of the city** (kind=wiki): archive pictures (old downtown, the port, floods, city hall) on paper with a
+  year chip (`framed`) or full frame with a Ken Burns move.
+- **Each picture follows its words**: when a sentence names a place, the next map goes there (tilted orbit view on a
+  close satellite of that place); flood words get flood photos and basins, freeway words get the lane view or the rings.
+
+## Ready templates: `/agent_kit/looks/city_lens/tpl.js`
+One line per scene: `import * as T from '/agent_kit/looks/city_lens/tpl.js'; T.setData({PL, RINGS, LINES, RES, STACK, CLOSE}); await T.go({tpl: 'tilt', dur, beats, ...})`.
+Kinds: `sat` (flat satellite), `tilt` (satellite leaning back in 3D, orbiting; pins and labels stay flat), `night` (navy
+line map), `foot` (overlay on a clip), `framed` (archive photo on paper), `num` (ALWAYS with `map`, `img` or `icon`+`n`: never a bare number on empty ground, and only real numbers, not "thousands of"), `title` (over a map), `card` (document),
+`bars`, `chart` (line chart), `vs`, `compare` (two panels), `timeline`, `list`, `cycle` (feedback loop), `table`, `icons`
+(icon grid), `lanes` (freeway from above, lanes added, jam), `stack3d` (exploded cause stack), `city3d`, `lot`, `cross`, `sub`, `street` (side-view outline street, buildings pop on their words), `grid` (blocks from above: freeway band cuts through, lots split, park, counter). `night` takes `ground` = a dark street map (`satellite` style=dark).
+
 ## Building blocks
 | file | what it gives you |
 |---|---|

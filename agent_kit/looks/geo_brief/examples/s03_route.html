@@ -1,0 +1,17 @@
+// geo_brief example (map from: map(name='crimea', west=30.5, south=43.6, east=40.5, north=48.6, fill='Russia, Ukraine, Crimea')): "The R-280 starts in Rostov, runs through occupied Mariupol and Melitopol, and is now Crimea's last road."
+const M = await (await fetch('/@scene/crimea.svg')).text(), proj = await (await fetch('/@scene/crimea.json')).json();
+const L = (lon, lat) => K.lonlat(proj, lon, lat);
+const pts = [[39.7, 47.23], [38.9, 47.1], [37.55, 47.1], [35.37, 46.85], [34.6, 46.2], [34.1, 45.0]].map(([a, b]) => L(a, b));
+const d = 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L');
+const tRo = K.when('rostov', 0.6), tMa = K.when('mariupol', 1.6), tMe = K.when('melitopol', 2.4), tLast = K.when('last', 3.4);
+window.renderAt = async (t) => {
+  s.innerHTML = B.defs() + B.map(M, { colors: { f_russia: P.enemy, f_ukraine: P.ally, f_crimea: P.occupied }, glow: ['f_crimea'], k: K.prog(t, tLast, 0.6) })
+    + B.route(d, K.prog(t, tRo, 3.2, K.easeInOutSine))
+    + B.pin(...pts[0], 'Rostov-on-Don', { k: K.prog(t, tRo, 0.4), small: 'Russia' })
+    + B.pin(...pts[2], 'Mariupol', { k: K.prog(t, tMa, 0.4), small: 'occupied', c: P.red })
+    + B.pin(...pts[3], 'Melitopol', { k: K.prog(t, tMe, 0.4), small: 'occupied', c: P.red, side: 'left' })
+    + B.chip(L(34.2, 44.4)[0], L(34.2, 44.4)[1], 'R-280 · the last road', { k: K.prog(t, tLast, 0.4), anchor: 'middle' });
+  tags.innerHTML = B.defs() + B.kicker('The land route', 'Rostov → Crimea', K.prog(t, 0, 0.5));
+  const k = K.prog(t, 0, 5, K.easeInOutSine);
+  cam.style.transform = B.mapCam(proj, K.lerp(36.8, 36.2, k), K.lerp(46.2, 45.9, k), K.lerp(1.0, 1.18, k));
+};

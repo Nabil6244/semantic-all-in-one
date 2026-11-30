@@ -21,7 +21,7 @@ PROTOCOL = "2025-06-18"
 
 
 DRAWN = {"history_toon", "doodle_dark"}      # all-drawn packs: no 3D/footage rules, their own README instead
-OWN_RULES = DRAWN | {"city_lens"}            # packs whose README replaces the doc_teal "3D first" section
+OWN_RULES = DRAWN | {"city_lens", "geo_brief"}   # packs whose README replaces the doc_teal "3D first" section
 
 
 def guide(pack: str = "") -> str:
@@ -47,7 +47,7 @@ def guide(pack: str = "") -> str:
             "window.sceneReady is set to document.fonts.ready. Import only your own film's names, e.g. "
             "`import { CAST, city } from '/@scene/common.js';` (common.js must not re-export the names above). "
             "Start an overlay page with the comment `// overlay` for a transparent body.\n"
-            "Make all scene files, look at their stills, then call `render_all` ONCE (it renders every drawn scene of plan.json "
+            "Make all scene files, run `audit_stills` and open its sheets, fix, then call `render_all` ONCE (it renders every drawn scene of plan.json "
             "and keeps clips that did not change), instead of one `scene` call per scene.")
     return out
 
@@ -66,17 +66,19 @@ def look(path: str, frames: int = 8, times: str = "", at: float | None = None, d
 S, I, N, A = {"type": "string"}, {"type": "integer"}, {"type": "number"}, {"type": "array"}
 TOOLS = {
     "guide": (guide, "Read this first: how to make a video with these tools (steps, scene page rules, look, pacing). Pass "
-              "pack=<look pack> (doc_teal, history_toon, doodle_dark, city_lens) to get only what that look needs.", {"pack": S}, []),
+              "pack=<look pack> (doc_teal, history_toon, doodle_dark, city_lens, geo_brief) to get only what that look needs.", {"pack": S}, []),
     "align": (kit.align, "Step 1. Transcribe the voiceover with word times into the project folder. Returns every sentence with its "
               "start and end time; word times are in <project>/voice/words.json.",
               {"project": S, "voice": S, "script": S, "language": S}, ["project", "voice"]),
     "find": (kit.find, "Find and download footage or photos into <project>/media: kind=video|photo (Pexels stock) or wiki "
-             "(Wikimedia Commons: real people, places, history, science). Returns file paths with size, length and source.",
-             {"project": S, "query": S, "kind": S, "count": I, "min_seconds": N}, ["project", "query"]),
+             "(Wikimedia Commons: real people, places, history, science). place=<city> keeps only results whose own description "
+             "names that place (use it for city footage). Returns file paths with size, length and source.",
+             {"project": S, "query": S, "kind": S, "count": I, "min_seconds": N, "place": S}, ["project", "query"]),
     "map": (kit.map_svg, "Make a sharp vector map of a region (west/south/east/north in degrees) into <project>/scenes/<name>.svg "
             "(land path #land, country borders #borders) + <name>.json (projection for K.lonlat(proj, lon, lat) to place pins, "
-            "labels, routes). Use it for every place the narration names.",
-            {"project": S, "name": S, "west": N, "south": N, "east": N, "north": N, "countries": {"type": "boolean"}},
+            "labels, routes). Use it for every place the narration names. fill=\"Russia, Ukraine, Crimea\" adds those countries or "
+            "regions (provinces, oblasts, states) as their own shapes #f_russia, #f_ukraine, #f_crimea to colour or outline.",
+            {"project": S, "name": S, "west": N, "south": N, "east": N, "north": N, "countries": {"type": "boolean"}, "fill": S},
             ["project", "name", "west", "south", "east", "north"]),
     "terrain": (kit.terrain, "Real 3D elevation of a region, land AND seafloor, into <project>/scenes/<name>_dem.png/.json. Draw it "
                 "with /agent_kit/looks/doc_teal/terrain3d.js: 3D relief, a water level you can raise or lower (flood, drain), "
@@ -85,8 +87,9 @@ TOOLS = {
                 ["project", "name", "west", "south", "east", "north"]),
     "satellite": (kit.satellite, "Real satellite picture of a city or place (west/south/east/north in degrees) into "
                   "<project>/scenes/<name>_sat.jpg + <name>_sat.json (projection in frame px for K.lonlat). Use it for every "
-                  "downtown, freeway, district or river the narration names (city_lens maps sit on it).",
-                  {"project": S, "name": S, "west": N, "south": N, "east": N, "north": N, "zoom": I},
+                  "downtown, freeway, district or river the narration names (city_lens maps sit on it). style=dark: the dark street "
+                  "map instead (the navy line-map ground).",
+                  {"project": S, "name": S, "west": N, "south": N, "east": N, "north": N, "zoom": I, "style": S},
                   ["project", "name", "west", "south", "east", "north"]),
     "check_plan": (kit.check_plan, "Step 3. Check <project>/plan.json against the voice before making scenes: timing, scene "
                    "lengths, graphics share (70 %+), bare footage, hooks on spoken words, and names/places/numbers said but not "
@@ -101,6 +104,11 @@ TOOLS = {
              "scene at `times` (e.g. \"0.5,2,4\") without rendering it, 960 px wide (size=1920 only when you need fine detail). "
              "Always look before moving on.",
              {"path": S, "frames": I, "times": S, "at": N, "duration": N, "size": I}, ["path"]),
+    "audit_stills": (kit.audit_stills, "Before render_all (it refuses to start without one): a still of every drawn scene when its "
+                     "reveals are done, contact sheets of all of them, and flags for empty frames and page errors. Open EVERY sheet "
+                     "and fix what is empty, broken, repeated, wrong (a number or label that differs from the voice) or unrelated to "
+                     "its line; then audit again. names=\"s001,s007\" checks only those (does not unlock render_all).",
+                     {"project": S, "names": S, "at": N}, ["project"]),
     "render_all": (kit.render_all, "Render EVERY drawn scene of plan.json in one call (scenes/<name>.html, start/end from the plan, "
                    "word times included). Clips whose scene file did not change are kept, so after fixing a few scenes call it "
                    "again. Use it instead of one `scene` call per drawn scene.", {"project": S, "workers": I}, ["project"]),
@@ -120,7 +128,7 @@ def handle(msg: dict) -> dict | None:
     if method == "initialize":
         return ok({"protocolVersion": params.get("protocolVersion") or PROTOCOL, "capabilities": {"tools": {}},
                    "serverInfo": {"name": "videokit", "version": "1.0"},
-                   "instructions": "Call `guide` first (with pack=<look pack>). You make the video yourself: align -> story + plan.json -> check_plan -> scene files -> look -> render_all -> join."})
+                   "instructions": "Call `guide` first (with pack=<look pack>). You make the video yourself: align -> story + plan.json -> check_plan -> scene files -> audit_stills -> render_all -> join."})
     if method == "ping":
         return ok({})
     if method == "tools/list":

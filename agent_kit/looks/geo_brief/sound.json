@@ -1,0 +1,22 @@
+{
+ "_about": "geo_brief sound: a quiet tense news bed, soft levelled effects, light ambience under drawn places. kit.join uses this whenever plan.json says look=geo_brief.",
+ "music": "sound/bed.opus",
+ "music_db": -20,
+ "sfx": {
+  "whoosh": {"files": ["whoosh/whoosh_04.opus", "whoosh/whoosh_02.opus", "whoosh/whoosh_009.opus", "whoosh/whoosh_011.opus"], "rms": -38, "len": 1.2},
+  "tick":   {"files": ["ui/ui_pop_01.opus", "ui/ui_003.opus", "text/text_003.opus", "text/text_pop_01.opus"], "rms": -40, "len": 0.5},
+  "paper":  {"files": ["text/text_002.opus", "text/text_006.opus"], "rms": -40, "len": 0.8},
+  "hit":    {"files": ["ui/ui_006.opus", "text/text_006.opus"], "rms": -36, "len": 0.7}
+ },
+ "alias": {"transition": "whoosh", "cinematic": "whoosh", "ui": "tick", "text": "tick", "technology": "tick", "pop": "tick",
+           "impact": "hit", "slam": "hit", "stamp": "hit", "strike": "hit", "riser": null, "ambience": null},
+ "ambience": {
+  "_about": "first matching rule wins, on the scene's name + media + shows + draw words.",
+  "footage_rms": -46, "graphic_rms": -52,
+  "rules": [
+   {"words": ["sea", "ship", "ships", "tanker", "ferry", "ferries", "strait", "bridge", "port", "fleet", "water", "harbour", "harbor", "coast"], "files": ["ambience/amb_water_01.opus", "ambience/amb_water_02.opus"]},
+   {"words": ["night", "kremlin", "skyline", "city", "front", "trench", "field", "steppe", "winter", "dark"], "files": ["ambience/ambience_wind_01.opus"]}
+  ],
+  "map_words": ["map", "route", "front", "border", "region", "peninsula"]
+ }
+}

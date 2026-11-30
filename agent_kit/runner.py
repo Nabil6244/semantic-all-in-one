@@ -207,8 +207,10 @@ Look and notes from the owner: {look}
 
 1. Call the videokit `guide` tool first with pack="{pack}" and follow it exactly: align -> story pass -> plan.json (with
    "look": "{pack}") -> check_plan until it says OK -> write every scene as a SHORT scene file (script only, the guide says how),
-   look at its stills (pass `at`), fix -> `render_all` once for all drawn scenes (`scene` only for footage/photo scenes) -> join
-   -> look. Save credits: one still per scene is usually enough, two for a scene with a cut; do not re-read files you wrote.
+   -> `audit_stills` and open EVERY sheet it returns: fix pictures that are empty, broken, repeated, wrong (a number or label
+   that differs from the voice) or unrelated to their line, audit again -> `render_all` once for all drawn scenes (`scene` only
+   for footage/photo scenes) -> join -> look. Every picture is drawn for its own sentence: never fill time with a generic map.
+   Save credits: do not re-read files you wrote.
 2. {pack_rules}
 3. Write every file inside the project folder. Scene pages go in scenes/. Do not run shell commands: the tools do everything.
 4. The finished video must be {project}/final.mp4 (join with out="{project}/final.mp4"{voice_end_hint}).
@@ -233,6 +235,12 @@ PACKS = {
                   "   of real footage of THAT city (drone, street, archive): a clip about every 20 s, 25-40 % of the runtime.\n"
                   "   Build the layer stack as the causes add up.\n"
                   "   What is said is what is seen."),
+    "geo_brief": ("geopolitics / war news analysis (geo_brief): every sentence drawn as its own flat night picture, dark maps, briefing cards",
+                  "Use the geo_brief look pack (its rules come with the guide). There are NO templates: every scene is a NEW\n"
+                  "   picture of exactly what its own sentence says, built from the brief.js parts (or drawn fresh when no part fits),\n"
+                  "   and plan.json says what each scene draws in `draw`, in the line's own words. Countries get flags and coloured\n"
+                  "   map fills (map tool fill=...), people get real photo cards, numbers become readouts, calendars, bars or icon\n"
+                  "   grids. Never the same picture twice. What is said is what is seen."),
     "doodle_dark": ("flat doodle story at night (doodle_dark)",
                     "Use the doodle_dark look pack (its rules come with the guide). Everything is\n"
                     "   drawn, no footage; draw every sentence new. What is said is what is seen."),
