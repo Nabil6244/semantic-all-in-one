@@ -1,0 +1,519 @@
+"""An optional on-camera host for Hybrid Map (owner, 2026-12-02). Kept outside hybrid/ (a protected folder).
+
+The host is a picture the user uploads for each video (Hybrid panel -> Host). With a picture set, Generate first:
+  1. splits the script (Voiceover tab) into sentences; the host speaks the OPENING and the first lines of each CHAPTER,
+  2. has Flow make one talking clip per host line from the picture (Flow's own voice, so the lips match),
+  3. speaks every other sentence in that same voice (Chatterbox clone of the clips; Edge only if the clone is not set up),
+  4. joins it all into ONE voiceover, which becomes the project's voiceover (the beat CSV is then read against it as usual),
+and after the CSV is imported `apply` puts a full-screen host beat over each host line, cut exactly to its speech.
+
+No picture = nothing here runs and Hybrid works exactly as before. The talking-clip, clone and voice-track code is
+Prepper Host's (prepper_host.flow / flowvoice), shared, not copied.
+
+Chapters: a line "Chapter 2 ...", "Part 3 ..." or a markdown "# ..." heading in the script starts a chapter (the heading is
+not spoken). A script without headings (the usual single paragraph) gets a chapter about every CHAPTER_WORDS words."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+
+# Flow's voices (Gemini TTS names on Flow's Voices tab) with who speaks them; the first is the default
+VOICES = (("Algenib", "man"), ("Charon", "man"), ("Achird", "man"), ("Orus", "man"), ("Fenrir", "man"),
+          ("Kore", "woman"), ("Aoede", "woman"), ("Leda", "woman"), ("Zephyr", "woman"), ("Sulafat", "woman"))
+EDGE_FALLBACK = {"man": "en-US-AndrewNeural", "woman": "en-US-AvaNeural"}
+HOST_MAX_WORDS = 36        # the most the host says in one appearance (two Flow clips of at most 18 words)
+CHAPTER_WORDS = 650        # no headings: a new chapter (and a host appearance) about every 4-5 minutes of speech
+LAST_CHAPTER_MIN = 250     # ...but never one this close to the end
+CREDITS_PER_CLIP = 10
+MIN_MOVE_S = 0.8          # a camera move shorter than this is not worth making
+SETUP_DIR = "hybrid_host"
+HOST_ID_SUFFIX = "_host"
+
+_HEADING = re.compile(r"^\s*(?:#{1,6}\s+\S|(?:chapter|part)\s+(?:\d+|[ivxlc]+|one|two|three|four|five|six|seven|eight|nine|ten)\b)", re.I)
+
+
+# ------------------------------------------------------------------ setup (per project)
+def voice_who(name: str) -> str:
+    return dict(VOICES).get(str(name or ""), "man")
+
+
+def setup_path(state_dir) -> Path:
+    return Path(state_dir) / SETUP_DIR / "host.json"
+
+
+def load_setup(state_dir) -> Dict[str, Any]:
+    """{"picture": path or "", "voice": Flow voice name}; no picture = no host."""
+    out = {"picture": "", "voice": VOICES[0][0]}
+    if state_dir is None:
+        return out
+    try:
+        out.update(json.loads(setup_path(state_dir).read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        pass
+    if out.get("picture") and not Path(out["picture"]).is_file():
+        out["picture"] = ""
+    return out
+
+
+def save_setup(state_dir, *, picture: Optional[str] = None, voice: Optional[str] = None, clear: bool = False) -> Dict[str, Any]:
+    """Remember the host for this project. A new picture is copied into the project, so the original file may move."""
+    cur = load_setup(state_dir)
+    d = Path(state_dir) / SETUP_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    if clear:
+        cur["picture"] = ""
+    elif picture:
+        src = Path(picture)
+        dst = d / f"host{src.suffix.lower() or '.png'}"
+        if src.resolve() != dst.resolve():
+            for old in d.glob("host.*"):
+                if old.suffix != ".json":
+                    old.unlink(missing_ok=True)
+            shutil.copyfile(src, dst)
+        cur["picture"] = str(dst)
+    if voice:
+        cur["voice"] = voice
+    setup_path(state_dir).write_text(json.dumps(cur, indent=1), encoding="utf-8")
+    return cur
+
+
+def enabled(setup: Dict[str, Any]) -> bool:
+    return bool(setup.get("picture")) and Path(setup["picture"]).is_file()
+
+
+def _pic_hash(setup) -> str:
+    return hashlib.sha1(Path(setup["picture"]).read_bytes()).hexdigest()[:12]
+
+
+def _meta(setup) -> Dict[str, Any]:
+    """A Prepper Host style host record for the shared clip / clone code (one folder per picture)."""
+    from prepper_host import flow
+    tag = _pic_hash(setup)
+    d = flow.LIB / "hybrid_host" / tag
+    d.mkdir(parents=True, exist_ok=True)
+    voice = setup.get("voice") or VOICES[0][0]
+    return {"name": f"hyhost_{tag}", "voice": voice, "voice_performance": "", "who": voice_who(voice), "dir": str(d), "tag": tag}
+
+
+def refs(setup) -> List[str]:
+    """The picture under a unique name (Flow's picker finds references by file name)."""
+    from prepper_host import flow
+    tag = _pic_hash(setup)
+    src = Path(setup["picture"])
+    dst = flow.LIB / "hybrid_host" / tag / f"hyhost_{tag}{src.suffix.lower() or '.png'}"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if not dst.is_file():
+        shutil.copyfile(src, dst)
+    return [str(dst)]
+
+
+# ------------------------------------------------------------------ which lines the host says
+def _split_script(script: str):
+    """[(sentence, starts_chapter)]: headings are dropped (not spoken) and mark the next sentence as a chapter start."""
+    from prepper_host import voice as pv
+    out, mark = [], False
+    for line in str(script or "").splitlines():
+        s = line.strip()
+        if not s:
+            continue
+        if _HEADING.match(s) and len(s.split()) <= 14:
+            mark = bool(out)            # a heading before the first sentence is just the opening
+            continue
+        for sent in pv.sentences(s):
+            out.append((sent, mark))
+            mark = False
+    if out and not any(m for _, m in out):     # no headings: a chapter about every CHAPTER_WORDS words
+        total = sum(len(s.split()) for s, _ in out)
+        n, since = 0, 0
+        for i, (s, _) in enumerate(out):
+            if i and since >= CHAPTER_WORDS and total - n >= LAST_CHAPTER_MIN:
+                out[i] = (s, True)
+                since = 0
+            n += len(s.split())
+            since += len(s.split())
+    return out
+
+
+def script_from_beat_csv(text: str) -> str:
+    """The narration of a beat CSV (its beat rows' text, in order): the script when the script box is empty."""
+    import csv
+    import io
+    out = []
+    for r in csv.DictReader(io.StringIO(str(text or "").lstrip("\ufeff"))):
+        if (r.get("row") or "").strip().lower() == "beat" and (r.get("text") or "").strip():
+            out.append(r["text"].strip())
+    return " ".join(out)
+
+
+def script_text(script: str) -> str:
+    """The words that are spoken (headings left out)."""
+    return " ".join(s for s, _ in _split_script(script))
+
+
+def script_rows(script: str) -> List[Dict[str, Any]]:
+    """Voice rows in order: {"line", "say" (a host clip), "group" (host appearance number or None)}.
+    The host takes the opening and each chapter's first sentences, up to HOST_MAX_WORDS (a longer first sentence is
+    still his, cut into at most three clips)."""
+    from prepper_host import flowvoice as fv
+    sents = _split_script(script)
+    rows: List[Dict[str, Any]] = []
+    group = -1
+    i = 0
+    while i < len(sents):
+        s, chapter = sents[i]
+        if i == 0 or chapter:
+            group += 1
+            taken, words = [], 0
+            while i < len(sents) and (not taken or (not sents[i][1] and words + len(sents[i][0].split()) <= HOST_MAX_WORDS)):
+                taken.append(sents[i][0])
+                words += len(sents[i][0].split())
+                i += 1
+            pieces = [p for t in taken for p in fv.chunks(t)][:3]
+            said = " ".join(pieces).split()
+            rest = " ".join(taken).split()[len(said):]
+            rows += [{"line": p, "say": True, "group": group} for p in pieces]
+            if rest:
+                rows.append({"line": " ".join(rest), "say": False, "group": None})
+            continue
+        rows.append({"line": s, "say": False, "group": None})
+        i += 1
+    return rows
+
+
+def clip_key(meta, line: str) -> str:
+    return "hyhost_" + hashlib.sha1(f"{meta['tag']}|{meta['voice']}|{line}".encode()).hexdigest()[:16]
+
+
+def clip_prompt(meta, line: str) -> str:
+    who = meta.get("who") or "man"
+    he = "She" if who == "woman" else "He"
+    return (f"Photorealistic video, 8 seconds long, static medium shot on a tripod. The {who} from the reference picture, "
+            f"exactly as in the picture: the same face, hair, clothes and background. {he} looks straight into the camera "
+            f"and says, clearly, at a calm natural pace, like a documentary presenter: \"{line}\" Then {he.lower()} stops "
+            f"talking and stays quiet. {he} speaks in the attached voice, {meta['voice']}. Small natural hand gestures. "
+            "No music, quiet room tone. No text, no subtitles, no logos.")
+
+
+def jobs(script: str, setup) -> Dict[str, str]:
+    meta = _meta(setup)
+    return {clip_key(meta, r["line"]): clip_prompt(meta, r["line"]) for r in script_rows(script) if r["say"]}
+
+
+def missing(script: str, setup) -> Dict[str, str]:
+    """The host clips Flow still has to make (each ~CREDITS_PER_CLIP credits)."""
+    from prepper_host import flow
+    return {k: p for k, p in jobs(script, setup).items() if not flow.have(k, "mp4")}
+
+
+def run_key(script: str, setup) -> str:
+    """Same script + picture + voice -> the same host voiceover (Generate again reuses it)."""
+    return hashlib.sha1(f"{_pic_hash(setup)}|{setup.get('voice')}|{script_text(script)}".encode()).hexdigest()[:16]
+
+
+# ------------------------------------------------------------------ making the voice
+def make_voice(script: str, setup, out_wav, *, log: Callable[[str], None] = print, cancel=None, use_flow: bool = True) -> Dict[str, Any]:
+    """Host clips (Flow) + the rest in the same voice -> one wav at out_wav. Returns the info `apply` needs:
+    {"key", "voice", "groups": [{"t0", "pieces": [[clip, from, seconds]], "text"}]}."""
+    from prepper_host import flow, flowvoice as fv, voice as pv
+    rows = script_rows(script)
+    if not rows:
+        raise RuntimeError("there is no script: paste the narration in the Voiceover tab's script box first")
+    meta = _meta(setup)
+    todo = missing(script, setup)
+    n_say = sum(1 for r in rows if r["say"])
+    log(f"[HYBRID] Host: {n_say} host line(s) in {1 + max((r['group'] or 0) for r in rows if r['say'])} appearance(s), "
+        f"{n_say - len(todo)} already made, {len(todo)} for Flow to make")
+    if todo and use_flow and not (cancel and cancel()):
+        try:
+            with flow.Session(log=log) as fs:
+                fs.clips(todo, refs=refs(setup), cancel=cancel, voice=fv.flow_voice(meta))
+        except Exception as e:  # noqa: BLE001 - a missing clip leaves its line to the narrator voice, without the host
+            log(f"[HYBRID] Host: Flow trouble ({type(e).__name__}: {e}); lines without a clip are read without the host")
+    clips = {k: flow.have(clip_key(meta, r["line"]), "mp4") for k, r in enumerate(rows) if r["say"]}
+    clips = {k: v for k, v in clips.items() if v}
+    for k in list(clips):                    # only his words: no room-noise tail on screen or in the voice
+        try:
+            clips[k] = _speech_clip(clips[k], meta["dir"])
+        except Exception as e:  # noqa: BLE001
+            log(f"[HYBRID] Host: could not cut a clip to its words ({e}); it is used whole")
+    if n_say and not clips:
+        log("[HYBRID] Host: Flow made no host clips; the video is voiced without the host (Generate again to retry)")
+    cloned: Dict[str, Any] = {}
+    sample = fv.voice_sample(meta, list(clips.values())) if clips else None
+    if sample:
+        try:
+            cloned = fv.clone_lines([r["line"] for k, r in enumerate(rows) if k not in clips], sample, log=log, cancel=cancel)
+        except Exception as e:  # noqa: BLE001
+            log(f"[HYBRID] Host: the voice clone is not available ({e}); the other lines use an Edge voice")
+    elif clips:
+        log("[HYBRID] Host: too little host speech to copy his voice yet; the other lines use an Edge voice")
+    vo = fv.build(rows, clips, EDGE_FALLBACK[meta["who"]], log=log, cloned=cloned)
+    Path(out_wav).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(vo["path"], out_wav)
+    groups: Dict[int, Dict[str, Any]] = {}
+    broken = set()
+    for k, r in enumerate(rows):
+        if not r["say"] or r["group"] in broken:
+            continue
+        g = r["group"]
+        if k not in vo["said"]:          # no clip: the appearance stops here (the rest of it is read by the narrator)
+            broken.add(g)
+            continue
+        clip, a, t = vo["said"][k]
+        y = fv._read(clip)
+        a2, b2 = fv.speech_span(y)
+        piece = [clip, round(a2, 3), round((b2 - a2) + pv.GAP, 3)]
+        grp = groups.setdefault(g, {"t0": t, "pieces": [], "text": ""})
+        grp["pieces"].append(piece)
+        grp["text"] = (grp["text"] + " " + r["line"]).strip()
+    info = {"key": run_key(script, setup), "voice": str(out_wav), "groups": [groups[g] for g in sorted(groups)]}
+    log(f"[HYBRID] Host: voiceover ready ({vo['duration']:.0f} s), host on screen {len(info['groups'])} time(s)")
+    return info
+
+
+def _speech_bounds(clip):
+    """(start, end) seconds of what he actually says. Flow clips carry room noise only ~25 dB under his voice, so the
+    shared speech finder (30 dB) took a 3 s line for 7 s (owner, 2026-12-02). The start is where his voice comes in
+    (20 dB under its loudest); the end is Whisper's last word, else the last run of voice that lasts."""
+    import numpy as np
+    from prepper_host import flowvoice as fv
+    y = fv._read(clip)
+    sr, step = fv.SR, 0.02
+    n = int(sr * step)
+    fr = y[: len(y) // n * n].reshape(-1, n)
+    if not len(fr):
+        return 0.0, len(y) / sr
+    db = 20 * np.log10(np.sqrt((fr ** 2).mean(axis=1)) + 1e-9)
+    loud = db > db.max() - 20.0
+    on = np.where(loud)[0]
+    if not len(on):
+        return 0.0, len(y) / sr
+    runs, a = [], on[0]                         # runs of voice; a blip under 0.2 s is not speech
+    for i, j in zip(on, list(on[1:]) + [None]):
+        if j is None or j - i > 3:
+            if (i - a + 1) * step >= 0.2:
+                runs.append((a * step, (i + 1) * step))
+            if j is not None:
+                a = j
+    if not runs:
+        runs = [(on[0] * step, (on[-1] + 1) * step)]
+    start = max(0.0, runs[0][0] - 0.08)
+    end = runs[-1][1]
+    try:
+        import whisper_backend as wb
+        segs, _ = wb.transcribe(str(clip), "base.en", log=lambda m: None)
+        words = [w for sg in segs for w in (getattr(sg, "words", None) or [])]
+        if words:
+            last = float(words[-1].end) + 0.25
+            end = max([r[1] for r in runs if r[1] <= last + 0.15] or [last])
+    except Exception:  # noqa: BLE001 - no Whisper: the voice runs decide
+        pass
+    return round(start, 3), round(min(len(y) / sr, end + 0.12), 3)
+
+
+def _speech_clip(clip, folder) -> str:
+    """The clip cut to his words (picture and sound), kept beside the host's other files."""
+    out = Path(folder) / f"{Path(clip).stem}_said.mp4"
+    if out.is_file() and out.stat().st_size > 0:
+        return str(out)
+    a, b = _speech_bounds(clip)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", str(clip), "-t", f"{b - a:.3f}", "-c:v", "libx264",
+                    "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", str(out)],
+                   check=True, capture_output=True, timeout=300)
+    return str(out)
+
+
+def save_info(state_dir, info) -> None:
+    p = Path(state_dir) / SETUP_DIR / "made.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(info, indent=1), encoding="utf-8")
+
+
+def load_info(state_dir) -> Optional[Dict[str, Any]]:
+    try:
+        return json.loads((Path(state_dir) / SETUP_DIR / "made.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def ready(state_dir, script: str, setup, voiceover) -> bool:
+    """The host voiceover for this script/picture/voice is made and is the project's voiceover."""
+    info = load_info(state_dir)
+    return bool(info and info.get("key") == run_key(script, setup) and voiceover
+                and Path(str(voiceover)).resolve() == Path(info.get("voice", "")).resolve() and Path(info["voice"]).is_file())
+
+
+# ------------------------------------------------------------------ host beats in the plan
+def _host_mp4(pieces, lead: float, tail: float, out: Path) -> Path:
+    """The host's pieces joined into one silent clip: `lead` s of his first frame before (the dissolve in), then each
+    piece's speech, then `tail` s of his last frame (the dissolve out). His lips land on the voiceover's words."""
+    if out.is_file() and out.stat().st_size > 0:
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cmd = ["ffmpeg", "-y", "-v", "error"]
+    for clip, a, dur in pieces:
+        cmd += ["-ss", f"{float(a):.3f}", "-t", f"{float(dur):.3f}", "-i", str(clip)]
+    n = len(pieces)
+    chain = "".join(f"[{i}:v]fps=30,scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1[v{i}];" for i in range(n))
+    chain += "".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[c];"
+    chain += f"[c]tpad=start_duration={lead:.3f}:start_mode=clone:stop_duration={tail:.3f}:stop_mode=clone[out]"
+    cmd += ["-filter_complex", chain, "-map", "[out]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+            "-pix_fmt", "yuv420p", str(out)]
+    subprocess.run(cmd, check=True, capture_output=True, timeout=600)
+    return out
+
+
+def _shift_start(b, t: float, clear: float = 0.3, after_split: bool = False) -> None:
+    """Beat b now starts at t: layers and cards timed earlier appear at t. Of the camera moves that would have happened
+    under the host only the last one stays (moved clear of the dissolve), so the map still ends up where it should;
+    a split copy drops them (its first half already made them)."""
+    b.start = round(t, 3)
+    for l in b.layers:
+        if l.t < t:
+            l.t = round(t, 3)
+    for s in b.cards:
+        if s.t is not None and s.t < t:
+            s.t = round(t, 3)
+    early = [c for c in b.camera if c.action != "start" and c.t < t + clear]
+    late = [c for c in b.camera if c.action == "start" or c.t >= t + clear]
+    if early and not after_split:
+        last = early[-1]
+        last.t = round(t + clear, 3)
+        late = [c for c in late if c.action == "start"] + [last] + [c for c in late if c.action != "start"]
+    b.camera = late
+    _fit_camera(b, clear)
+
+
+def _fit_camera(b, clear: float) -> None:
+    """Camera moves stay inside the part of the beat clear of dissolves: a move that runs over is shortened (it still
+    gets there, a little faster); one with less than MIN_MOVE_S left goes and the map simply holds."""
+    keep = []
+    for c in b.camera:
+        if c.action == "start":
+            keep.append(c)
+            continue
+        lo, hi = b.start + clear, b.end - clear
+        if c.t < lo:
+            c.t = round(lo, 3)
+        room = hi - c.t
+        if c.dur is not None and float(c.dur) > room:
+            if room < MIN_MOVE_S:
+                continue
+            c.dur = round(room, 3)
+        elif c.dur is None and room < MIN_MOVE_S:
+            continue
+        keep.append(c)
+    b.camera = keep
+
+
+def _cut_end(b, t: float, clear: float = 0.3) -> None:
+    """Beat b now ends at t: anything that would start after it is dropped."""
+    b.end = round(t, 3)
+    b.layers = [l for l in b.layers if l.t < t - 0.3]
+    b.camera = [c for c in b.camera if c.action == "start" or c.t < t - 0.3]
+    _fit_camera(b, clear)
+    if b.support is not None and b.support.t is not None and b.support.t >= t - 0.3:
+        b.support = None
+    b.more_cards = [s for s in b.more_cards if s.t is None or s.t < t - 0.3]
+
+
+def apply(plan, info, out_dir, *, min_beat: float = 2.0) -> List[str]:
+    """Put a full-screen host beat over each host appearance (times from the host voiceover). Beats it overlaps are cut
+    around it, a beat that spans it is split in two, a sliver shorter than min_beat (a flash of map) goes. Returns what was done."""
+    from hybrid.plan import EPS, Beat, Clip
+    notes: List[str] = []
+    if not info or not info.get("groups"):
+        return notes
+    plan.beats = [b for b in plan.beats if not b.id.endswith(HOST_ID_SUFFIX)]   # a second apply starts clean
+    start_step = next((copy.deepcopy(c) for b in plan.beats for c in b.camera if c.action == "start"), None)
+    half = float(plan.setting("dissolve_s")) / 2 if plan.setting("dissolve_centered") else 0.0
+    clear = float(plan.setting("dissolve_s")) / 2 + 0.05     # the camera never moves under a dissolve
+    for n, g in enumerate(info["groups"], 1):
+        t0 = max(0.0, float(g["t0"]))
+        t1 = min(plan.duration, t0 + sum(float(p[2]) for p in g["pieces"]))
+        if t1 - t0 < 1.5:
+            continue
+        beats = []
+        for b in plan.beats:
+            if b.end <= t0 + EPS or b.start >= t1 - EPS:
+                beats.append(b)
+                continue
+            if b.start < t0 - EPS and b.end > t1 + EPS:          # spans the host: split
+                right = copy.deepcopy(b)
+                right.id = f"{b.id}b"
+                _cut_end(b, t0, clear)
+                moved = any(c.action != "start" for c in b.camera)   # the first half still makes the move: the copy need not
+                _shift_start(right, t1, clear, after_split=moved)
+                beats += [b, right]
+            elif b.start < t0 - EPS:
+                _cut_end(b, t0, clear)
+                beats.append(b)
+            elif b.end > t1 + EPS:
+                _shift_start(b, t1, clear)
+                beats.append(b)
+            # else: wholly under the host, gone
+        host_at = next((i for i, b in enumerate(beats) if b.start >= t0 - EPS), len(beats))
+        lead = half if t0 > EPS else 0.0
+        tail = (half if t1 < plan.duration - EPS else 0.0) + 0.1
+        mp4 = Path(out_dir) / f"host_{info.get('key', 'x')}_{n:02d}.mp4"
+        _host_mp4(g["pieces"], lead, tail, mp4)
+        # keep_overlays: his footage is not "cover_ui" footage, so the narration's number graphics never land on his face
+        host = Beat(id=f"h{n}{HOST_ID_SUFFIX}", mode="footage", start=round(t0, 3), end=round(t1, 3), purpose="host on camera",
+                    narration=g.get("text", ""), clips=[Clip(asset=str(mp4), dur=round(t1 - t0 + lead + tail, 3), reason="the host talking to camera")],
+                    footage_intent="the host speaks to the viewer", keep_overlays=True, chapter=(beats[host_at].chapter if host_at < len(beats) else 0))
+        beats.insert(host_at, host)
+        plan.beats = _tidy(beats, min_beat)
+        notes.append(f"host on camera {t0:.1f}-{t1:.1f}s: {g.get('text', '')[:60]}")
+    _one_start(plan, start_step)
+    for i, b in enumerate(plan.beats):        # a beat beside the host now meets a dissolve it may not have had
+        near = [x for x in plan.beats[max(0, i - 1):i + 2] if x is not b]
+        if b.mode != "footage" and any(x.id.endswith(HOST_ID_SUFFIX) for x in near):
+            _fit_camera(b, clear)
+    return notes
+
+
+def _one_start(plan, start_step) -> None:
+    """The map has exactly one camera 'start': a split copy loses its duplicate, a beat hidden by the host hands it on."""
+    seen = False
+    for b in plan.beats:
+        keep = []
+        for c in b.camera:
+            if c.action == "start":
+                if seen:
+                    continue
+                seen = True
+            keep.append(c)
+        b.camera = keep
+    if not seen and start_step is not None:
+        first_map = next((b for b in plan.beats if b.mode != "footage"), None)
+        if first_map is not None:
+            first_map.camera.insert(0, start_step)
+
+
+def _tidy(beats, min_beat):
+    """Slivers left by the cuts go: the neighbour that is not the host takes their time (a host beat never moves)."""
+    out = list(beats)
+    i = 0
+    while i < len(out):
+        b = out[i]
+        if b.id.endswith(HOST_ID_SUFFIX) or b.end - b.start >= min_beat:
+            i += 1
+            continue
+        prev = out[i - 1] if i else None
+        nxt = out[i + 1] if i + 1 < len(out) else None
+        if prev is not None and not prev.id.endswith(HOST_ID_SUFFIX):
+            prev.end = b.end
+        elif nxt is not None and not nxt.id.endswith(HOST_ID_SUFFIX):
+            nxt.start = b.start
+        else:
+            i += 1
+            continue
+        del out[i]
+    return out

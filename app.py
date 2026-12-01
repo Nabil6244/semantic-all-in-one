@@ -4130,6 +4130,8 @@ class VideoGeneratorApp(ctk.CTk):
             row=0, column=0, sticky="w", padx=(0, 10))
         ctk.CTkEntry(name_row, textvariable=self._pakmap_channel_var, height=32,
                      placeholder_text="Shown bottom right of the video (leave empty for none)").grid(row=0, column=1, sticky="ew")   # the same setting as pakMap's
+        from ui import hybrid_host_section as _hyhost   # ui/hybrid_host_section.py: the optional host (hybrid_host.py)
+        _hyhost.install(self, name_row, row=1)
 
         more = ctk.CTkFrame(controls, fg_color="transparent")
         more.grid(row=6, column=0, sticky="ew", pady=(10, 0))
@@ -4301,6 +4303,11 @@ class VideoGeneratorApp(ctk.CTk):
 
     def _hybrid_refresh_steps(self) -> None:
         """Which of the four steps is done, which is next, and the one thing to do now."""
+        try:
+            from ui import hybrid_host_section as _hyhost
+            _hyhost.refresh(self)
+        except Exception:
+            pass
         if not hasattr(self, "_hybrid_step_labels"):
             return
         has_vo = self._current_voiceover_path() is not None if self._workspace is not None else False
@@ -5230,6 +5237,9 @@ class VideoGeneratorApp(ctk.CTk):
 
     def _hybrid_import_csv_file(self, path: str) -> None:
         """A Hybrid CSV (see composition_styles/hybrid_csv_prompt.txt) read against this project's narration and loaded as the plan."""
+        from ui import hybrid_host_section as _hyhost
+        if _hyhost.hold_csv(self, path):   # with a host, Generate makes the voiceover first, then reads this CSV
+            return
         voiceover_path = self._current_voiceover_path()
         if voiceover_path is None:
             # The rows are timed by the narrator's words, so the voiceover comes first. Never make the user pick the CSV twice:
@@ -5301,6 +5311,8 @@ class VideoGeneratorApp(ctk.CTk):
     def _hybrid_accept_import(self, got, path) -> None:
         """A CSV read without problems becomes the plan; its notes go under the plan."""
         name = Path(path).name
+        from ui import hybrid_host_section as _hyhost
+        _hyhost.on_import(self, got.plan)   # host beats over the opening and chapter starts (only with a host)
         self._hybrid_set_plan(got.plan, None)
         try:   # after the plan is saved: the project's plan.json is the final imported representation
             from learning.events import note_import as _lrn
@@ -5321,6 +5333,8 @@ class VideoGeneratorApp(ctk.CTk):
         self._append_log(f"[HYBRID] Imported {name}: {len(got.plan.beats)} beats\n")
         if not ne and any(b.mode != "map" for b in got.plan.beats) and not getattr(self, "_hybrid_cell_editor_open", False):
             self._goto_workflow_view("visual_plan")
+        if not ne:
+            _hyhost.after_accept(self)
 
     def _hybrid_validate_now(self) -> list:
         from hybrid.validate import validate as _val
@@ -5575,6 +5589,19 @@ class VideoGeneratorApp(ctk.CTk):
             self.hint_var.set("Choose a project to get started.")
             self._set_generate_btn(state="normal", text="Choose project")
             return
+        from ui import hybrid_host_section as _hyhost
+        if _hyhost.on(self) and self._hybrid_plan is None and getattr(self, "_hybrid_pending_csv", None):
+            self._cta_action = "generate"
+            self.stage_var.set("GENERATE")
+            self.hint_var.set("Click Generate: the host's clips and voiceover are made first, then the CSV is read against them.")
+            self._set_generate_btn(state="normal", text="Generate")
+            return
+        if _hyhost.on(self) and self._current_voiceover_path() is None and self._hybrid_plan is None:   # with a host the voiceover is made at Generate
+            self._cta_action = "hybrid_load_csv"
+            self.stage_var.set("PLAN")
+            self.hint_var.set("Load your beat CSV. The host's voiceover is made when you click Generate.")
+            self._set_generate_btn(state="normal", text="Load beat CSV")
+            return
         if self._current_voiceover_path() is None:
             self._cta_action = "import_audio"
             self.stage_var.set("PLAN")
@@ -5625,6 +5652,9 @@ class VideoGeneratorApp(ctk.CTk):
             return
         if self._workspace is None:
             messagebox.showerror("Cannot start", "Create or choose a project first.")
+            return
+        from ui import hybrid_host_section as _hyhost
+        if _hyhost.prepare(self):   # a host: his clips and voiceover first; that step continues Generate when it is done
             return
         plan = self._hybrid_plan
         if plan is None:

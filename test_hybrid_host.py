@@ -1,0 +1,129 @@
+"""Hybrid Map's optional host (hybrid/host.py): which lines he says, and how his beats go into the plan."""
+import subprocess
+
+import pytest
+
+import hybrid_host as host
+from hybrid.plan import Beat, Clip, HybridPlan, Layer
+
+
+def _script(n_sent=120):
+    return " ".join(f"Sentence number {i} is about a river town and its old stone bridge." for i in range(n_sent))
+
+
+def test_opening_is_host_and_capped():
+    rows = host.script_rows(_script(10))
+    say = [r for r in rows if r["say"]]
+    assert rows[0]["say"] and rows[0]["group"] == 0
+    assert sum(len(r["line"].split()) for r in say) <= host.HOST_MAX_WORDS
+    assert not rows[-1]["say"]
+    # every spoken word is kept, in order
+    assert " ".join(r["line"] for r in rows).split() == host.script_text(_script(10)).split()
+
+
+def test_chapters_by_length_without_headings():
+    rows = host.script_rows(_script(150))       # 1,800 words -> opening + two chapter starts
+    groups = {r["group"] for r in rows if r["say"]}
+    assert groups == {0, 1, 2}
+
+
+def test_headings_start_chapters_and_are_not_spoken():
+    s = "Chapter 1: The river\nThe town grew by the river. It had a mill.\n\nChapter 2: The bridge\nThen came the bridge. It took ten years."
+    rows = host.script_rows(s)
+    assert [r["group"] for r in rows if r["say"]] == [0, 0, 1, 1]
+    assert "Chapter" not in " ".join(r["line"] for r in rows)
+
+
+def test_long_first_sentence_still_host_at_most_three_clips():
+    long = " ".join(["word"] * 70) + "."
+    rows = host.script_rows(long + " Short one.")
+    assert 1 <= sum(r["say"] for r in rows) <= 3
+    assert " ".join(r["line"] for r in rows).split() == (long + " Short one.").split()
+
+
+def test_setup_copies_picture(tmp_path):
+    pic = tmp_path / "me.png"
+    pic.write_bytes(b"png")
+    st = tmp_path / "state"
+    got = host.save_setup(st, picture=str(pic), voice="Kore")
+    assert host.enabled(got) and got["voice"] == "Kore" and host.voice_who("Kore") == "woman"
+    pic.unlink()
+    assert host.enabled(host.load_setup(st))
+    assert not host.enabled(host.save_setup(st, clear=True))
+
+
+def _plan():
+    beats = [Beat("b1", "map", 0.0, 10.0, layers=[Layer("l1", "caption", 2.0, text="x"), Layer("l2", "caption", 7.0, text="y")]),
+             Beat("b2", "footage", 10.0, 20.0, clips=[Clip("stock_video:bridge")]),
+             Beat("b3", "map", 20.0, 40.0)]
+    return HybridPlan(duration=40.0, beats=beats)
+
+
+@pytest.fixture
+def fake_mp4(monkeypatch):
+    monkeypatch.setattr(host, "_host_mp4", lambda pieces, lead, tail, out: out)
+
+
+def test_apply_opening_cuts_first_beat(tmp_path, fake_mp4):
+    plan = _plan()
+    info = {"key": "k", "groups": [{"t0": 0.0, "pieces": [["c.mp4", 0.2, 5.0]], "text": "hello"}]}
+    host.apply(plan, info, tmp_path)
+    ids = [b.id for b in plan.beats]
+    assert ids[0] == "h1_host" and plan.beats[0].start == 0.0 and plan.beats[0].end == 5.0
+    b1 = plan.beats[1]
+    assert b1.id == "b1" and b1.start == 5.0 and all(l.t >= 5.0 for l in b1.layers)
+
+
+def test_apply_splits_a_spanning_beat(tmp_path, fake_mp4):
+    plan = _plan()
+    info = {"key": "k", "groups": [{"t0": 25.0, "pieces": [["c.mp4", 0.0, 4.0], ["d.mp4", 0.1, 4.0]], "text": "chapter"}]}
+    host.apply(plan, info, tmp_path)
+    ids = [b.id for b in plan.beats]
+    assert ids == ["b1", "b2", "b3", "h1_host", "b3b"]
+    assert plan.beats[2].end == 25.0 and plan.beats[3].end == 33.0 and plan.beats[4].start == 33.0
+    # timeline stays continuous
+    for a, b in zip(plan.beats, plan.beats[1:]):
+        assert abs(a.end - b.start) < 1e-6
+
+
+def test_apply_sliver_goes_to_neighbour(tmp_path, fake_mp4):
+    plan = _plan()
+    info = {"key": "k", "groups": [{"t0": 10.5, "pieces": [["c.mp4", 0.0, 9.0]], "text": "x"}]}
+    host.apply(plan, info, tmp_path)
+    assert "b2" not in [b.id for b in plan.beats]          # 0.5 s before and after the host: slivers, gone
+    h = next(b for b in plan.beats if b.id == "h1_host")
+    assert h.start == 10.5 and h.end == 19.5
+    for a, b in zip(plan.beats, plan.beats[1:]):
+        assert abs(a.end - b.start) < 1e-6
+
+
+def test_apply_twice_is_the_same(tmp_path, fake_mp4):
+    plan = _plan()
+    info = {"key": "k", "groups": [{"t0": 0.0, "pieces": [["c.mp4", 0.0, 5.0]], "text": "x"}]}
+    host.apply(plan, info, tmp_path)
+    first = [(b.id, b.start, b.end) for b in plan.beats]
+    host.apply(plan, info, tmp_path)
+    assert [(b.id, b.start, b.end) for b in plan.beats] == first
+    assert sum(b.id.endswith("_host") for b in plan.beats) == 1
+
+
+def test_host_mp4_lands_on_time(tmp_path):
+    src = tmp_path / "src.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc=size=640x360:rate=24:duration=6", "-pix_fmt", "yuv420p", str(src)],
+                   check=True)
+    out = host._host_mp4([[str(src), 1.0, 2.0], [str(src), 0.5, 1.5]], 0.25, 0.35, tmp_path / "h.mp4")
+    d = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)],
+                             capture_output=True, text=True, check=True).stdout)
+    assert abs(d - (0.25 + 2.0 + 1.5 + 0.35)) < 0.1
+
+
+def test_beat_beside_host_fits_its_camera(tmp_path, fake_mp4):
+    from hybrid.plan import CameraStep, validate_plan
+    beats = [Beat("b1", "map", 0.0, 10.0, camera=[CameraStep("start", place="Wales", frame="country"), CameraStep("push_in", t=4.0, dur=6.0)]),
+             Beat("b2", "map", 10.0, 20.0), Beat("b3", "map", 20.0, 30.0)]
+    plan = HybridPlan(duration=30.0, beats=beats)
+    host.apply(plan, {"key": "k", "groups": [{"t0": 10.0, "pieces": [["c.mp4", 0.0, 10.0]], "text": "x"}]}, tmp_path)
+    assert [b.id for b in plan.beats] == ["b1", "h1_host", "b3"]
+    push = plan.beats[0].camera[-1]
+    assert push.t + push.dur <= 10.0 - 0.3 + 1e-6
+    assert not [m for m in validate_plan(plan) if "camera" in m]

@@ -113,7 +113,9 @@ def check_args(a) -> str:
     if a.style not in STYLES:
         return f"unknown style {a.style!r}; choose one of: {', '.join(STYLES)}"
     csv_need, voice_need = STYLES[a.style][0], STYLES[a.style][1]
-    if not a.voice and voice_need == "required":
+    if getattr(a, "host", "") and (a.style != "hybrid" or not Path(a.host).expanduser().is_file()):
+        return "--host is a picture file, for the hybrid style"
+    if not a.voice and voice_need == "required" and not (a.style == "hybrid" and getattr(a, "host", "")):
         return f"the {a.style} style needs --voice (the voiceover audio)"
     for flag in ("voice", "music"):
         val = getattr(a, flag, "")
@@ -155,7 +157,8 @@ def write_job(a, jobs_dir: Path) -> Path:
         job = jobs_dir / f"job_{time.strftime('%Y%m%d-%H%M%S')}_{a.style}_{n}.json"
     job.write_text(json.dumps({"style": a.style, "voice": abspath(a.voice), "script": abspath(a.script), "csv": abspath(a.csv),
                                "music": abspath(a.music), "title": a.title or Path(a.voice or a.csv or a.script or a.style).stem,
-                               "out": abspath(a.out), "project": abspath(getattr(a, "project", ""))}, indent=2), encoding="utf-8")
+                               "out": abspath(a.out), "project": abspath(getattr(a, "project", "")),
+                               "host": abspath(getattr(a, "host", ""))}, indent=2), encoding="utf-8")
     return job
 
 
@@ -454,6 +457,7 @@ def main(argv=None) -> int:
     r.add_argument("--csv", default="", help="the style's scene CSV (see: prompt)")
     r.add_argument("--music", default="", help="a music track (Product Trailer, Kids Learn, City Timelapse, Roblox Cinema, Health Cinema)")
     r.add_argument("--title", default="")
+    r.add_argument("--host", default="", help="Hybrid Map: a host picture; the host speaks the opening and chapter starts and voices the video (--voice not needed)")
     r.add_argument("--out", default="", help="copy the finished video here (.mp4)")
     r.add_argument("--app", default="", help="the app to run (app.py, the .app or the .exe)")
     r.add_argument("--jobs-dir", default="")

@@ -327,6 +327,11 @@ class Runner:
             return
         if self.job["style"] in ("hybrid", "explainer") and not app._hybrid_enabled_var.get():
             app._hybrid_switch.toggle()                     # "Use Hybrid Map for this project", as a click
+        if self.job.get("host") and self.ws is not None:    # Hybrid's "Choose host picture…" (only remembers it)
+            import hybrid_host as _host
+            _host.save_setup(self.ws.state_dir, picture=self.job["host"])
+            self.log(f"[AUTORUN] Hybrid Map: host = {self.job['host']}")
+            app._sync_primary_cta()
         for kind, attr in self.style["fields"].items():     # the style page's own Browse buttons only remember the file
             val = self.job.get(kind, "")
             var = getattr(app, attr, None)

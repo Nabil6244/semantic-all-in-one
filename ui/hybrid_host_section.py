@@ -1,0 +1,217 @@
+"""Hybrid Map panel: the optional host (hybrid_host.py). The UI side only; app.py calls these hooks:
+
+  install(app, parent, row)      the "Host (optional)" row: picture, Remove, Flow voice
+  refresh(app)                   show the current project's host (called with the panel's step refresh)
+  on(app)                        a host picture is set for this project
+  hold_csv(app, path)            True = the CSV waits: Generate makes the host's voiceover first, then reads it
+  prepare(app)                   at Generate: True = the host step started (it continues Generate when it is done)
+  on_import(app, plan)           a CSV was read against the host voiceover: put the host beats in
+
+Per the app's rule nothing starts on a pick: choosing a picture only remembers it; Flow runs on Generate."""
+
+from __future__ import annotations
+
+import threading
+from pathlib import Path
+from tkinter import filedialog, messagebox
+
+import customtkinter as ctk
+
+
+def _state(app):
+    ws = getattr(app, "_workspace", None)
+    return getattr(ws, "state_dir", None) if ws is not None else None
+
+
+def setup(app) -> dict:
+    import hybrid_host as host
+    return host.load_setup(_state(app))
+
+
+def on(app) -> bool:
+    import hybrid_host as host
+    return _state(app) is not None and host.enabled(setup(app))
+
+
+def install(app, parent, row: int) -> None:
+    import hybrid_host as host
+    from ui.widgets import make_button
+
+    frame = ctk.CTkFrame(parent, fg_color="transparent")
+    frame.grid(row=row, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+    frame.grid_columnconfigure(2, weight=1)
+    ctk.CTkLabel(frame, text="Host (optional)", font=ctk.CTkFont(size=11, weight="bold"), anchor="w").grid(row=0, column=0, sticky="w", padx=(0, 10))
+    make_button(frame, "Choose host picture…", lambda: _choose(app), size="sm", width=150).grid(row=0, column=1, padx=(0, 8))
+    app._hyhost_label = ctk.CTkLabel(frame, text="", font=ctk.CTkFont(size=11), anchor="w")
+    app._hyhost_label.grid(row=0, column=2, sticky="ew")
+    app._hyhost_remove = make_button(frame, "Remove", lambda: _remove(app), size="sm", width=80)
+    app._hyhost_remove.grid(row=0, column=3, padx=(8, 8))
+    labels = [f"{name} ({who})" for name, who in host.VOICES]
+    app._hyhost_voice_var = ctk.StringVar(value=labels[0])
+    ctk.CTkOptionMenu(frame, values=labels, variable=app._hyhost_voice_var, width=150, command=lambda _v: _voice(app)).grid(row=0, column=4)
+    ctk.CTkLabel(frame, text="With a picture, the host speaks the opening and each chapter start (Flow talking clips, about "
+                            f"{host.CREDITS_PER_CLIP} credits each) and the whole video is voiced in the host's voice from the "
+                            "Voiceover tab's script. Without one, nothing changes.",
+                 font=ctk.CTkFont(size=11), anchor="w", wraplength=520, justify="left").grid(row=1, column=0, columnspan=5, sticky="w", pady=(4, 0))
+    refresh(app)
+
+
+def refresh(app) -> None:
+    label = getattr(app, "_hyhost_label", None)
+    if label is None:
+        return
+    st = setup(app)
+    pic = st.get("picture") if _state(app) is not None else ""
+    label.configure(text=Path(pic).name if pic else "No host: the video uses your voiceover as usual")
+    app._hyhost_remove.configure(state="normal" if pic else "disabled")
+    import hybrid_host as host
+    want = next((f"{n} ({w})" for n, w in host.VOICES if n == st.get("voice")), None)
+    if want and app._hyhost_voice_var.get() != want:
+        app._hyhost_voice_var.set(want)
+
+
+def _choose(app) -> None:
+    import hybrid_host as host
+    if not app._require_workspace("add a host"):
+        return
+    path = filedialog.askopenfilename(title="Choose the host's picture (face and upper body)",
+                                      filetypes=[("Pictures", "*.png *.jpg *.jpeg *.webp"), ("All files", "*.*")])
+    if not path:
+        return
+    host.save_setup(_state(app), picture=path)
+    app._append_log(f"[HYBRID] Host picture set: {Path(path).name}. Click Generate: Flow makes the host clips and the voiceover first.\n")
+    refresh(app)
+    app._sync_primary_cta()
+
+
+def _remove(app) -> None:
+    import hybrid_host as host
+    if _state(app) is None:
+        return
+    host.save_setup(_state(app), clear=True)
+    plan = getattr(app, "_hybrid_plan", None)
+    if plan is not None and any(b.id.endswith(host.HOST_ID_SUFFIX) for b in plan.beats):
+        app._append_log("[HYBRID] Host removed. Load your voiceover and beat CSV again for a video without the host.\n")
+    refresh(app)
+    app._sync_primary_cta()
+
+
+def _voice(app) -> None:
+    import hybrid_host as host
+    if _state(app) is None:
+        return
+    host.save_setup(_state(app), voice=app._hyhost_voice_var.get().split(" ")[0])
+
+
+def _script(app, csv_path) -> str:
+    import hybrid_host as host
+    text = (app._vo_script_text() or "").strip()
+    if text:
+        return text
+    if csv_path:
+        try:
+            return host.script_from_beat_csv(Path(csv_path).read_text(encoding="utf-8-sig"))
+        except OSError:
+            return ""
+    return ""
+
+
+def _csv(app) -> str:
+    for p in (getattr(app, "_hybrid_pending_csv", None), app._hybrid_file_var.get().strip()):
+        if p and str(p).lower().endswith(".csv") and Path(p).is_file():
+            return str(p)
+    return ""
+
+
+def hold_csv(app, path) -> bool:
+    """With a host the CSV is read against the host's voiceover, which Generate makes: until then it only waits."""
+    import hybrid_host as host
+    if not on(app):
+        return False
+    if host.ready(_state(app), _script(app, path), setup(app), app._current_voiceover_path()):
+        return False
+    app._hybrid_pending_csv = str(path)
+    app._hybrid_file_var.set(str(path))
+    app._hybrid_status_var.set(f"{Path(path).name} is waiting: click Generate. The host's clips and voiceover are made first, then this CSV is read against them.")
+    app._sync_primary_cta()
+    return True
+
+
+def on_import(app, plan) -> None:
+    import hybrid_host as host
+    if not on(app) or plan is None:
+        return
+    info = host.load_info(_state(app))
+    if not info or not host.ready(_state(app), _script(app, _csv(app)), setup(app), app._current_voiceover_path()):
+        return
+    try:
+        notes = host.apply(plan, info, Path(app._workspace.hybrid_dir) / "host")
+    except Exception as exc:  # noqa: BLE001 - the plan stays without the host rather than failing the import
+        app._append_log(f"[HYBRID] Host beats could not be added ({exc}); the plan stays without them.\n")
+        return
+    for n in notes:
+        app._append_log(f"[HYBRID] {n}\n")
+
+
+def prepare(app) -> bool:
+    """At Generate. False = nothing to do here (no host, or his voiceover is ready): Generate goes on as usual."""
+    import hybrid_host as host
+    if not on(app):
+        return False
+    st, csv_path = setup(app), _csv(app)
+    script = _script(app, csv_path)
+    if not script:
+        messagebox.showerror("Host", "The host voices the whole video from the script.\n\nPaste the narration in the Voiceover tab's script box first.")
+        return True
+    if host.ready(_state(app), script, st, app._current_voiceover_path()):
+        plan = app._hybrid_plan
+        if plan is not None and not any(b.id.endswith(host.HOST_ID_SUFFIX) for b in plan.beats):
+            on_import(app, plan)          # a plan made or loaded after the voiceover: the host goes in now
+            app._hybrid_set_plan(plan, None)
+        return False
+    if not csv_path:
+        messagebox.showerror("Host", "Load your beat CSV first: with a host it is read against the host's voiceover, which Generate makes now.")
+        return True
+    todo = host.missing(script, st)
+    if todo and not messagebox.askyesno(
+            "Make the host with Flow?",
+            f"Flow will make {len(todo)} talking clip(s) of the host (about {len(todo) * host.CREDITS_PER_CLIP} credits) for the opening "
+            "and the chapter starts. The rest of the script is then read in the same voice.\n\nContinue?"):
+        return True
+    ws = app._workspace
+    out_wav = Path(ws.audio_dir) / f"host_voiceover_{host.run_key(script, st)}.wav"
+    app._hybrid_busy = True
+    work = app._hybrid_progress_start("Making the host", "Flow is making the host's talking clips, then the whole script is voiced in his voice.")
+    log = lambda m: app.after(0, lambda: app._append_log(m.rstrip() + "\n"))  # noqa: E731
+    cancel = lambda: work != app._hybrid_work_id  # noqa: E731
+
+    def worker():
+        try:
+            info = host.make_voice(script, st, out_wav, log=log, cancel=cancel)
+            host.save_info(_state(app), info)
+            app.after(0, lambda: finish(info, None))
+        except BaseException as exc:  # noqa: BLE001 - the panel must never stay busy
+            app.after(0, lambda e=exc: finish(None, e))
+
+    def finish(info, exc):
+        if work != app._hybrid_work_id:
+            return
+        app._hybrid_busy = False
+        app._hybrid_progress_done(work)
+        if exc is not None:
+            messagebox.showerror("Host", f"The host's voiceover could not be made:\n\n{exc}")
+            return
+        app._append_log(f"[HYBRID] Host voiceover set: {Path(info['voice']).name}. Reading the CSV against it.\n")
+        app._hybrid_host_continue = True
+        app._hybrid_pending_csv = csv_path        # _set_active_voiceover reads a waiting CSV as soon as the voiceover is set
+        app._set_active_voiceover(Path(info["voice"]), source="imported")
+
+    threading.Thread(target=worker, daemon=True).start()
+    return True
+
+
+def after_accept(app) -> None:
+    """The CSV read after the host step: go straight on with Generate (one click for the user)."""
+    if getattr(app, "_hybrid_host_continue", False):
+        app._hybrid_host_continue = False
+        app.after(300, app._run_hybrid_generation)

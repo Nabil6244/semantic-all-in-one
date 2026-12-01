@@ -70,13 +70,16 @@ class JobError(ValueError):
     pass
 
 
-def make_job(style: str, voice: str = "", script: str = "", csv: str = "", title: str = "", out: str = "", music: str = "", project: str = "") -> Dict[str, Any]:
+def make_job(style: str, voice: str = "", script: str = "", csv: str = "", title: str = "", out: str = "", music: str = "", project: str = "", host: str = "") -> Dict[str, Any]:
     """A checked job (absolute paths). Raises JobError with a plain message."""
     style = (style or "").strip().lower().replace("_", "-").replace(" ", "-")
     if style not in STYLES:
         raise JobError(f"unknown style {style!r}; styles: {', '.join(STYLES)}")
     v = Path(voice).expanduser().resolve() if voice else None
-    if v is None and STYLES[style]["voice"] == "required":
+    h = Path(host).expanduser().resolve() if host else None
+    if h is not None and (style != "hybrid" or not h.is_file()):
+        raise JobError(f"--host is a picture file, for the hybrid style: {host!r}")
+    if v is None and STYLES[style]["voice"] == "required" and h is None:
         raise JobError(f"the {style} style needs the voiceover (--voice)")
     if v is not None and (not v.is_file() or v.suffix.lower() not in VOICE_EXT):
         raise JobError(f"the voiceover must be an audio file ({', '.join(VOICE_EXT)}): {voice!r}")
@@ -112,12 +115,13 @@ def make_job(style: str, voice: str = "", script: str = "", csv: str = "", title
             raise JobError(f"project folder is not a video project: {project}")
         proj = str(folder)
     return {"style": style, "voice": str(v) if v else "", "script": str(s) if s else "", "csv": str(c) if c else "",
-            "music": str(m) if m else "", "title": (title or stem)[:60], "out": str(o) if o else "", "project": proj}
+            "music": str(m) if m else "", "title": (title or stem)[:60], "out": str(o) if o else "", "project": proj,
+            "host": str(h) if h else ""}
 
 
 def read_job(path: "str | Path") -> Dict[str, Any]:
     d = json.loads(Path(path).read_text(encoding="utf-8"))
-    return make_job(d.get("style", ""), d.get("voice", ""), d.get("script", ""), d.get("csv", ""), d.get("title", ""), d.get("out", ""), d.get("music", ""), d.get("project", ""))
+    return make_job(d.get("style", ""), d.get("voice", ""), d.get("script", ""), d.get("csv", ""), d.get("title", ""), d.get("out", ""), d.get("music", ""), d.get("project", ""), d.get("host", ""))
 
 
 def status_path(job_path: "str | Path") -> Path:
