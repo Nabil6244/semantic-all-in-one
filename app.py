@@ -4147,6 +4147,11 @@ class VideoGeneratorApp(ctk.CTk):
         self._hybrid_open_btn = _small("Edit in spreadsheet", self._hybrid_open_plan_file, 2)
         ctk.CTkSwitch(more, text="Sound effects + ambience", variable=self._hybrid_sound_var, command=self._save_hybrid_settings,
                       font=ctk.CTkFont(size=11)).grid(row=0, column=3, sticky="e")
+        # optional 3D view (owner, 2026-12-02): tilted terrain on mountain/coast beats, OSM 3D buildings on city close-ups
+        self._hybrid_view_3d_var = ctk.BooleanVar(value=bool(self._settings.get("hybrid_view_3d", False)))
+        ctk.CTkSwitch(more, text="3D view (tilted terrain, city buildings)", variable=self._hybrid_view_3d_var,
+                      command=lambda: self._persist_setting("hybrid_view_3d", bool(self._hybrid_view_3d_var.get())),
+                      font=ctk.CTkFont(size=11)).grid(row=1, column=3, sticky="e", pady=(6, 0))
 
         self._hybrid_timeline = tk.Canvas(controls, height=54, highlightthickness=0, bd=0, bg=_CARD)
         self._hybrid_timeline.grid(row=7, column=0, sticky="ew", pady=(14, 0))
@@ -5657,6 +5662,8 @@ class VideoGeneratorApp(ctk.CTk):
         if _hyhost.prepare(self):   # a host: his clips and voiceover first; that step continues Generate when it is done
             return
         plan = self._hybrid_plan
+        if plan is not None and getattr(self, "_hybrid_view_3d_var", None) is not None:   # the 3D view switch, read at Generate
+            plan.settings["view_3d"] = bool(self._hybrid_view_3d_var.get())
         if plan is None:
             messagebox.showerror("Cannot start", "There is no Hybrid plan yet: click Load beat CSV… or Write plan with AI.")
             return

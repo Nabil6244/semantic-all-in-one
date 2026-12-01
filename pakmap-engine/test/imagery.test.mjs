@@ -58,20 +58,21 @@ test('a better source can be dropped in without touching camera or selection cod
 });
 
 test('the soft limit is a configurable warning, not a hard stop', () => {
-  const lat = 45, frameKm = 20, mpp = (frameKm * 1000) / 1920;
+  const lat = 45, frameKm = 5, mpp = (frameKm * 1000) / 1920;   // past even Sentinel-2's 10 m/px
   assert.ok(softnessWarning(list, mpp, lat, frameKm, { ...DEFAULT_IMAGERY, soft_limit_frame_km: 25 }));
-  assert.equal(softnessWarning(list, mpp, lat, frameKm, { ...DEFAULT_IMAGERY, soft_limit_frame_km: 10 }), null);
+  assert.equal(softnessWarning(list, mpp, lat, frameKm, { ...DEFAULT_IMAGERY, soft_limit_frame_km: 4 }), null);
   assert.equal(DEFAULT_IMAGERY.soft_limit_frame_km, 25);
 });
 
 test('native resolution of each provider comes from its zoom level, not from a hard-coded number', () => {
   assert.ok(Math.abs(list[0].nativeMPerPx - EQUATOR_M_PER_PX_Z0 / 256) < 1e-9);
-  assert.ok(Math.abs(list[1].nativeMPerPx - EQUATOR_M_PER_PX_Z0 / 4096) < 1e-9);
+  assert.ok(Math.abs(list[1].nativeMPerPx - EQUATOR_M_PER_PX_Z0 / 16384) < 1e-9);   // Sentinel-2, zoom 14
 });
 
 test('Landsat is labelled honestly as historical and the credit travels with the output', () => {
   assert.equal(PROVIDERS.nasa_landsat_weld_2000.historical, true);
-  const c = creditsFor(list, new Set(['nasa_bluemarble_bathymetry', 'nasa_landsat_weld_2000']));
+  const legacy = resolveProviders({ providers: ['nasa_bluemarble_bathymetry', 'nasa_landsat_weld_2000'] });   // still selectable by a spec
+  const c = creditsFor(legacy, new Set(['nasa_bluemarble_bathymetry', 'nasa_landsat_weld_2000']));
   assert.ok(c.notes.some((n) => /historical/i.test(n) && /not current/i.test(n)));
   assert.ok(c.attribution.some((a) => /Global Imagery Browse Services/.test(a)));
   const onlyBase = creditsFor(list, new Set(['nasa_bluemarble_bathymetry']));
@@ -84,12 +85,12 @@ test('planRender: walks the camera path once and reports imagery use, narrowest 
   const plan = planRender(spec);
   assert.equal(plan.total, 1800);
   assert.ok(plan.used.has('nasa_bluemarble_bathymetry'));
-  assert.ok(plan.used.has('nasa_landsat_weld_2000'));
+  assert.equal(plan.used.has('nasa_landsat_weld_2000'), false, 'Landsat is no longer a default layer (no data over many cities)');
   assert.ok(plan.minFrameKm < 40 && plan.minFrameKm > 15, `narrowest frame ${plan.minFrameKm}`);
-  assert.ok(plan.warnings.length >= 1);
-  assert.ok(plan.credits.notes.length >= 1);
+  assert.ok(plan.used.has('eox_s2cloudless_2016'), 'close-ups use the sharper Sentinel-2 layer');
+  assert.ok(plan.credits.attribution.some((a) => /s2maps\.eu/.test(a)), 'Sentinel-2 credit travels with the output');
   const wide = planRender({ ...spec, camera: { start: { lon: 75, lat: 48, zoom: 2 }, drift: { pct_per_s: 0.5 }, moves: [] }, duration: 5 });
-  assert.equal(wide.used.has('nasa_landsat_weld_2000'), false);
+  assert.equal(wide.used.has('eox_s2cloudless_2016'), false);
   assert.deepEqual(wide.warnings, []);
   assert.equal(wide.credits.notes.length, 0);
 });

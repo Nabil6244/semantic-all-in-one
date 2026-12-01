@@ -42,6 +42,7 @@ DEFAULT_SETTINGS = {
     "cover_ui": True,           # footage covers chips, cards, captions and the title
     "drift_pct_per_s": 0.5,     # the always-on camera drift (the same default as pakMap)
     "dissolve_centered": True,  # the dissolve is centred on the beat boundary, so it does not eat the footage beat's own time
+    "view_3d": False,           # optional 3D view (owner, 2026-12-02): tilted terrain on land-shape beats, OSM 3D buildings on city close-ups
 }
 
 

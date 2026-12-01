@@ -70,7 +70,7 @@ class JobError(ValueError):
     pass
 
 
-def make_job(style: str, voice: str = "", script: str = "", csv: str = "", title: str = "", out: str = "", music: str = "", project: str = "", host: str = "") -> Dict[str, Any]:
+def make_job(style: str, voice: str = "", script: str = "", csv: str = "", title: str = "", out: str = "", music: str = "", project: str = "", host: str = "", view_3d: bool = False) -> Dict[str, Any]:
     """A checked job (absolute paths). Raises JobError with a plain message."""
     style = (style or "").strip().lower().replace("_", "-").replace(" ", "-")
     if style not in STYLES:
@@ -116,12 +116,13 @@ def make_job(style: str, voice: str = "", script: str = "", csv: str = "", title
         proj = str(folder)
     return {"style": style, "voice": str(v) if v else "", "script": str(s) if s else "", "csv": str(c) if c else "",
             "music": str(m) if m else "", "title": (title or stem)[:60], "out": str(o) if o else "", "project": proj,
-            "host": str(h) if h else ""}
+            "host": str(h) if h else "", "view_3d": bool(view_3d)}
 
 
 def read_job(path: "str | Path") -> Dict[str, Any]:
     d = json.loads(Path(path).read_text(encoding="utf-8"))
-    return make_job(d.get("style", ""), d.get("voice", ""), d.get("script", ""), d.get("csv", ""), d.get("title", ""), d.get("out", ""), d.get("music", ""), d.get("project", ""), d.get("host", ""))
+    return make_job(d.get("style", ""), d.get("voice", ""), d.get("script", ""), d.get("csv", ""), d.get("title", ""), d.get("out", ""), d.get("music", ""), d.get("project", ""), d.get("host", ""),
+                    bool(d.get("view_3d", False)))
 
 
 def status_path(job_path: "str | Path") -> Path:

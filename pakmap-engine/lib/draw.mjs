@@ -186,6 +186,7 @@ export function createOverlay({ spec, ctx, project, unproject = null, fetchMedia
   }
 
   // ---- chips: drawn in 1080p reference units -----------------------------------------
+  const PULSE_S = 1.8;   // one ripple of a marker's pulse, seconds
   const markerState = new Map(); // remembered label side per marker so it never flips mid-shot
   function drawMarker(e, t) {
     const q = project(e.lon, e.lat); if (!q) return;
@@ -208,6 +209,17 @@ export function createOverlay({ spec, ctx, project, unproject = null, fetchMedia
     const L = markerLayout({ x, y, label: e.label, value: e.value, side }, measure);
     const pop = easeOutBack(clamp01((t - e.t_in) / TIMING.markerPop));
     ctx.save(); ctx.globalAlpha = a;
+    // pulse (owner, 2026-12-02: livelier map): two soft rings ripple out of the dot every PULSE_S while it is on screen
+    if (e.pulse !== false && t > e.t_in + TIMING.markerPop) {
+      const age = t - e.t_in - TIMING.markerPop;
+      for (const off of [0, 0.5]) {
+        const ph = ((age / PULSE_S) + off) % 1;
+        ctx.save(); ctx.globalAlpha = a * 0.55 * (1 - ph) * clamp01(age / 0.4);
+        ctx.strokeStyle = COLORS.white; ctx.lineWidth = 2.5 * (1 - ph) + 0.8;
+        ctx.beginPath(); ctx.arc(x, y, L.dot.r * (1 + 2.4 * easeOut(ph)), 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+    }
     // ring dot
     ctx.translate(x, y); ctx.scale(pop, pop);
     ctx.fillStyle = COLORS.panel; ctx.strokeStyle = COLORS.white; ctx.lineWidth = GEOM.marker.ring;

@@ -1,0 +1,21 @@
+HOST VERSION (read this first; everything after it still applies)
+
+This video has an on-camera HOST. The app puts the host on screen, talking to the camera, for:
+  - the OPENING: the first sentence or two of the script (up to about 36 words), and
+  - the START OF EVERY PART: the first sentence or two of each part.
+Everything else is narrated in the host's voice over the map and footage, as usual.
+
+So, in the beat plan:
+1. Split the story into PARTS at its real turning points: one part about every 3 to 5 minutes of narration
+   (a 2-minute video: 2 parts; 10 minutes: 3 or 4; 30 minutes: 6 to 8).
+2. Open every part with a hud_title layer on that part's first beat: label PART 1, PART 2 ... and a short sub
+   in capitals (the part's title). PART 1 goes on beat b1. The app finds the parts by these titles.
+3. Start each part at a sentence that works said straight to camera: a question, a surprise, a promise
+   ("But here is what nobody tells you."). Never start a part in the middle of a list or a number run.
+4. The host covers the first sentence or two of the video and of each part. On those words, put NO layers, cards
+   or clips you want seen: they would be hidden under the host. Anchor the first map layers and cards of that beat
+   on its LATER words, after the host has spoken.
+5. Keep the opening beat's first sentence short and strong (under 20 words if the script allows): it is the
+   host's hook.
+6. Do not change the narration. Every beat's text is still copied exactly from the script.
+

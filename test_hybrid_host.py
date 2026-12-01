@@ -127,3 +127,22 @@ def test_beat_beside_host_fits_its_camera(tmp_path, fake_mp4):
     push = plan.beats[0].camera[-1]
     assert push.t + push.dur <= 10.0 - 0.3 + 1e-6
     assert not [m for m in validate_plan(plan) if "camera" in m]
+
+
+def test_parts_in_the_beat_csv_mark_chapters():
+    csv_text = ("beat,row,vo_anchor,mode,type,id,place,frame,label,sub,text\n"
+                "b1,beat,The town,map,,,,,,,The town grew by the river.\n"
+                "b1,layer,The town,,hud_title,,,,PART 1,THE RIVER,\n"
+                "b2,beat,It had,map,,,,,,,It had a mill.\n"
+                "b3,beat,Then came,map,,,,,,,Then came the bridge. It took ten years.\n"
+                "b3,layer,Then came,,hud_title,,,,PART 2,THE BRIDGE,\n")
+    starts = host.chapter_starts_from_csv(csv_text)
+    assert starts == ["Then came the bridge. It took ten years."]
+    rows = host.script_rows(host.script_from_beat_csv(csv_text), starts)
+    assert [r["line"] for r in rows if r["say"] and r["group"] == 1][0] == "Then came the bridge."
+
+
+def test_host_prompt_file_exists():
+    from pathlib import Path
+    text = (Path(host.__file__).parent / "hybrid_host_prompt.txt").read_text(encoding="utf-8")
+    assert "PART" in text and "hud_title" in text

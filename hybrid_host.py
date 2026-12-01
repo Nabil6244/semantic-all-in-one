@@ -11,7 +11,8 @@ No picture = nothing here runs and Hybrid works exactly as before. The talking-c
 Prepper Host's (prepper_host.flow / flowvoice), shared, not copied.
 
 Chapters: a line "Chapter 2 ...", "Part 3 ..." or a markdown "# ..." heading in the script starts a chapter (the heading is
-not spoken). A script without headings (the usual single paragraph) gets a chapter about every CHAPTER_WORDS words."""
+not spoken). Without headings (the usual single paragraph), the beat CSV's "PART n" titles mark them; with neither, a
+chapter about every CHAPTER_WORDS words. The host's own CSV prompt (hybrid_host_prompt.txt) asks for those PART titles."""
 
 from __future__ import annotations
 
@@ -115,8 +116,30 @@ def refs(setup) -> List[str]:
 
 
 # ------------------------------------------------------------------ which lines the host says
-def _split_script(script: str):
-    """[(sentence, starts_chapter)]: headings are dropped (not spoken) and mark the next sentence as a chapter start."""
+def _norm(text: str) -> List[str]:
+    return re.findall(r"[a-z0-9]+", str(text or "").lower())
+
+
+def chapter_starts_from_csv(text: str) -> List[str]:
+    """The beat CSV's parts: the narration of each beat (after the first) that has a "PART n" / "CHAPTER n" title on it,
+    the way the beat prompt marks a new part. These are where the host comes back."""
+    import csv
+    import io
+    beats, parts = {}, []
+    for r in csv.DictReader(io.StringIO(str(text or "").lstrip("\ufeff"))):
+        kind, b = (r.get("row") or "").strip().lower(), (r.get("beat") or "").strip()
+        if kind == "beat":
+            beats.setdefault(b, (r.get("text") or "").strip())
+        elif kind == "layer" and (r.get("type") or "").strip().lower() == "hud_title" \
+                and re.match(r"\s*(part|chapter)\b", r.get("label") or "", re.I) and b not in parts:
+            parts.append(b)
+    order = list(beats)
+    return [beats[b] for b in parts if b in beats and order.index(b) > 0 and beats[b]]
+
+
+def _split_script(script: str, starts=()):
+    """[(sentence, starts_chapter)]: headings are dropped (not spoken) and mark the next sentence as a chapter start.
+    `starts`: the narration that opens each part (chapter_starts_from_csv), used when the script has no headings."""
     from prepper_host import voice as pv
     out, mark = [], False
     for line in str(script or "").splitlines():
@@ -129,7 +152,13 @@ def _split_script(script: str):
         for sent in pv.sentences(s):
             out.append((sent, mark))
             mark = False
-    if out and not any(m for _, m in out):     # no headings: a chapter about every CHAPTER_WORDS words
+    if out and not any(m for _, m in out) and starts:   # no headings: the beat CSV's PART titles
+        want = [_norm(x) for x in starts if _norm(x)]
+        for i, (s, _) in enumerate(out):
+            sw = _norm(s)[:6]
+            if i and sw and any(w[:len(sw)] == sw for w in want):
+                out[i] = (s, True)
+    if out and not any(m for _, m in out):     # no headings, no parts: a chapter about every CHAPTER_WORDS words
         total = sum(len(s.split()) for s, _ in out)
         n, since = 0, 0
         for i, (s, _) in enumerate(out):
@@ -152,17 +181,17 @@ def script_from_beat_csv(text: str) -> str:
     return " ".join(out)
 
 
-def script_text(script: str) -> str:
+def script_text(script: str, starts=()) -> str:
     """The words that are spoken (headings left out)."""
-    return " ".join(s for s, _ in _split_script(script))
+    return " ".join(s for s, _ in _split_script(script, starts))
 
 
-def script_rows(script: str) -> List[Dict[str, Any]]:
+def script_rows(script: str, starts=()) -> List[Dict[str, Any]]:
     """Voice rows in order: {"line", "say" (a host clip), "group" (host appearance number or None)}.
     The host takes the opening and each chapter's first sentences, up to HOST_MAX_WORDS (a longer first sentence is
     still his, cut into at most three clips)."""
     from prepper_host import flowvoice as fv
-    sents = _split_script(script)
+    sents = _split_script(script, starts)
     rows: List[Dict[str, Any]] = []
     group = -1
     i = 0
@@ -201,32 +230,33 @@ def clip_prompt(meta, line: str) -> str:
             "No music, quiet room tone. No text, no subtitles, no logos.")
 
 
-def jobs(script: str, setup) -> Dict[str, str]:
+def jobs(script: str, setup, starts=()) -> Dict[str, str]:
     meta = _meta(setup)
-    return {clip_key(meta, r["line"]): clip_prompt(meta, r["line"]) for r in script_rows(script) if r["say"]}
+    return {clip_key(meta, r["line"]): clip_prompt(meta, r["line"]) for r in script_rows(script, starts) if r["say"]}
 
 
-def missing(script: str, setup) -> Dict[str, str]:
+def missing(script: str, setup, starts=()) -> Dict[str, str]:
     """The host clips Flow still has to make (each ~CREDITS_PER_CLIP credits)."""
     from prepper_host import flow
-    return {k: p for k, p in jobs(script, setup).items() if not flow.have(k, "mp4")}
+    return {k: p for k, p in jobs(script, setup, starts).items() if not flow.have(k, "mp4")}
 
 
-def run_key(script: str, setup) -> str:
+def run_key(script: str, setup, starts=()) -> str:
     """Same script + picture + voice -> the same host voiceover (Generate again reuses it)."""
-    return hashlib.sha1(f"{_pic_hash(setup)}|{setup.get('voice')}|{script_text(script)}".encode()).hexdigest()[:16]
+    marks = "|".join(r["line"] for r in script_rows(script, starts) if r["say"])
+    return hashlib.sha1(f"{_pic_hash(setup)}|{setup.get('voice')}|{script_text(script, starts)}|{marks}".encode()).hexdigest()[:16]
 
 
 # ------------------------------------------------------------------ making the voice
-def make_voice(script: str, setup, out_wav, *, log: Callable[[str], None] = print, cancel=None, use_flow: bool = True) -> Dict[str, Any]:
+def make_voice(script: str, setup, out_wav, *, log: Callable[[str], None] = print, cancel=None, use_flow: bool = True, starts=()) -> Dict[str, Any]:
     """Host clips (Flow) + the rest in the same voice -> one wav at out_wav. Returns the info `apply` needs:
     {"key", "voice", "groups": [{"t0", "pieces": [[clip, from, seconds]], "text"}]}."""
     from prepper_host import flow, flowvoice as fv, voice as pv
-    rows = script_rows(script)
+    rows = script_rows(script, starts)
     if not rows:
         raise RuntimeError("there is no script: paste the narration in the Voiceover tab's script box first")
     meta = _meta(setup)
-    todo = missing(script, setup)
+    todo = missing(script, setup, starts)
     n_say = sum(1 for r in rows if r["say"])
     log(f"[HYBRID] Host: {n_say} host line(s) in {1 + max((r['group'] or 0) for r in rows if r['say'])} appearance(s), "
         f"{n_say - len(todo)} already made, {len(todo)} for Flow to make")
@@ -273,7 +303,7 @@ def make_voice(script: str, setup, out_wav, *, log: Callable[[str], None] = prin
         grp = groups.setdefault(g, {"t0": t, "pieces": [], "text": ""})
         grp["pieces"].append(piece)
         grp["text"] = (grp["text"] + " " + r["line"]).strip()
-    info = {"key": run_key(script, setup), "voice": str(out_wav), "groups": [groups[g] for g in sorted(groups)]}
+    info = {"key": run_key(script, setup, starts), "voice": str(out_wav), "groups": [groups[g] for g in sorted(groups)]}
     log(f"[HYBRID] Host: voiceover ready ({vo['duration']:.0f} s), host on screen {len(info['groups'])} time(s)")
     return info
 
@@ -343,10 +373,10 @@ def load_info(state_dir) -> Optional[Dict[str, Any]]:
         return None
 
 
-def ready(state_dir, script: str, setup, voiceover) -> bool:
+def ready(state_dir, script: str, setup, voiceover, starts=()) -> bool:
     """The host voiceover for this script/picture/voice is made and is the project's voiceover."""
     info = load_info(state_dir)
-    return bool(info and info.get("key") == run_key(script, setup) and voiceover
+    return bool(info and info.get("key") == run_key(script, setup, starts) and voiceover
                 and Path(str(voiceover)).resolve() == Path(info.get("voice", "")).resolve() and Path(info["voice"]).is_file())
 
 

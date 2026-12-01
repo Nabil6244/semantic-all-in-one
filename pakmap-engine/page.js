@@ -45,6 +45,12 @@ async function setup() {
   const overlays = spec.overlays || {};
   const tokens = spec.tokens || {};
   const offline = spec.imagery_enabled === false; // tests: no tiles, flat colour instead
+  // Tilted 3D terrain shots (owner, 2026-12-02: livelier map): windows [{t_in, t_out, pitch, bearing, rate, exaggeration}]
+  // planned by hybrid.compile on mountain / coast beats. None = the flat top-down map exactly as before.
+  const TILTS = ((spec.hybrid && spec.hybrid.tilts) || spec.tilts || []).filter((w) => w && w.t_out > w.t_in);
+  const TILT_RAMP_S = 1.6;
+  // a city close-up window (buildings: true) also dives in to its own zoom while it tilts, so the 3D buildings read
+  const BUILDINGS = spec.buildings_ready === true && TILTS.some((w) => w.buildings);
 
   // ---- tile protocol: fetch from the local cache server; optionally key out black "no data" ----
   const clearPng = await (async () => {
@@ -86,6 +92,7 @@ async function setup() {
     return false;
   }
   const invalidTiles = new Set();   // tiles that stayed invalid after a fresh download: failed for the rest of the render
+  const RAW_TILES = new Set(['aws_terrarium', 'ofm_buildings']);   // elevation / vector tiles: not pictures to check
   async function getTile(id, z, x, y) {
     const key = `${id} ${z}/${x}/${y}`;
     if (invalidTiles.has(key)) return { failed: true };
@@ -93,6 +100,7 @@ async function setup() {
       const res = await fetch(`/tile/${id}/${z}/${x}/${y}${refetch ? '?refetch=1' : ''}`).catch(() => null);
       if (!res || !res.ok) return res && res.status === 404 ? { none: true } : { failed: true };
       const blob = await res.blob();
+      if (RAW_TILES.has(id)) return { blob };
       if (await validTile(blob, byId[id])) return { blob };
     }
     invalidTiles.add(key);
@@ -123,10 +131,24 @@ async function setup() {
     }
     return null;
   }
+  // terrarium elevation 0 m is rgb(128,0,0): a terrain tile that cannot be had is drawn flat, never a hole 32 km deep
+  const flatDem = await (async () => {
+    const c = new OffscreenCanvas(256, 256), g2 = c.getContext('2d');
+    g2.fillStyle = 'rgb(128,0,0)'; g2.fillRect(0, 0, 256, 256);
+    return (await c.convertToBlob({ type: 'image/png' })).arrayBuffer();
+  })();
   maplibregl.addProtocol('pkt', async (params) => {
     const m = params.url.match(/^pkt:\/\/([\w-]+)\/(\d+)\/(\d+)\/(\d+)/);
     if (!m) return { data: clearPng };
     const [id, z, x, y] = [m[1], Number(m[2]), Number(m[3]), Number(m[4])];
+    if (id === 'aws_terrarium') {
+      const r = await getTile(id, z, x, y);
+      return { data: r.blob ? await r.blob.arrayBuffer() : flatDem };
+    }
+    if (id === 'ofm_buildings') {   // a building tile that cannot be had is simply empty: that block has no 3D buildings
+      const r = await getTile(id, z, x, y);
+      return { data: r.blob ? await r.blob.arrayBuffer() : new ArrayBuffer(0) };
+    }
     let tile = await getTile(id, z, x, y), from = byId[id];
     if (tile.none) return { data: clearPng };
     if (tile.failed) {
@@ -162,7 +184,7 @@ async function setup() {
       projection: spec.flat_only ? { type: 'mercator' }
         : { type: ['interpolate', ['linear'], ['zoom'], 4, 'vertical-perspective', 6, 'mercator'] },
     },
-    interactive: false, attributionControl: false, fadeDuration: 0, maxZoom: 14, maxPitch: 0,
+    interactive: false, attributionControl: false, fadeDuration: 0, maxZoom: BUILDINGS ? 16 : 14, maxPitch: TILTS.length ? 70 : 0,
     canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
   });
   await new Promise((resolve, reject) => { map.once('load', resolve); map.once('error', (e) => reject(e.error || e)); });
@@ -184,6 +206,25 @@ async function setup() {
   // ---- fill events (translucent regions with an outline), timed like any other layer ----
   const hold = spec.hybrid && spec.hybrid.pause_overlays ? footageWindows(spec.events || []) : []; // Hybrid Map: map layers' clocks stop under footage
   const fillEvents = (spec.events || []).filter((e) => e.type === 'fill');
+  const OUTLINE_DRAW_S = 1.4;   // how long an outline takes to go round its region
+  const countriesData = fillEvents.some((e) => !e.polys && e.outline !== false) ? await (await fetch('/data/countries.geojson')).json() : null;
+  function countryPolys(iso) {
+    const want = new Set([].concat(iso || []));
+    const out = [];
+    for (const f of (countriesData && countriesData.features) || []) {
+      if (!want.has(f.properties && f.properties.iso)) continue;
+      const gm = f.geometry || {};
+      if (gm.type === 'Polygon') out.push(gm.coordinates);
+      else if (gm.type === 'MultiPolygon') out.push(...gm.coordinates);
+    }
+    return out;
+  }
+  function outlineGradient(e, prog) {
+    // the region's own colour (owner, 2026-12-02): a white trace vanished into the white country borders under it
+    const c = e.outline_color || e.color || FILL_ROLES[e.role || 'primary'] || '#ffffff', p = Math.max(0.001, Math.min(0.999, prog));
+    return ['step', ['line-progress'], c, p, 'rgba(0,0,0,0)'];
+  }
+  const outlineDrawn = new Map();
   // A country fill uses the one shared 'countries' source (its filter picks the country): a source per fill loaded the whole
   // world's shapes once per fill, and the hundreds of fills of a 40-minute Hybrid film crashed every map browser (Target crashed).
   fillEvents.forEach((e) => {
@@ -196,8 +237,62 @@ async function setup() {
     const source = e.polys ? `fe-${e.id}` : 'countries';
     const filter = e.polys ? undefined : ['in', ['get', 'iso'], ['literal', e.iso]];
     map.addLayer({ id: `fe-${e.id}`, type: 'fill', source, ...(filter ? { filter } : {}), paint: { 'fill-color': colour, 'fill-opacity': 0, 'fill-antialias': true } }, map.getLayer('borders') ? 'borders' : undefined);
-    if (e.outline !== false) map.addLayer({ id: `fe-line-${e.id}`, type: 'line', source, ...(filter ? { filter } : {}), layout: { 'line-join': 'round' }, paint: { 'line-color': e.outline_color || '#ffffff', 'line-opacity': 0, 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 1, 6, 2.5] } }, map.getLayer('borders') ? 'borders' : undefined);
+    if (e.outline !== false) {
+      // the outline traces itself round the region before the fill comes in (owner, 2026-12-02): its own small source of
+      // the region's rings as lines, with line metrics so a gradient can cut it at the drawn length
+      const rings = (e.polys || countryPolys(e.iso)).flatMap((poly) => poly);
+      map.addSource(`fe-ol-${e.id}`, { type: 'geojson', lineMetrics: true, data: { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: rings } } });
+      map.addLayer({ id: `fe-line-${e.id}`, type: 'line', source: `fe-ol-${e.id}`, layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-gradient': outlineGradient(e, 0.001), 'line-opacity': 0, 'line-width': ['interpolate', ['linear'], ['zoom'], 1, 2, 6, 4.5] } }, map.getLayer('borders') ? 'borders' : undefined);
+    }
   });
+
+  // ---- 3D terrain for the tilted shots ----
+  if (TILTS.length && !offline) {
+    map.addSource('dem', { type: 'raster-dem', tiles: ['pkt://aws_terrarium/{z}/{x}/{y}'], encoding: 'terrarium', tileSize: 256, maxzoom: 12 });
+    map.addLayer({ id: 'relief', type: 'hillshade', source: 'dem', layout: { visibility: 'none' },
+      paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#0b1a24', 'hillshade-highlight-color': '#fff6e0', 'hillshade-accent-color': '#0b1a24' } },
+      map.getLayer('borders') ? 'borders' : undefined);
+  }
+  if (BUILDINGS && !offline) {
+    map.addSource('ofm', { type: 'vector', tiles: ['pkt://ofm_buildings/{z}/{x}/{y}'], minzoom: 0, maxzoom: 14, tileSize: 512 });
+    map.addLayer({ id: 'buildings3d', type: 'fill-extrusion', source: 'ofm', 'source-layer': 'building', minzoom: 12.5, layout: { visibility: 'none' },
+      paint: { 'fill-extrusion-color': '#ece6da', 'fill-extrusion-opacity': 0, 'fill-extrusion-vertical-gradient': true,
+        'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0] } });
+  }
+  let buildingsGrow = null;
+  let terrainOn = null;
+  function tiltAt(t) {
+    for (const w of TILTS) {
+      if (t <= w.t_in || t >= w.t_out) continue;
+      const ramp = Math.min(w.ramp ?? TILT_RAMP_S, (w.t_out - w.t_in) / 2);
+      const k = easings.inOut(clamp01(Math.min(t - w.t_in, w.t_out - t) / ramp));
+      return { k, w, pitch: (w.pitch ?? 50) * k, bearing: ((w.bearing ?? 0) + (w.rate ?? 2.5) * (t - w.t_in)) * k };
+    }
+    return null;
+  }
+  function applyTilt(t) {
+    const tl = offline ? null : tiltAt(t);
+    const want = tl ? (tl.w.exaggeration ?? 1.5) : null;
+    if (TILTS.length && !offline && want !== terrainOn) {
+      map.setTerrain(want ? { source: 'dem', exaggeration: want } : null);
+      map.setLayoutProperty('relief', 'visibility', want ? 'visible' : 'none');
+      terrainOn = want;
+    }
+    if (tl && map.getLayer('relief')) map.setPaintProperty('relief', 'hillshade-exaggeration', 0.35 * tl.k);
+    if (map.getLayer('buildings3d')) {
+      const g = tl && tl.w.buildings ? Math.round(tl.k * 50) / 50 : 0;   // the buildings rise out of the map with the tilt
+      if (g !== buildingsGrow) {
+        map.setLayoutProperty('buildings3d', 'visibility', g > 0 ? 'visible' : 'none');
+        if (g > 0) {
+          map.setPaintProperty('buildings3d', 'fill-extrusion-height', ['*', ['coalesce', ['get', 'render_height'], 8], g]);
+          map.setPaintProperty('buildings3d', 'fill-extrusion-base', ['*', ['coalesce', ['get', 'render_min_height'], 0], g]);
+          map.setPaintProperty('buildings3d', 'fill-extrusion-opacity', 0.9);
+        }
+        buildingsGrow = g;
+      }
+    }
+    return tl;
+  }
 
   // ---- value overlays (colour-ramp rasters from data, clipped to a region) ----
   const valueOverlays = (spec.events || []).filter((e) => e.type === 'value_overlay');
@@ -250,9 +345,17 @@ async function setup() {
       }
     }
     for (const e of fillEvents) {
-      const a = lifeAlpha(t, shiftedEvent(e, t, hold).t_in, e.t_out, e.fade_in ?? 0.4, 0.3);
+      const tin = shiftedEvent(e, t, hold).t_in;
+      const draws = e.outline !== false;
+      // with an outline the fill waits until the line is half way round, so the region is drawn, then filled
+      const a = lifeAlpha(t, draws ? tin + OUTLINE_DRAW_S * 0.5 : tin, e.t_out, e.fade_in ?? 0.4, 0.3);
       map.setPaintProperty(`fe-${e.id}`, 'fill-opacity', a * (e.opacity ?? 0.45));
-      if (e.outline !== false) map.setPaintProperty(`fe-line-${e.id}`, 'line-opacity', a * 0.9);
+      if (draws) {
+        const la = lifeAlpha(t, tin, e.t_out, 0.15, 0.3);
+        const prog = Math.round(easings.out(clamp01((t - tin) / OUTLINE_DRAW_S)) * 400) / 400;
+        if (outlineDrawn.get(e.id) !== prog) { map.setPaintProperty(`fe-line-${e.id}`, 'line-gradient', outlineGradient(e, prog)); outlineDrawn.set(e.id, prog); }
+        map.setPaintProperty(`fe-line-${e.id}`, 'line-opacity', la * 0.95);
+      }
     }
     for (const e of valueOverlays) {
       const a = lifeAlpha(t, shiftedEvent(e, t, hold).t_in, e.t_out, e.fade_in ?? 0.6, 0.4) * (e.opacity ?? 0.8);
@@ -320,8 +423,18 @@ async function setup() {
 
   async function composeFrame(t) {
     const c = camera.at(t);
-    map.jumpTo({ center: [((c.lon + 540) % 360) - 180, c.lat], zoom: c.zoom, pitch: 0, bearing: 0 });
-    const { sel } = applyState(t, c);
+    const tl = applyTilt(t);
+    const close = tl && tl.w.zoom && BUILDINGS;
+    const zoom = close ? c.zoom + (Math.max(c.zoom, tl.w.zoom) - c.zoom) * tl.k : c.zoom;
+    // a city close-up glides to its own place (the beat's city) as it dives, and back to the camera's path as it rises
+    let lon = c.lon, lat = c.lat;
+    if (close && tl.w.lon != null && tl.w.lat != null) {
+      const dl = ((tl.w.lon - c.lon + 540) % 360) - 180;
+      const kc = clamp01(tl.k * 1.6);   // over the city first, then the last of the dive: never a sweep at street level
+      lon = c.lon + dl * kc; lat = c.lat + (tl.w.lat - c.lat) * kc;
+    }
+    map.jumpTo({ center: [((lon + 540) % 360) - 180, lat], zoom, pitch: tl ? tl.pitch : 0, bearing: tl ? tl.bearing : 0 });
+    const { sel } = applyState(t, zoom === c.zoom ? c : { ...c, zoom, lat });   // the imagery follows a close-up's own zoom
     await waitDrawn();
     if (tileStats.missing.length) {
       throw new Error(`map imagery could not be downloaded for ${tileStats.missing.length} tile(s) (e.g. ${tileStats.missing[0]}) and no lower-resolution imagery was available to stand in, so the render stopped rather than draw black land. Check the internet connection and render again.`);

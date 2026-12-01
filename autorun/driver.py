@@ -327,6 +327,8 @@ class Runner:
             return
         if self.job["style"] in ("hybrid", "explainer") and not app._hybrid_enabled_var.get():
             app._hybrid_switch.toggle()                     # "Use Hybrid Map for this project", as a click
+        if self.job["style"] == "hybrid" and getattr(app, "_hybrid_view_3d_var", None) is not None:   # the 3D view switch
+            app._hybrid_view_3d_var.set(bool(self.job.get("view_3d")))
         if self.job.get("host") and self.ws is not None:    # Hybrid's "Choose host picture…" (only remembers it)
             import hybrid_host as _host
             _host.save_setup(self.ws.state_dir, picture=self.job["host"])

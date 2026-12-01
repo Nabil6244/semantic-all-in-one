@@ -10,7 +10,7 @@ export function tileUrl(provider, z, x, y) {
 }
 
 export function cachePath(cacheDir, provider, z, x, y) {
-  const ext = provider.format === 'png' ? 'png' : 'jpg';
+  const ext = provider.format === 'png' ? 'png' : provider.format === 'pbf' ? 'pbf' : 'jpg';
   return path.join(cacheDir, 'pakmap_imagery', provider.id, String(z), String(y), `${x}.${ext}`);
 }
 

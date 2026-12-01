@@ -15,6 +15,7 @@ How the map's state survives footage (the plan's `pause_overlays`, default on):
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -54,11 +55,74 @@ AMBIENCE_GAIN = 0.5
 TRANSITION_GAIN = 0.5
 
 
+# Tilted 3D terrain (owner, 2026-12-02: livelier map). A map beat whose narration is about the shape of the land gets a
+# slow tilt over real elevation (pakmap-engine/page.js), once the camera has landed and well clear of footage.
+TERRAIN_WORDS = re.compile(r"\b(mountains?|mount|peaks?|summits?|ridges?|valleys?|canyons?|gorges?|cliffs?|coasts?|coastline|"
+                           r"fjords?|volcano(?:es)?|volcanic|glaciers?|slopes?|hills?|highlands?|plateaus?|escarpments?|"
+                           r"crater|quarry|quarries|massif|range|alps|andes|himalaya[ns]*|rockies|snowdonia|islands?|peninsula|bay)\b", re.I)
+TILT_MIN_S = 4.0        # less still map than this after the camera lands: no tilt
+TILT_GAP_S = 12.0       # at least this long between two tilts, so it stays special
+TILT_EXAGGERATION = {"country": 3.0, "region": 2.0, "local": 1.4}   # far out, the relief needs more lift to be seen
+# a city close-up: a local beat about a built place dives in (zoom 15, about 2 km across) and its OSM buildings rise in 3D
+CITY_WORDS = re.compile(r"\b(city|cities|town|towns|village|streets?|downtown|skyline|district|neighbou?rhoods?|squares?|"
+                        r"harbou?r|port|capital|buildings?|towers?|skyscrapers?|old town|cent(?:re|er)|suburbs?|blocks?)\b", re.I)
+CITY_ZOOM = 15.0
+
+
+def _place_point(name: str) -> Optional[Tuple[float, float]]:
+    """(lon, lat) of a beat's camera place, the city a close-up dives into."""
+    if not (name or "").strip():
+        return None
+    try:
+        from pakmap.geo import resolve
+        loc = resolve(name, "point")
+        return round(float(loc.lon), 5), round(float(loc.lat), 5)
+    except Exception:  # noqa: BLE001 - an unknown place: no close-up
+        return None
+
+
+def plan_tilts(plan: HybridPlan) -> List[Dict[str, float]]:
+    """The tilt windows: [{t_in, t_out, pitch, bearing, rate, exaggeration}] in video seconds."""
+    out: List[Dict[str, float]] = []
+    if not plan.setting("view_3d"):          # the 3D view is optional: off = the flat map exactly as before
+        return out
+    x = float(plan.setting("dissolve_s"))
+    last_end = -1e9
+    for i, b in enumerate(plan.beats):
+        city = (b.cam_frame == "local") and bool(CITY_WORDS.search(b.narration or ""))
+        if b.mode == "footage" or not (city or TERRAIN_WORDS.search(b.narration or "")):
+            continue
+        landed = max([c.t + float(c.dur or 0.0) for c in b.camera if c.action in ("fly_to", "push_in", "zoom_in", "zoom_out")] or [b.start])
+        # a city close-up flies to its own place as it dives (page.js), so it need not wait for the beat's camera to land
+        t_in = b.start + x + 0.3 if city else max(b.start + x + 0.3, landed + 0.2)
+        t_out = b.end - x - 0.3
+        if t_out - t_in < TILT_MIN_S or t_in - last_end < TILT_GAP_S:
+            continue
+        n = len(out)
+        if city:
+            if t_out - t_in < TILT_MIN_S + 2.0:     # the dive in and back out needs a little more room
+                continue
+            target = _place_point(b.cam_place)
+            if target is None:                       # no place to dive to: a close-up of wherever the camera is would be wrong
+                continue
+            out.append({"t_in": round(t_in, 3), "t_out": round(t_out, 3), "pitch": 60.0, "bearing": 0.0,
+                        "rate": 4.0 if n % 2 == 0 else -4.0, "exaggeration": 1.0, "buildings": True, "zoom": CITY_ZOOM, "ramp": 2.4,
+                        "lon": target[0], "lat": target[1]})
+        else:
+            out.append({"t_in": round(t_in, 3), "t_out": round(t_out, 3), "pitch": 48.0 if n % 2 == 0 else 56.0,
+                        "bearing": 0.0, "rate": 2.5 if n % 2 == 0 else -2.5,
+                        "exaggeration": TILT_EXAGGERATION.get(b.cam_frame or "region", 2.0)})
+        last_end = t_out
+    return out
+
+
 def spec_extra(plan: HybridPlan) -> dict:
     # media_lazy: video clips are cut into frames when needed and deleted when done, so the disk use does not grow with the length of the video
     # ambience / transition trims (owner, 2026-11-25: Hybrid's ambience and transition whooshes too loud): about -6 dB each,
     # Hybrid only (pakMap and StarMap keep the shared levels)
-    return {"hybrid": {"pause_overlays": bool(plan.setting("pause_overlays")), "ambience_gain": AMBIENCE_GAIN, "transition_gain": TRANSITION_GAIN},
+    tilts = plan_tilts(plan)
+    return {"hybrid": {"pause_overlays": bool(plan.setting("pause_overlays")), "ambience_gain": AMBIENCE_GAIN, "transition_gain": TRANSITION_GAIN,
+                       **({"tilts": tilts} if tilts else {})},   # no tilt: the spec is exactly what it was before
             "media_lazy": True,
             "narration_script": " ".join(b.narration.strip() for b in plan.beats if b.narration.strip())}   # read by pakmap.compile to plan the graphics; never reaches the spec
 

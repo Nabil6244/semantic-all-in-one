@@ -46,6 +46,7 @@ def install(app, parent, row: int) -> None:
     app._hyhost_label.grid(row=0, column=2, sticky="ew")
     app._hyhost_remove = make_button(frame, "Remove", lambda: _remove(app), size="sm", width=80)
     app._hyhost_remove.grid(row=0, column=3, padx=(8, 8))
+    make_button(frame, "Copy host CSV prompt", lambda: copy_prompt(app), size="sm", width=160).grid(row=0, column=5, padx=(8, 0))
     labels = [f"{name} ({who})" for name, who in host.VOICES]
     app._hyhost_voice_var = ctk.StringVar(value=labels[0])
     ctk.CTkOptionMenu(frame, values=labels, variable=app._hyhost_voice_var, width=150, command=lambda _v: _voice(app)).grid(row=0, column=4)
@@ -116,6 +117,32 @@ def _script(app, csv_path) -> str:
     return ""
 
 
+def _starts(csv_path) -> list:
+    """The beat CSV's PART titles: where the host comes back when the script has no chapter headings."""
+    from hybrid_host import chapter_starts_from_csv
+    try:
+        return chapter_starts_from_csv(Path(csv_path).read_text(encoding="utf-8-sig")) if csv_path else []
+    except OSError:
+        return []
+
+
+def copy_prompt(app) -> None:
+    """The host's CSV prompt: the host rules (hybrid_host_prompt.txt) on top of the Hybrid beat prompt, with the script in it."""
+    from app_csv_prompts import build_prompt
+    rules = Path(__file__).resolve().parents[1] / "hybrid_host_prompt.txt"
+    try:
+        script = app._main_script_text()
+        graphics = bool(getattr(app, "_settings", {}).get("doc_style", False))
+        text = rules.read_text(encoding="utf-8").strip() + "\n\n" + build_prompt("hybrid", script, graphics=graphics)
+    except OSError as exc:
+        messagebox.showerror("Copy host CSV prompt", f"The prompt file could not be read: {exc}")
+        return
+    app.clipboard_clear()
+    app.clipboard_append(text)
+    app._hybrid_status_var.set("Host CSV prompt copied" + (" with your script" if script else "")
+                               + ". Paste it into any AI, save the reply as a .csv, then Load beat CSV. Generate makes the host.")
+
+
 def _csv(app) -> str:
     for p in (getattr(app, "_hybrid_pending_csv", None), app._hybrid_file_var.get().strip()):
         if p and str(p).lower().endswith(".csv") and Path(p).is_file():
@@ -128,7 +155,7 @@ def hold_csv(app, path) -> bool:
     import hybrid_host as host
     if not on(app):
         return False
-    if host.ready(_state(app), _script(app, path), setup(app), app._current_voiceover_path()):
+    if host.ready(_state(app), _script(app, path), setup(app), app._current_voiceover_path(), starts=_starts(path)):
         return False
     app._hybrid_pending_csv = str(path)
     app._hybrid_file_var.set(str(path))
@@ -142,7 +169,7 @@ def on_import(app, plan) -> None:
     if not on(app) or plan is None:
         return
     info = host.load_info(_state(app))
-    if not info or not host.ready(_state(app), _script(app, _csv(app)), setup(app), app._current_voiceover_path()):
+    if not info or not host.ready(_state(app), _script(app, _csv(app)), setup(app), app._current_voiceover_path(), starts=_starts(_csv(app))):
         return
     try:
         notes = host.apply(plan, info, Path(app._workspace.hybrid_dir) / "host")
@@ -163,7 +190,8 @@ def prepare(app) -> bool:
     if not script:
         messagebox.showerror("Host", "The host voices the whole video from the script.\n\nPaste the narration in the Voiceover tab's script box first.")
         return True
-    if host.ready(_state(app), script, st, app._current_voiceover_path()):
+    starts = _starts(csv_path)
+    if host.ready(_state(app), script, st, app._current_voiceover_path(), starts=starts):
         plan = app._hybrid_plan
         if plan is not None and not any(b.id.endswith(host.HOST_ID_SUFFIX) for b in plan.beats):
             on_import(app, plan)          # a plan made or loaded after the voiceover: the host goes in now
@@ -172,14 +200,14 @@ def prepare(app) -> bool:
     if not csv_path:
         messagebox.showerror("Host", "Load your beat CSV first: with a host it is read against the host's voiceover, which Generate makes now.")
         return True
-    todo = host.missing(script, st)
+    todo = host.missing(script, st, starts)
     if todo and not messagebox.askyesno(
             "Make the host with Flow?",
             f"Flow will make {len(todo)} talking clip(s) of the host (about {len(todo) * host.CREDITS_PER_CLIP} credits) for the opening "
             "and the chapter starts. The rest of the script is then read in the same voice.\n\nContinue?"):
         return True
     ws = app._workspace
-    out_wav = Path(ws.audio_dir) / f"host_voiceover_{host.run_key(script, st)}.wav"
+    out_wav = Path(ws.audio_dir) / f"host_voiceover_{host.run_key(script, st, starts)}.wav"
     app._hybrid_busy = True
     work = app._hybrid_progress_start("Making the host", "Flow is making the host's talking clips, then the whole script is voiced in his voice.")
     log = lambda m: app.after(0, lambda: app._append_log(m.rstrip() + "\n"))  # noqa: E731
@@ -187,7 +215,7 @@ def prepare(app) -> bool:
 
     def worker():
         try:
-            info = host.make_voice(script, st, out_wav, log=log, cancel=cancel)
+            info = host.make_voice(script, st, out_wav, log=log, cancel=cancel, starts=starts)
             host.save_info(_state(app), info)
             app.after(0, lambda: finish(info, None))
         except BaseException as exc:  # noqa: BLE001 - the panel must never stay busy

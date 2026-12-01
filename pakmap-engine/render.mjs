@@ -23,6 +23,7 @@ import { planRender } from './lib/plan.mjs';
 import { resolveSpecData } from './lib/datasets.mjs';
 import { prepareMedia, materializeClip, releaseClips, disposeMedia } from './lib/media.mjs';
 import { fetchTile, cachePath } from './lib/tiles.mjs';
+import { TERRAIN_PROVIDER, BUILDINGS_PROVIDER } from './lib/imagery.mjs';
 import { parsePointsCsv } from './lib/points.mjs';
 import { stillFile } from './lib/stills.mjs';
 import { footageShortcut, footageHoles, holeRuns } from './lib/footage_pass.mjs';
@@ -59,6 +60,8 @@ const recentMedia = [];   // the last pictures the browser asked for: named in t
 function startServer(spec, plan, media) {
   const types = { '.mjs': 'text/javascript', '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json', '.ttf': 'font/ttf' };
   const byId = Object.fromEntries(plan.providers.map((p) => [p.id, p]));
+  byId[TERRAIN_PROVIDER.id] = TERRAIN_PROVIDER;   // elevation for the tilted terrain shots, served like any tile
+  if (BUILDINGS_PROVIDER.urlTemplate) byId[BUILDINGS_PROVIDER.id] = BUILDINGS_PROVIDER;   // 3D buildings (resolved in main)
   // user point files (CSV lat,lon) named in the spec are read here and handed to the page as arrays
   const point_files = {};
   for (const [id, file] of Object.entries(spec.points_files || {})) {
@@ -132,6 +135,27 @@ function startServer(spec, plan, media) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
+/** The 3D-building tiles' current path (OpenFreeMap puts a weekly version in it), from its TileJSON; kept on disk for a
+ *  week and reused when the network is down. No path at all = the render goes on without buildings (never stops). */
+async function resolveBuildings(spec) {
+  const wants = ((spec.hybrid && spec.hybrid.tilts) || spec.tilts || []).some((w) => w && w.buildings);
+  if (!wants) return false;
+  const file = path.join(spec.cache_dir || '.', 'pakmap_imagery', 'ofm_tilejson.json');
+  let tj = null;
+  try { const st = fs.statSync(file); if (Date.now() - st.mtimeMs < 7 * 86400e3) tj = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* none yet */ }
+  if (!tj) {
+    try {
+      const res = await fetch(BUILDINGS_PROVIDER.tilejson, { headers: { 'User-Agent': 'semantic-yt-studio-pakmap/0.1' } });
+      if (res.ok) { tj = await res.json(); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(tj)); }
+    } catch { /* offline: an older copy below */ }
+    if (!tj) { try { tj = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* none */ } }
+  }
+  const url = tj && Array.isArray(tj.tiles) && tj.tiles[0];
+  if (!url) { emit({ event: 'warning', message: '3D buildings are left out: the OpenFreeMap tile list could not be read' }); return false; }
+  BUILDINGS_PROVIDER.urlTemplate = url;
+  return true;
+}
+
 async function main() {
   const spec = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   const resolved = await resolveSpecData(spec, { baseDir: spec.base_dir || path.dirname(path.resolve(process.argv[2])), countriesFile: spec.countries_path });
@@ -167,6 +191,8 @@ async function main() {
     ? spec.segments.map((g) => ({ from: Number(g.from), to: Number(g.to), output: g.output }))
     : [{ from: 0, to: total, output: spec.output }];
   const media = prepareMedia(spec, { baseDir: spec.base_dir || path.dirname(path.resolve(process.argv[2])), ffmpeg: spec.ffmpeg || 'ffmpeg', lazy: spec.media_lazy === true, ffprobe: spec.ffprobe || 'ffprobe' });
+  spec.buildings_ready = await resolveBuildings(spec);
+  if (spec.buildings_ready) plan.credits.attribution.push(BUILDINGS_PROVIDER.attribution);
   const server = await startServer(spec, plan, media);
   const origin = `http://127.0.0.1:${server.address().port}`;
   let browser = null, page = null, ffmpeg = null;

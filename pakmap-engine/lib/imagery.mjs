@@ -44,12 +44,56 @@ export const PROVIDERS = {
     honesty: 'Historical Landsat imagery (about the year 2000), not current satellite imagery.',
     licenceStatus: 'verify exact terms for this GIBS layer before distribution',
   },
+  // Sharper close-ups (owner, 2026-12-02: "a satellite close-up when a place is named"): Sentinel-2 cloudless 2016,
+  // 10 m/px, about twice as sharp as Landsat. The 2016 mosaic is CC BY 4.0 (later years are non-commercial: do not swap).
+  eox_s2cloudless_2016: {
+    id: 'eox_s2cloudless_2016',
+    title: 'Sentinel-2 cloudless 2016 by EOX',
+    urlTemplate: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',
+    format: 'jpeg',
+    tileSize: 256,
+    maxNativeZoom: 14,
+    blackIsNodata: false,
+    historical: false,
+    vintage: '2016',
+    attribution: 'Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)',
+    licenceStatus: 'CC BY 4.0 (credit line above in the video description)',
+  },
+};
+
+// Elevation for the tilted 3D terrain shots (not imagery: never in the providers list). Terrarium PNGs, AWS open data
+// (Mapzen terrain tiles), no key. Credit: "Terrain tiles: Mapzen / AWS Open Data, sources incl. SRTM, GMTED, ETOPO1".
+export const TERRAIN_PROVIDER = {
+  id: 'aws_terrarium',
+  title: 'Terrain tiles (terrarium)',
+  urlTemplate: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png',
+  format: 'png',
+  tileSize: 256,
+  maxNativeZoom: 12,
+  blackIsNodata: false,
+  attribution: 'Terrain tiles: Mapzen and AWS Open Data (SRTM, GMTED2010, ETOPO1)',
+};
+
+// 3D buildings for the city close-ups (owner, 2026-12-02: "OSM 3D only"): OpenFreeMap's OpenMapTiles vector tiles, no
+// key. The tile path carries a weekly version, read from its TileJSON when a render needs it (render.mjs).
+export const BUILDINGS_PROVIDER = {
+  id: 'ofm_buildings',
+  title: 'OpenFreeMap (OpenMapTiles, OpenStreetMap data)',
+  tilejson: 'https://tiles.openfreemap.org/planet',
+  urlTemplate: null,
+  format: 'pbf',
+  tileSize: 512,
+  maxNativeZoom: 14,
+  blackIsNodata: false,
+  attribution: 'OpenFreeMap, (c) OpenMapTiles, data (c) OpenStreetMap contributors (ODbL)',
 };
 
 export const DEFAULT_IMAGERY = {
   // coarse -> fine. The first is the base (always visible); each later one fades in
   // only once the one before it would have to be stretched too far.
-  providers: ['nasa_bluemarble_bathymetry', 'nasa_landsat_weld_2000'],
+  // Landsat 2000 left out (owner, 2026-12-02: "always green, New York is not green"): it has no data over many cities
+  // (New York is black), so Blue Marble's generalised green showed through. Sentinel-2 is true colour from region scale in.
+  providers: ['nasa_bluemarble_bathymetry', 'eox_s2cloudless_2016'],
   max_upsample: 2.0, // how many times a layer may be stretched before the next finer one starts to appear
   crossfade_octaves: 0.75, // fade length, in zoom levels
   soft_limit_frame_km: 25, // draft constant from the Phase 0 look test; configurable, never a hard stop
