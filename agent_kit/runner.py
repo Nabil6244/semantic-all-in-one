@@ -241,6 +241,12 @@ PACKS = {
                   "   and plan.json says what each scene draws in `draw`, in the line's own words. Countries get flags and coloured\n"
                   "   map fills (map tool fill=...), people get real photo cards, numbers become readouts, calendars, bars or icon\n"
                   "   grids. Never the same picture twice. What is said is what is seen."),
+    "small_print": ("illustrated full-story history on old paper (small_print): cartoon cast acting each line, decrees, maps, acts",
+                    "Use the small_print look pack (its rules come with the guide). There are NO templates: every scene is a NEW\n"
+                    "   drawing of exactly what its own sentence says, from the sp.js parts and person() (design this video's own cast\n"
+                    "   with real skin tones in scenes/common.js), and plan.json says what each scene draws in `draw`. Tell it in ACTS\n"
+                    "   (S.act cards), documents with the one highlighted line, pinned notes, index cards, vintage maps (map tool fill=).\n"
+                    "   Everything is drawn, no footage. Never the same picture twice. What is said is what is seen."),
     "doodle_dark": ("flat doodle story at night (doodle_dark)",
                     "Use the doodle_dark look pack (its rules come with the guide). Everything is\n"
                     "   drawn, no footage; draw every sentence new. What is said is what is seen."),

@@ -331,7 +331,7 @@ class Runner:
             app._hybrid_view_3d_var.set(bool(self.job.get("view_3d")))
         if self.job.get("host") and self.ws is not None:    # Hybrid's "Choose host picture…" (only remembers it)
             import hybrid_host as _host
-            _host.save_setup(self.ws.state_dir, picture=self.job["host"])
+            _host.save_setup(self.ws.state_dir, picture=self.job["host"], setting=self.job.get("host_setting", ""))
             self.log(f"[AUTORUN] Hybrid Map: host = {self.job['host']}")
             app._sync_primary_cta()
         for kind, attr in self.style["fields"].items():     # the style page's own Browse buttons only remember the file
@@ -487,7 +487,13 @@ class Runner:
             st = str(getattr(getattr(r, "status", None), "value", getattr(r, "status", "")))
             return Path(path) if path and st != "skipped" and getattr(r, "ok", False) and Path(path).is_file() else None
 
-        keys = list(results.keys())
+        def _num(k: Any) -> "tuple[int, str]":
+            try:
+                return (int(str(k).strip()), "")
+            except ValueError:
+                return (10 ** 9, str(k))
+
+        keys = sorted(results.keys(), key=_num)   # scene order, so "nearest" is the scene beside it (190 once got 83's still)
         for i, k in enumerate(keys):
             r = results[k]
             if str(getattr(getattr(r, "status", None), "value", "")) != "skipped" or not getattr(r, "path", None):

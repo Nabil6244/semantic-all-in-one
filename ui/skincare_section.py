@@ -57,10 +57,25 @@ def _load_hosts() -> None:
     try:
         from foodfiles import host as _h
         for d in sorted(_h.HOSTS.glob("*")) if _h.HOSTS.is_dir() else []:
-            if (d / "portrait.png").is_file() and d.name not in HOSTS.values() and _h.load(d.name).get("who") == "woman":
-                HOSTS[d.name.title()] = d.name
+            m = _h.load(d.name) if (d / "portrait.png").is_file() and d.name not in HOSTS.values() else {}
+            if m.get("who") == "woman":
+                HOSTS[m.get("name") or d.name.title()] = d.name
     except Exception:  # noqa: BLE001
         pass
+
+
+def _copy_prompt(app: Any, kind: str) -> None:
+    from .foodfiles_section import copy_prompt
+
+    copy_prompt(app, kind)
+
+
+def _upload_host(app: Any) -> None:
+    from foodfiles import host as _h
+    from .foodfiles_section import upload_host
+
+    upload_host(app, hosts=HOSTS, var=app._sk_host_var, menu=app._sk_host_menu, who="woman",
+                set_text=_h.load("mia").get("set"))
 
 
 def _runner():
@@ -113,7 +128,9 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     vrow = ctk.CTkFrame(body, fg_color="transparent")
     vrow.grid(row=1, column=0, sticky="w", pady=(8, 0))
     _label(vrow, "Free voice", 0)
-    ctk.CTkOptionMenu(vrow, values=list(VOICES), variable=app._sk_edge_var, width=180).grid(row=0, column=1)
+    ctk.CTkOptionMenu(vrow, values=list(VOICES), variable=app._sk_edge_var, width=180).grid(row=0, column=1, padx=(0, 16))
+    make_button(vrow, "Copy the CSV prompt", lambda: _copy_prompt(app, "csv"), size="sm", width=150).grid(row=0, column=2, padx=(0, 10))
+    make_button(vrow, "Copy the script prompt", lambda: _copy_prompt(app, "script"), size="sm", width=160).grid(row=0, column=3)
     ctk.CTkLabel(body, text="Every CSV line is one shot: host, title, number, next, photo, scene, map, folder, headline, quote, "
                             "tweet, big, flow, explain, timeline, split or pip (empty = the director picks). A year + place gets "
                             "a map, a lawsuit gets a case folder and stamp, every item opens on its #N card.",
@@ -123,7 +140,9 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     out = ctk.CTkFrame(body, fg_color="transparent")
     out.grid(row=0, column=0, sticky="w")
     _label(out, "Host", 0)
-    ctk.CTkOptionMenu(out, values=list(HOSTS), variable=app._sk_host_var, width=240).grid(row=0, column=1, padx=(0, 16), sticky="w")
+    app._sk_host_menu = ctk.CTkOptionMenu(out, values=list(HOSTS), variable=app._sk_host_var, width=240)
+    app._sk_host_menu.grid(row=0, column=1, padx=(0, 16), sticky="w")
+    make_button(out, "Upload host", lambda: _upload_host(app), size="sm", width=120).grid(row=0, column=2, sticky="w")
     _label(out, "Host on screen", 1)
     ctk.CTkOptionMenu(out, values=list(TALKING), variable=app._sk_talk_var, width=380).grid(row=1, column=1, pady=(8, 0), sticky="w")
     _label(out, "Sound", 2)

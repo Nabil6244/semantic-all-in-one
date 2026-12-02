@@ -167,7 +167,7 @@ def stop_job(job: str) -> str:
     return f"stopped {p.name} (pid {pid})"
 
 
-AI_PACKS = ("doodle_dark", "history_toon", "city_lens", "doc_teal", "geo_brief")
+AI_PACKS = ("doodle_dark", "history_toon", "city_lens", "doc_teal", "geo_brief", "small_print")
 AI_AGENTS = ("claude", "gemini", "antigravity")
 
 
@@ -294,7 +294,7 @@ TOOLS = {
     "start_ai_director": (start_ai_director, "Start the AI Director (the app's Visual Director / AI Director page) headless, with "
                           "no window and no screen control: an AI agent (Claude Code by default) plans, draws and renders the whole "
                           "video from a script (.txt) and an optional voiceover (else a free Edge voice is made). look_pack: "
-                          "doodle_dark (Doodle night story, drawn), history_toon, city_lens, doc_teal or geo_brief (geopolitics news, drawn from every line). minutes>0 = a test of the "
+                          "doodle_dark (Doodle night story, drawn), history_toon, city_lens, doc_teal, geo_brief (geopolitics news, drawn from every line) or small_print (the full story of a claim on old paper). minutes>0 = a test of the "
                           "first N minutes. model: fast or best. Only call this when the user asked for the video. Returns a job id "
                           "for job_status / stop_job.",
                           {"script": S, "voice": S, "look_pack": S, "agent": S, "minutes": N, "model": S, "notes": S, "out": S},

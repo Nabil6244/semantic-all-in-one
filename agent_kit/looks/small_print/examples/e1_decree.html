@@ -1,0 +1,8 @@
+// small_print example: "In 1795 the empress signed a decree: a foundry by the Lugan River."
+const tD = K.when('decree', 0.8), tF = K.when('foundry', 2.0);
+window.renderAt = async (t) => {
+  s.innerHTML = S.defs() + S.paper() + S.decree(580, 230, { title: 'Decree', year: '1795', line: '...a foundry by the Lugan River...', k: K.prog(t, tD - 0.4, 3.0, K.linear) })
+    + S.note(1500, 300, 'the small print', { rot: 4, k: K.prog(t, tF + 0.4, 0.4) });
+  cam.style.opacity = S.enter(t);
+  cam.style.transform = K.drift(t, 5, { zoom: 0.04, x: -8, y: -4 });
+};

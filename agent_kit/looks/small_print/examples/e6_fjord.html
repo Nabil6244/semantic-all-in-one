@@ -1,0 +1,12 @@
+// small_print example: "Erik the Red sailed west and named it Greenland."
+const tN = K.when('named', 1.8);
+window.renderAt = async (t) => {
+  s.innerHTML = S.defs() + S.sky() + S.sun(1520, 170) + S.clouds(t) + S.fjord(t, { y: 640 })
+    + S.sailShip(K.lerp(1250, 1450, K.prog(t, 0, 4)), 700, { s: 0.6, t, flagCols: ['#c8102e', '#ffffff'] })
+    + person(t, { outfit: { ...OUTFITS.soldier, coat: '#5f7a3f', hatColor: '#8a929c', beard: true, hairColor: '#c0522a', star: null }, skin: P.skin, skinShade: P.skinShade,
+      face: 'determined', pose: t > tN ? 'point' : 'stand', x: 420, y: 960, scale: 1.1 })
+    + S.note(1100, 260, 'Greenland.', { k: K.prog(t, tN, 0.4), rot: -3 });
+  tags.innerHTML = S.defs() + S.dateTag('Southwest Greenland · c. 985', K.prog(t, 0, 0.4));
+  cam.style.opacity = S.enter(t);
+  cam.style.transform = K.drift(t, 4, { zoom: 0.05, x: -12, y: -4 });
+};

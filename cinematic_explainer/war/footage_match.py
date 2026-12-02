@@ -79,6 +79,54 @@ def clip_text(meta: Optional[Dict[str, Any]], path: str = "") -> str:
     return " ".join(p for p in parts if p)
 
 
+_CONTENT_KEYS = ("video_title", "title", "description", "caption", "tags", "keywords", "location", "place", "event")
+
+
+def content_text(meta: Optional[Dict[str, Any]], path: str = "") -> str:
+    """What the clip's own record says it shows: title, tags, description and the provider page slug ('.../video/couple-playing-chess-on-
+    bed-8721923/'). Never the search query or the CSV prompt: those say what was wanted, not what came back."""
+    m = meta if isinstance(meta, dict) else {}
+    parts = [_flatten(m.get(k)) for k in _CONTENT_KEYS]
+    for k in ("source_url", "page_url", "url"):
+        u = str(m.get(k) or "")
+        if u.startswith("http"):
+            seg = [x for x in re.split(r"[/?#]", u.split("://", 1)[-1])[1:] if x and not x.isdigit()]
+            parts += [x.replace("-", " ").replace("_", " ") for x in seg if not re.fullmatch(r"(?:videos?|photos?|watch|v|en|[a-z]{2}-[a-z]{2})", x)]
+    stem = Path(str(path)).stem if path else ""
+    if stem and not re.fullmatch(r"(?:scene|clip|shot|seg|asset)?[_ -]*\d+(?:[_ -]\w{1,4})?", stem, re.IGNORECASE):
+        parts.append(stem.replace("_", " ").replace("-", " "))
+    return " ".join(p for p in parts if p)
+
+
+# Everyday, medical and leisure scenes a stock search returns for a metaphor ('stalemate' -> a couple playing chess on a bed, 'pressure' ->
+# a doctor taking blood pressure, 'timing' -> a hazmat suit). Ceasefire render (2026-11-30). Each term is fine only when the sentence itself
+# is about that world (the second pattern): a hospital strike, a chemical attack, civilians, children.
+_OFF_WORLD = (
+    (r"\b(?:bed|bedroom|sofa|couch|couple|romantic|romance|kiss\w*|wedding|bride|groom|lovers?|date night)\b",
+     r"\b(?:home|homes|bedroom|famil\w+|civilians?|couple|wedding|apartment)\b"),
+    (r"\b(?:doctors?|patients?|nurses?|stethoscope|blood pressure|clinic|dentist|medical (?:exam|check\w*)|check ?up)\b",
+     r"\b(?:hospitals?|medic\w*|doctors?|wounded|injured|casualt\w+|health|patients?|clinic)\b"),
+    (r"\b(?:hazmat|protective suit|biohazard|virus|covid|coronavirus|pandemic|vaccine|laborator\w+|\blab\b)\b",
+     r"\b(?:chemical|nuclear|radiat\w+|biolog\w+|virus|laborator\w+|contaminat\w+|zaporizhzhia|chernobyl|reactor|plant)\b"),
+    (r"\b(?:yoga|gym|workout|fitness|jogging|cooking|kitchen|chef|recipe|picnic|beach|surf\w*|birthday|party|dancing|cafe|coffee shop)\b",
+     r"\b(?:kitchen|cafe|beach|party|birthday|resort|coast\w*)\b"),
+    (r"\b(?:kids? playing|children playing|toddler|baby|babies|playground|classroom|schoolchildren)\b",
+     r"\b(?:child\w*|kids?|bab(?:y|ies)|schools?|famil\w+|civilians?)\b"),
+)
+
+
+def _off_world(meta: Optional[Dict[str, Any]], path: str, narr: "Profile") -> List[str]:
+    hay = content_text(meta, path).lower()
+    if not hay:
+        return []
+    said = str(getattr(narr, "text", "") or "").lower()
+    for clip_pat, ok_pat in _OFF_WORLD:
+        m = re.search(clip_pat, hay)
+        if m and not re.search(ok_pat, said):
+            return [f"the clip shows an everyday scene ('{m.group(0)}') that the sentence is not about"]
+    return []
+
+
 def _countries_in(norm_text: str) -> Set[str]:
     padded = f" {norm_text} "
     return {c for c, marks in _COUNTRIES.items() if any(f" {m} " in padded for m in marks)}
@@ -211,6 +259,7 @@ def score_clip(narr: Profile, meta: Optional[Dict[str, Any]], path: str = "") ->
         reasons.append("shared words: " + ", ".join(sorted(shared)[:6]))
     contra += _graphic_source(meta, narr)
     contra += _talking_head(meta, narr)
+    contra += _off_world(meta, path, narr)
     if contra:
         score = max(0.0, score - 0.4)
     return {"score": round(min(1.0, score), 3), "reasons": reasons, "contradictions": contra, "subject_match": subject_match, "informative": True}

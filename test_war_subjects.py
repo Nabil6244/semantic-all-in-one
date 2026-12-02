@@ -86,7 +86,7 @@ class LookAndCuts(unittest.TestCase):
             self.assertNotIn("gamma=0.9", f, g)              # gamma below 1 darkened every shadow
             self.assertNotIn("contrast=1.08", f, g)
         self.assertGreaterEqual(SG.DIM_BRIGHTNESS, 0.45)     # the footage behind a card is dimmed, never near-black
-        self.assertGreaterEqual(SG.DIM_SHRINK, 24)           # and too blurred for burned-in words to be read
+        self.assertLessEqual(SG.DIM_SHRINK, 4)               # softened, never the heavy blur the owner rejected (2026-11-30)
 
     def test_card_blacks_are_lifted_by_their_own_opacity(self):
         from PIL import Image

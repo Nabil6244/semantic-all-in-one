@@ -57,7 +57,8 @@ REUSE_BYTES = False                 # an unchanged card frame re-sends the previ
 HOLD_STEP = 4                       # once a picture holds still, frames are drawn this far apart (exact: any change redraws each frame)
 GOP = 50                            # closed GOP, a keyframe every 2 s and at every piece start
 CRF = 18                            # 2026-11-09 (owner: footage looked low quality): 20 -> 18, one less step of loss on every clip
-DIM_SHRINK = 32                     # ...and blurred so far that words burned into a clip (a news ticker, another channel's graphic) cannot be read
+DIM_SHRINK = 3                      # ...and only softened. Was 32 (blurred so far burned-in words could not be read); the owner rejected the
+                                    # blur behind cards (2026-11-30: 18 blurred stretches in the Kharkiv film, 0 in the reference films)
 DIM_BRIGHTNESS = 0.5                # the footage behind a card: dimmed, never near-black (0.34 + a strong vignette read as burnt)
 TAG = "setsar=1,setparams=colorspace=bt709:range=tv:color_primaries=bt709:color_trc=bt709"
 

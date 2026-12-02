@@ -1,21 +1,31 @@
 HOST VERSION (read this first; everything after it still applies)
 
-This video has an on-camera HOST. The app puts the host on screen, talking to the camera, for:
-  - the OPENING: the first sentence or two of the script (up to about 36 words), and
-  - the START OF EVERY PART: the first sentence or two of each part.
+This video has an on-camera HOST. You decide, in the CSV, exactly which words the host says on camera.
 Everything else is narrated in the host's voice over the map and footage, as usual.
 
-So, in the beat plan:
-1. Split the story into PARTS at its real turning points: one part about every 3 to 5 minutes of narration
-   (a 2-minute video: 2 parts; 10 minutes: 3 or 4; 30 minutes: 6 to 8).
-2. Open every part with a hud_title layer on that part's first beat: label PART 1, PART 2 ... and a short sub
-   in capitals (the part's title). PART 1 goes on beat b1. The app finds the parts by these titles.
-3. Start each part at a sentence that works said straight to camera: a question, a surprise, a promise
-   ("But here is what nobody tells you."). Never start a part in the middle of a list or a number run.
-4. The host covers the first sentence or two of the video and of each part. On those words, put NO layers, cards
-   or clips you want seen: they would be hidden under the host. Anchor the first map layers and cards of that beat
-   on its LATER words, after the host has spoken.
-5. Keep the opening beat's first sentence short and strong (under 20 words if the script allows): it is the
-   host's hook.
-6. Do not change the narration. Every beat's text is still copied exactly from the script.
+HOST ROWS (new row type, only in this version):
+  beat,row,vo_anchor,mode,start,end,t,dur,id,type,place,frame,label,sub,text,...
+  b1,host,,,,,,,,,,,,,"<the exact script words the host says>",...
+  - row = host, beat = the beat those words are in, text = the words, copied EXACTLY from the script
+    (whole sentences, same spelling and punctuation). Leave every other cell empty.
+  - Put each host row right after its beat row.
+  - One host row = one appearance on camera: 1 or 2 sentences, at most 36 words.
 
+WHERE THE HOST SPEAKS:
+1. Always the OPENING: the first sentence or two of the script (the hook).
+2. The START OF EVERY PART: one host row at each part's first sentence or two.
+3. Optionally a few more strong moments said straight to camera: a turning point, a question to the viewer,
+   a surprise, the closing line. Never a list, a run of numbers, or a sentence that describes a place on the map.
+4. How many in total: about one host appearance every 1 to 2 minutes of narration
+   (a 2-minute video: 2 or 3; 10 minutes: 6 to 8; 30 minutes: 15 to 20). Spread them out; never two in a row.
+
+PARTS:
+5. Split the story into PARTS at its real turning points: one part about every 3 to 5 minutes of narration
+   (a 2-minute video: 2 parts; 10 minutes: 3 or 4; 30 minutes: 6 to 8).
+6. Open every part with a hud_title layer on that part's first beat: label PART 1, PART 2 ... and a short sub
+   in capitals (the part's title). PART 1 goes on beat b1.
+
+ON THE HOST'S WORDS:
+7. The host covers the screen while he speaks. On those words put NO layers, cards or clips you want seen: anchor
+   that beat's first map layers and cards on its LATER words, after the host has spoken.
+8. Do not change the narration. Every beat's text and every host row's text is copied exactly from the script.

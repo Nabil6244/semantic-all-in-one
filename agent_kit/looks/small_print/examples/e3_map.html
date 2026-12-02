@@ -1,0 +1,13 @@
+// small_print example (map from: map(name='blacksea', west=6, south=36, east=62, north=56, fill='Russia, Ukraine, Turkey, Crimea, Poland, Romania')): "Between the Russian and Ottoman empires lay the Black Sea, and Crimea in the middle of it."
+const M = await (await fetch('/@scene/blacksea.svg')).text(), proj = await (await fetch('/@scene/blacksea.json')).json();
+const L = (a, b) => K.lonlat(proj, a, b), f = (p) => p.map((v) => v.toFixed(1)).join(' ');
+const tC = K.when('crimea', 2.6), tO = K.when('ottoman', 1.2);
+window.renderAt = async (t) => {
+  s.innerHTML = S.defs() + S.vmap(M, { fills: { f_russia: P.mapTan, f_turkey: P.mapPink, f_ukraine: P.mapYellow, f_crimea: P.mapPink, f_poland: P.mapLilac, f_romania: P.mapGreen }, glow: K.prog(t, tC, 0.3) > 0 ? ['f_crimea'] : [] })
+    + S.mapLabel(...L(42, 52.5), 'Russian Empire') + S.fade(S.mapLabel(...L(33, 39.3), 'Ottoman Empire'), K.prog(t, tO, 0.4))
+    + S.mapLabel(...L(34.5, 43.2), 'Black Sea', { italic: true, size: 30 })
+    + S.route(`M${f(L(37.6, 55.7))} Q${f(L(36, 50))} ${f(L(34.1, 45.0))}`, K.prog(t, tC - 0.2, 0.8))
+    + S.dot(...L(34.1, 44.95), 'Crimea', K.prog(t, tC, 0.3)) + S.compass();
+  cam.style.opacity = S.enter(t);
+  cam.style.transform = K.drift(t, 5, { zoom: 0.06, x: 10, y: 6 });
+};

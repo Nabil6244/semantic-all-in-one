@@ -28,7 +28,7 @@ from .widgets import make_button
 
 STYLE = "AI Director"
 # Style cards that open this same page with one look pack chosen (they show under their own name in the picker)
-PRESETS = {"City Planning": "city_lens", "Geo Brief": "geo_brief"}
+PRESETS = {"City Planning": "city_lens", "Geo Brief": "geo_brief", "Small Print": "small_print"}
 TAG = "[AI DIRECTOR]"
 AGENTS = {"Claude Code": "claude", "Gemini CLI": "gemini", "Antigravity CLI (Google AI Pro)": "antigravity"}
 VOICES = {"Custom voiceover (my own file)": "", "Andrew (US, calm man)": "en-US-AndrewNeural", "Brian (US)": "en-US-BrianNeural",
@@ -37,7 +37,7 @@ VOICES = {"Custom voiceover (my own file)": "", "Andrew (US, calm man)": "en-US-
 MODELS = {"Fast (Sonnet / Gemini Flash)": "fast", "Best drawings, slower (Opus / top Gemini)": "best", "My plan's default": ""}
 PACKS = {"Teal documentary (3D + footage)": "doc_teal", "Cartoon history (drawn)": "history_toon",
          "Doodle night story (drawn)": "doodle_dark", "City planning (satellite maps)": "city_lens",
-         "Geopolitics brief (drawn from every line)": "geo_brief"}
+         "Geopolitics brief (drawn from every line)": "geo_brief", "Small print history (paper + cartoon cast)": "small_print"}
 SCOPES = {"Test: first 2 minutes": 2.0, "Test: first 5 minutes": 5.0, "Whole video": 0.0}
 _ROOT = Path(__file__).resolve().parent.parent
 

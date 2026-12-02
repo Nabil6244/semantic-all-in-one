@@ -993,6 +993,16 @@ def lay_claim(t: float, dur: float, p: dict) -> Optional[Image.Image]:
 
 # ------------------------------------------------------------------------------------------------ inset -------------------------
 
+def inset_caption_top(p: dict) -> Optional[int]:
+    """Top edge (px) of lay_inset's lower-left caption box, or None without a caption (same sizing as lay_inset draws it)."""
+    caption = str((p or {}).get("caption") or "").strip()
+    if not caption:
+        return None
+    f, lines = _fit_lines(caption.upper(), "display", (54, 48, 42, 38), 820, 2, 0.03)
+    bh = 22 + len(lines) * int(f.size * 1.0) + (34 if str(p.get("caption_sub") or "").strip() else 0) + 8
+    return H - 64 - bh - 18
+
+
 def lay_inset(t: float, dur: float, p: dict) -> Optional[Image.Image]:
     p = _initial_state(p)
     caption = str(p.get("caption") or "").strip()

@@ -1,0 +1,9 @@
+// small_print example: "Greeks came. Germans came. Then Ukrainians, in their thousands."
+window.renderAt = async (t) => {
+  s.innerHTML = S.defs() + S.paper()
+    + S.indexCard(380, 400, 'Greeks', { subLine: 'came', k: K.prog(t, K.when('greeks', 0.2), 0.4) })
+    + S.indexCard(810, 400, 'Germans', { subLine: 'came', k: K.prog(t, K.when('germans', 1.0), 0.4) })
+    + S.indexCard(1240, 400, 'Ukrainians', { subLine: 'thousands', band: P.gold, color: P.gold, k: K.prog(t, K.when('ukrainians', 2.0), 0.4) });
+  cam.style.opacity = S.enter(t);
+  cam.style.transform = K.drift(t, 4, { zoom: 0.03, x: 0, y: -4 });
+};

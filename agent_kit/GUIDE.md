@@ -117,6 +117,11 @@ kind: graphic | footage | photo. `shows`: every concrete thing the scene puts on
   people, quotes, documents and numbers. **No templates**: `brief.js` (`B`) is parts only; plan.json says what each scene
   `draw`s in its line's words and check_plan refuses repeats. `<link rel="stylesheet" href="/agent_kit/looks/geo_brief/look.css">`.
   Read `agent_kit/looks/geo_brief/README.md` before the first scene.
+- **small_print**: the full story behind a claim, told in ACTS on aged paper: simple flat cartoon people (history_toon
+  `person()` with real skin tones) act out each line in painted places, old decrees with a wax seal and the one
+  highlighted line, pinned handwritten notes, index cards, typewriter words, vintage pastel maps with a compass rose.
+  All drawn, no footage. **No templates**: `sp.js` (`S`) is parts only; plan.json `draw` per scene, check_plan refuses
+  repeats. `<link rel="stylesheet" href="/agent_kit/looks/small_print/look.css">`. Read `agent_kit/looks/small_print/README.md`.
 - A new look: copy a pack's folder, change colours and fonts, keep the class names.
 
 ## Scene page rules (the renderer depends on these)

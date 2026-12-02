@@ -90,6 +90,47 @@ def bc_source(t: float, dur: float, p: dict) -> Optional[Image.Image]:
     return L.fade(img, _env(t, dur, 0.15))
 
 
+def bc_credit(t: float, dur: float, p: dict) -> Optional[Image.Image]:
+    """Bottom-left credit line on a clip: what it shows and where it is from ('SOLDIERS IN THE SNOW · PEXELS'), as the reference films
+    caption every piece of footage. Small, quiet, below every caption box."""
+    text = str((p or {}).get("text") or "").strip()
+    if not text:
+        return None
+    img = _canvas()
+    d = ImageDraw.Draw(img)
+    f = T.font("bold", 13)
+    s = text.upper()
+    while d.textlength(s, font=f) > 560 and " " in s:
+        s = s.rsplit(" ", 1)[0]
+    w = int(d.textlength(s, font=f)) + 18
+    d.rectangle([22, H - 40, 22 + w, H - 18], fill=(10, 12, 16, 200))
+    d.text((31, H - 37), s, font=f, fill=(226, 228, 232, 240))
+    return L.fade(img, _env(t, dur, 0.2))
+
+
+_CREDIT_PROVIDER = {"pexels": "PEXELS", "pixabay": "PIXABAY", "openverse": "OPENVERSE", "archive": "INTERNET ARCHIVE", "commons": "WIKIMEDIA COMMONS",
+                    "wikimedia": "WIKIMEDIA COMMONS", "nasa": "NASA", "dvids": "DVIDS", "youtube": ""}
+_CREDIT_NOISE = re.compile(r"\b(?:\d+|4k|hd|uhd|stock|footage|video|clip|free|royalty|download|mp4|mov|pexels|pixabay)\b", re.IGNORECASE)
+
+
+def credit_text(meta: Dict[str, Any], path: str = "") -> str:
+    """'<what the clip shows> · <provider>' from the clip's own record (stock title / page slug), else 'FOOTAGE: <provider or channel>'.
+    '' for AI pictures (their own badge says so) and the user's own files."""
+    m = meta if isinstance(meta, dict) else {}
+    if not m or m.get("ai_generated") or m.get("user_supplied"):
+        return ""
+    prov = str(m.get("provider") or m.get("source") or "").lower()
+    name = next((v for k, v in _CREDIT_PROVIDER.items() if k in prov), "")
+    if not name or source_text(m):
+        return ""                      # a news clip already has its SOURCE tag top-right: never the source twice
+        return ""
+    from . import footage_match as FM
+    what = " ".join(_CREDIT_NOISE.sub(" ", FM.content_text({k: m.get(k) for k in ("title", "description", "source_url")}, "")).split()[:7])
+    if len(what.split()) < 2:
+        return f"FOOTAGE: {name}"
+    return f"{what} · {name}"
+
+
 def _typed(text: str, t: float, type_s: float) -> str:
     """The first characters of `text` at t: types on over type_s (letter by letter, as the reference's labels do)."""
     if type_s <= 0:
@@ -190,7 +231,7 @@ def bc_bigword(t: float, dur: float, p: dict) -> Optional[Image.Image]:
     return L.fade(img, min(k, 1.0 - M.ramp(t, dur - 0.22, 0.22)))
 
 
-BROADCAST_CARDS = {"bc_source": bc_source, "bc_label": bc_label, "bc_caption": bc_caption, "bc_bigword": bc_bigword}
+BROADCAST_CARDS = {"bc_source": bc_source, "bc_credit": bc_credit, "bc_label": bc_label, "bc_caption": bc_caption, "bc_bigword": bc_bigword}
 
 
 # ================================================================================================================ placement
@@ -219,7 +260,7 @@ def _free(layers: Sequence[Layer], a: float, b: float, kinds: set) -> bool:
     """Nothing in the same place, nothing full-frame, and (the style's rule) no other graphic on screen: marks never stack on a card."""
     from .direction import _NOT_A_GRAPHIC
 
-    return not any(ly.start < b and ly.end > a and (ly.kind in kinds or _opaque(ly) or (ly.kind not in _NOT_A_GRAPHIC and ly.kind != "bc_source"))
+    return not any(ly.start < b and ly.end > a and (ly.kind in kinds or _opaque(ly) or (ly.kind not in _NOT_A_GRAPHIC and ly.kind not in ("bc_source", "bc_credit")))
                    for ly in layers)
 
 
@@ -312,6 +353,25 @@ def _label_of(sent: Any, text: str) -> Optional[Tuple[str, int, str]]:
     if date:
         return date, sent.span[0] + dm.start(), ""
     return None
+
+
+def place_label_fits(sent: Any, text: str, label: str, meta: Optional[Dict[str, Any]], path: Any = "") -> bool:
+    """A label that is only place names reads as a location tag for the clip under it. Ceasefire render (2026-11-30): 'WASHINGTON' sat on
+    footage of Kyiv's Maidan. So a place label is shown only when the clip's own record names one of those places; figures, systems and
+    other labels are not affected."""
+    names = {(text[e.span[0]:e.span[1]] or e.name).upper(): e for e in sent.entities if e.kind == "place"}
+    parts = [p.strip() for p in str(label).split(" · ") if p.strip()]
+    if not parts or not all(p in names for p in parts):
+        return True                                   # not a place label
+    from . import footage_match as FM
+    hay = FM._norm(FM.content_text(meta, str(path or "")))
+    for p in parts:
+        e = names[p]
+        for nm in {p, str(e.name or "")}:
+            n = FM._norm(nm)
+            if n and re.search(r"\b" + re.escape(n) + r"\b", hay):
+                return True
+    return False
 
 
 def _caption_of(sent: Any, text: str) -> Optional[str]:
@@ -458,6 +518,24 @@ def apply(plan: Any, rows: Sequence[Dict[str, Any]], cfg: Dict[str, Any], cat: A
                     if x - cur >= 1.5 and put("bc_source", cur, x, {"text": src}, CORNER_TR):
                         out["source"] += 1
                     cur = max(cur, y)
+    # The credit line: what each clip shows and where it is from, bottom-left, for as long as the clip plays (around full-frame cards)
+    if cfg.get("bc_credit", True):
+        for r in rows:
+            src = credit_text(r.get("footage_meta") or {}, str(r.get("footage") or ""))
+            if not src or not r.get("footage"):
+                continue
+            for s in plan.shots:
+                if s.path != r["footage"] or s.end <= r["_start"] or s.start >= r["_end"] + 0.5:
+                    continue
+                a, b = max(s.start, r["_start"]), min(s.end, r["_end"] + 0.5)
+                blocks = sorted((ly.start, ly.end) for ly in layers + added if ly.start < b and ly.end > a and
+                                (_opaque(ly) or (ly.kind == "kit_badge" and (ly.params or {}).get("channel"))))
+                cur = a
+                for x, y in blocks + [(b, b)]:
+                    if x - cur >= 1.5:
+                        added.append(Layer("bc_credit", fr(cur), fr(x), {"text": src}, dim=False))
+                        out["credit"] = out.get("credit", 0) + 1
+                    cur = max(cur, y)
     # One text element per spoken sentence over footage (the reference keeps text on the clip ~80 % of the time, changing every 2-4 s):
     # a figure -> label (money / percent -> big figure), quoted or reported words -> caption box, the paragraph's key line -> caption box,
     # a named system -> label. Each types on with the words; consecutive elements never repeat the same kind three times in a row.
@@ -482,6 +560,8 @@ def apply(plan: Any, rows: Sequence[Dict[str, Any]], cfg: Dict[str, Any], cat: A
                 a = A.time_at(bw[2]) - 0.15
                 opts.append(("bc_bigword", {"text": bw[0], "sub": bw[1], "accent": "yellow"}, a, a + 2.6))
             lab = _label_of(sent, text) if cfg.get("bc_label", True) else None
+            if lab and not place_label_fits(sent, text, lab[0], r.get("footage_meta"), r.get("footage")):
+                lab = None
             cap = _caption_of(sent, text) if cfg.get("bc_caption", True) else None
             if _EVIDENCE.search(sent.text):
                 continue                                                # "This is the bridge the next morning": the picture holds, nothing on top

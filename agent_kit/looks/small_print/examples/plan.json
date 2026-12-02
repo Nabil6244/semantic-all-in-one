@@ -1,0 +1,7 @@
+{"look": "small_print",
+ "story": {"question": "Why does Russia want Crimea so badly?", "beats": ["hook: the bridge will be restored", "act 1: a lock on two seas", "act 2: an empire's prize", "payoff: the clause nobody read"], "threads": ["the narrator in the red jacket", "the Black Sea map"]},
+ "scenes": [
+  {"name": "e1_decree", "start": 0.0, "end": 4.2, "kind": "graphic", "shows": ["1795", "decree", "foundry", "Lugan River"],
+   "draw": "the 1795 decree lands with its wax seal, one highlighted line: a foundry by the Lugan River", "hooks": ["rise:decree", "highlight:foundry"]},
+  {"name": "e2_palace", "start": 4.2, "end": 8.0, "kind": "graphic", "shows": ["Catherine", "palace", "steppe"],
+   "draw": "Catherine the Great in her palace hall points, the decree beside her, Saint Petersburg 1795 tag", "hooks": ["point:wanted", "pop:steppe"]}]}

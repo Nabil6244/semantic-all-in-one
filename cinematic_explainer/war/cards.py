@@ -669,7 +669,10 @@ def status_chip(t: float, dur: float, p: dict) -> Optional[Image.Image]:
     """Bottom-left chip(s) above the lower zone. p: status, text (override), chips (optional extra [{status, text}] stacked upward)."""
     img = _canvas()
     chips = [{"status": p.get("status"), "text": p.get("text")}] + [c for c in (p.get("chips") or []) if isinstance(c, dict)]
-    y = STACK_Y
+    try:
+        y = min(STACK_Y, int(p["y"])) if p.get("y") is not None else STACK_Y     # lifted above a lower caption box (direction._chips_clear)
+    except (TypeError, ValueError):
+        y = STACK_Y
     for c in chips[:3]:
         _chip(img, (T.MARGIN_X, y), str(c.get("status") or "unverified").lower(), c.get("text"))
         y -= CHIP_H + 6

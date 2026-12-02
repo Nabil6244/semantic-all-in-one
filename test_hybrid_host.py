@@ -145,4 +145,30 @@ def test_parts_in_the_beat_csv_mark_chapters():
 def test_host_prompt_file_exists():
     from pathlib import Path
     text = (Path(host.__file__).parent / "hybrid_host_prompt.txt").read_text(encoding="utf-8")
-    assert "PART" in text and "hud_title" in text
+    assert "PART" in text and "hud_title" in text and "b1,host," in text
+
+
+_HOST_CSV = ("beat,row,vo_anchor,mode,start,end,t,dur,id,type,place,frame,label,sub,text\n"
+             "b1,beat,,map,0,,,,,,,,,,The town grew by the river. It had a mill. People came.\n"
+             "b1,host,,,,,,,,,,,,,The town grew by the river.\n"
+             "b2,beat,Then came,map,,,,,,,,,,,Then came the bridge. It took ten years. Nobody expected that.\n"
+             "b2,host,,,,,,,,,,,,,It took ten years. Nobody expected that.\n")
+
+
+def test_csv_host_rows_are_the_host_lines():
+    said = host.host_lines_from_csv(_HOST_CSV)
+    assert isinstance(said, host.Said) and said == ["The town grew by the river.", "It took ten years. Nobody expected that."]
+    script = host.script_from_beat_csv(_HOST_CSV)
+    rows = host.script_rows(script, said)
+    assert [(r["line"], r["group"]) for r in rows if r["say"]] == [
+        ("The town grew by the river.", 0), ("It took ten years.", 1), ("Nobody expected that.", 1)]
+    assert " ".join(r["line"] for r in rows).split() == script.split()
+
+
+def test_strip_host_rows_keeps_row_numbers():
+    import csv
+    import io
+    out = host.strip_host_rows(_HOST_CSV)
+    rows = list(csv.reader(io.StringIO(out)))
+    assert len(rows) == 5 and not any(rows[2]) and not any(rows[4]) and rows[3][1] == "beat"
+    assert host.strip_host_rows("beat,row\nb1,beat\n") == "beat,row\nb1,beat\n"

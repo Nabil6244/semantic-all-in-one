@@ -1255,12 +1255,17 @@ def sat_map_of(text: str, places: Sequence[dict] = (), countries: Sequence[str] 
 # ================================================================================================ looser readers (owner 2026-11-18)
 # "I told you a thousand times I want these graphics": every War video carries all six reference cards. The strict readers above stay
 # first; these read the ordinary ways a voice script says the same facts, still only from the script's own words and numbers.
-_SAY = r"(?:said|says|claimed|claims|told reporters|told|reported|reports|estimated|estimates|announced|insisted|admitted)"
+_SAY = r"(?:said|says|claimed|claims|told reporters|told|reported|reports|estimated|estimates|announced|insisted|admitted|warned|confirmed|stated|declared)"
 _WHO = r"(?P<who>(?:[Tt]he\s)?[A-Z][\w'’.-]*(?:\s(?:[A-Z][\w'’.-]*|officials|ministry|military|media|forces|army|navy|government|intelligence)){0,3})"
 _NOT_WHO = {"it", "he", "she", "they", "we", "i", "this", "that", "reports", "some reports", "reports later", "some", "others", "and", "but", "then"}
 _REPORTED = [re.compile(r"^\s*According to " + _WHO.replace("(?P<who>", "(?P<who>(?:[A-Z][a-z]+\\s)?") + r",\s+(?P<what>.{12,})$"),
              re.compile(r"^(?P<pre>.{12,}?),\s+" + _WHO + r"\s+" + _SAY + r",\s+(?P<what>.{8,})$"),
-             re.compile(r"(?:^|,\s+(?:and|but)\s+|\band\s+|\bbut\s+)" + _WHO + r"\s+(?:later\s+|also\s+|first\s+|then\s+)?" + _SAY + r"(?:\s+that)?,?\s+(?P<what>.{12,})$")]
+             re.compile(r"(?:^|,\s+(?:and|but)\s+|,\s+|\band\s+|\bbut\s+)" + _WHO + r"\s+(?:later\s+|also\s+|first\s+|then\s+)?" + _SAY + r"(?:\s+that)?,?\s+(?P<what>.{12,})$")]
+
+
+_CALLED = re.compile(r"^\s*(?P<who>(?:[A-Z][\w'’.-]*(?:'s|’s)?\s(?:own\s)?)?(?:[A-Za-z][\w'’.-]*\s){0,2}(?:ministry|government|military|army|"
+                     r"command|kremlin|white house|pentagon|spokesman|spokeswoman|president|minister))\b.{0,40}?\b(?:called|described|dismissed)\s+"
+                     r"(?:it|this|the \w+)\s+(?:as\s+)?(?P<what>.{3,})$", re.IGNORECASE)
 
 
 def reported_of(text: str) -> Optional[Dict[str, Any]]:
@@ -1279,6 +1284,11 @@ def reported_of(text: str) -> Optional[Dict[str, Any]]:
         if len(what.split()) < 4:
             continue
         return {"quote": what[:1].upper() + what[1:], "speaker": who, "reported": True}
+    m = _CALLED.search(t)
+    if m:
+        who = m.group("who").strip()
+        what = m.group("what").strip().rstrip(".!?")
+        return {"quote": "It was " + what if len(what.split()) < 4 else what[:1].upper() + what[1:], "speaker": who[:1].upper() + who[1:], "reported": True}
     return None
 
 

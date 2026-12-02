@@ -148,6 +148,59 @@ def get_source(src: str, wd: Path, video: bool = False, captions: bool = False, 
 
 SECTION_PAD = 0.6
 SECTION_WORKERS = 4
+BOT_WAITS = (90, 240, 480, 900, 1200)   # seconds to wait after YouTube's "not a bot" check, one per retry
+
+_bot_lock = __import__("threading").Lock()
+_gate_taken = [0]         # permits held back after a bot check
+_bot_until = [0.0]          # all section threads pause until this time once one of them hits the check
+_section_gate = __import__("threading").Semaphore(SECTION_WORKERS)
+
+
+def _is_bot_check(exc: Exception) -> bool:
+    m = str(exc).lower()
+    return "not a bot" in m or "sign in to confirm" in m or "http error 429" in m or "too many requests" in m
+
+
+NET_WAITS = (20, 60, 120, 240, 300)
+
+
+def _is_net_drop(exc: Exception) -> bool:
+    m = str(exc).lower()
+    return any(t in m for t in ("failed to resolve", "nodename nor servname", "timed out", "connection reset",
+                                "connection aborted", "temporary failure", "network is unreachable",
+                                "ffmpeg exited with code 251", "remote end closed"))
+
+
+def _section_download(yt_dlp, opts: dict, src: str, cancel, log: LogFn) -> None:
+    """One section download. YouTube's bot check (it answers too many page lookups in a row) is a pause, not a stop:
+    every section thread waits it out together, then goes on one at a time, and the wait grows each retry."""
+    import time as _t
+    for k in range(len(BOT_WAITS) + 1):
+        while _t.time() < _bot_until[0]:
+            _check(cancel)
+            _t.sleep(5)
+        try:
+            with _section_gate:
+                with yt_dlp.YoutubeDL(opts) as ydl:
+                    ydl.download([src])
+            return
+        except Exception as exc:  # noqa: BLE001
+            if k == len(BOT_WAITS):
+                raise
+            if _is_net_drop(exc):          # the connection dropped for a moment: a short wait, no slow-down
+                log(f"Network dropped during a section download; retrying in {NET_WAITS[min(k, len(NET_WAITS) - 1)]} s")
+                _t.sleep(NET_WAITS[min(k, len(NET_WAITS) - 1)])
+                continue
+            if not _is_bot_check(exc):
+                raise
+            with _bot_lock:
+                if _t.time() >= _bot_until[0]:
+                    _bot_until[0] = _t.time() + BOT_WAITS[k]
+                    log(f"YouTube asked for a bot check; waiting {BOT_WAITS[k] // 60} min, then going on more slowly")
+                    # one at a time from here on (never all permits: one always stays in use)
+                    while _gate_taken[0] < SECTION_WORKERS - 1 and _section_gate.acquire(blocking=False):
+                        _gate_taken[0] += 1
+
 SECTION_FORMAT = "bv*[height<=1080][ext=mp4][vcodec^=avc1]/bv*[height<=1080][ext=mp4]/bv*[height<=1080]/b[height<=1080]"
 
 
@@ -179,8 +232,7 @@ def fetch_sections(src: str, wd: Path, spans, log: LogFn = print, cancel=None) -
             opts = {"outtmpl": str(dest.with_suffix("")) + ".%(ext)s", "format": SECTION_FORMAT, "quiet": True,
                     "no_warnings": True, "noprogress": True, "noplaylist": True,
                     "download_ranges": download_range_func(None, [(s0, s1)]), "force_keyframes_at_cuts": True}
-            with yt_dlp.YoutubeDL(opts) as ydl:
-                ydl.download([src])
+            _section_download(yt_dlp, opts, src, cancel, log)
             got = [p for p in dest.parent.glob(dest.stem + ".*") if p.suffix != ".part"]
             if not got:
                 raise RuntimeError(f"The video section at {s0:.0f} s could not be downloaded.")

@@ -1,0 +1,6 @@
+// small_print example: the act card "Act 4 · The vote and the war · 1991 to 2021"
+window.renderAt = async (t) => {
+  s.innerHTML = S.defs() + S.act(4, 'The vote and the war', '1991 to 2021', K.prog(t, 0.1, 1.0));
+  cam.style.opacity = S.enter(t);
+  cam.style.transform = K.drift(t, 3, { zoom: 0.03, x: 0, y: 0 });
+};

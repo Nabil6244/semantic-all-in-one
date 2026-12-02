@@ -386,3 +386,56 @@ def test_geo_brief_refuses_the_same_drawing_again_and_too_few_photos(tmp_path):
     assert "s7: the same kremlin as the scene before" in probs              # 14 Kremlins in a row
     assert "variety: kremlin is drawn in 14 scenes" in probs and "variety: bridge:side" not in probs
     assert kit._hero_parts("B.bridge(1, 2, 3, { view: 'low' }) + B.map(M) fetch('/@scene/region.svg')") == {"bridge:low", "map:region"}
+
+
+def test_small_print_pack_is_wired_and_drawn_only(tmp_path):
+    """Small Print (old paper, cartoon cast, decrees, vintage maps) is offered everywhere a pack is chosen, wraps its scenes
+    with sp.js + history_toon's cast, and shares the draw-per-line / no-repeat rules but needs no photos."""
+    from agent_kit import kit, runner
+    from ui import ai_director_section as S
+    from ui import style_registry as R
+    import agent_kit_mcp as M
+    import studio_mcp
+    pack = ROOT / "agent_kit" / "looks" / "small_print"
+    for f in ("look.css", "palette.js", "sp.js", "README.md", "thumb.png", "preview.jpg", "sound.json", "sound/bed.opus",
+              "fonts/Kalam-Bold.ttf", "fonts/Anton-Regular.ttf", "examples/plan.json"):
+        assert (pack / f).exists(), f
+    assert "small_print" in S.PACKS.values() and "small_print" in runner.PACKS and "small_print" in studio_mcp.AI_PACKS
+    assert S.PRESETS["Small Print"] == "small_print" and R.BUILT_ON["Small Print"] == "AI Director"
+    assert any("Small Print" in names for title, names in R.GROUPS if title == "Documentary")
+    g = M.guide("small_print")
+    assert "Your look pack: small_print" in g and "\n## 3D first" not in g and "THE HARD RULE" in g
+    P = tmp_path / "p"
+    (P / "scenes").mkdir(parents=True)
+    (P / "plan.json").write_text(json.dumps({"look": "small_print"}), encoding="utf-8")
+    (P / "scenes" / "a.html").write_text("window.renderAt = async (t) => {};", encoding="utf-8")
+    page = kit._page(P / "scenes" / "a.html", P).read_text(encoding="utf-8")
+    assert "small_print/sp.js" in page and "history_toon/person.js" in page
+    scenes = []
+    for i in range(20):
+        body = "s.innerHTML = S.palace(t);" if i < 5 else f"s.innerHTML = S.note(1, 2, 'n{i}');"
+        (P / "scenes" / f"s{i}.html").write_text(body, encoding="utf-8")
+        scenes.append({"name": f"s{i}", "start": i * 4.0, "end": i * 4.0 + 4.0, "kind": "graphic", "draw": f"picture {i} of its line"})
+    probs = "\n".join(kit._geo_brief_rules(P, scenes, [], 80.0, "small_print"))
+    assert "photos:" not in probs and "depth:" not in probs
+    assert "s1: the same palace as the scene before" in probs and "variety: palace is drawn in 5 scenes" in probs
+
+
+def test_small_print_cold_open_rules(tmp_path):
+    """small_print's first 45-60 s: a dated/numbered first line, 4+ hard facts, the question by 65 s, 2+ loops teased and
+    paid off later, no act card before 40 s, no opening picture over 4.5 s."""
+    from agent_kit import kit
+    P = tmp_path / "p"
+    (P / "scenes").mkdir(parents=True)
+    slow = [{"w": w, "s": i * 0.5, "e": i * 0.5 + 0.4} for i, w in enumerate(("hello and welcome to the channel . today we look at a story " * 20).split())]
+    (P / "scenes" / "s1.html").write_text("s.innerHTML = S.act(1, 'x');", encoding="utf-8")
+    sc = [{"name": "s0", "start": 0, "end": 6, "kind": "graphic"}, {"name": "s1", "start": 6, "end": 90, "kind": "graphic"}]
+    bad = "\n".join(kit._cold_open_rules(P, {"story": {}}, sc, slow, 90.0))
+    for want in ("first picture's line has no date", "s1: an act card at 6s", "s0: 6.0s in the opening", "hard facts", "question_at",
+                 "open loops"):
+        assert want in bad, want
+    fast = [{"w": w, "s": i * 0.5, "e": i * 0.5 + 0.4} for i, w in enumerate(
+        ("On 30 March 1867 Russia sold 586,000 square miles for 7 million dollars to Washington . " * 12).split())]
+    good = {"story": {"question_at": 30, "loops": [{"tease": "a war", "tease_at": 40, "payoff_at": 60}, {"tease": "a line", "tease_at": 42, "payoff_at": 80}]}}
+    ok = [{"name": f"o{i}", "start": i * 4.0, "end": i * 4.0 + 4.0, "kind": "graphic"} for i in range(22)]
+    assert kit._cold_open_rules(P, good, ok, fast, 88.0) == []

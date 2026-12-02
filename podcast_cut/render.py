@@ -2,7 +2,8 @@
 
 1. audio   the kept stretches of the podcast cut on pauses (20 ms fades), silence under the "presents" card, levelled
            to -15 LUFS and otherwise untouched (no pitch, speed or EQ change: the reference channel changes none, measured
-           2026-11-23); a dark music bed from assets/music (a new track every ~7 min, 4 s crossfades) about 12 dB under
+           2026-11-23); an uplifting music bed from assets/music/motivation (Kevin MacLeod, CC BY 4.0: each track plays once
+           in full, a new order per video, 4 s crossfades; credits go in the titles file) about 16 dB under
            the voice, as the reference sits (music alone -26..-28 LUFS against speech -14..-16), dipping only ~2-3 dB
            while he talks; a limiter on top
 2. video   pieces of about a minute drawn in parallel: every shot filled to the frame and graded (the camera and any
@@ -33,7 +34,7 @@ FPS = 25
 PIECE = 60.0
 MUSIC_SWITCH = 7 * 60.0
 VOICE_LUFS = -15.0
-MUSIC_UNDER_DB = 12.0       # the bed's loudness below the voice (reference channel: ~12 dB)
+MUSIC_UNDER_DB = 16.0       # the bed's loudness below the voice (the reference sits ~12 dB; the owner wants it lower, 2026-11-27)
 
 
 class Stopped(Exception):
@@ -70,13 +71,101 @@ def encoder(preview: bool = False) -> List[str]:
 
 # ---------------------------------------------------------------------------------------------------------------- audio
 
+MOTIVATION = MUSIC / "motivation"
+# file stem -> the track's title on incompetech.com (for the credit line the licence asks for)
+MOTIVATION_TITLES = {
+    "inspired": "Inspired", "heartwarming": "Heartwarming", "dreams_become_real": "Dreams Become Real",
+    "touching_moments_two_higher": "Touching Moments Two - Higher", "touching_moments_four_melody": "Touching Moments Four - Melody",
+    "lasting_hope": "Lasting Hope", "infinite_perspective": "Infinite Perspective", "heroic_age": "Heroic Age",
+    "return_of_lazarus": "Return of Lazarus", "majestic_hills": "Majestic Hills", "long_road_ahead_b": "Long Road Ahead B",
+    "unwritten_return": "Unwritten Return",
+}
+
+
 def music_tracks() -> List[Path]:
+    """The motivational tracks (uplifting piano / strings); the old dark beds only when that folder is missing."""
+    mot = sorted(list(MOTIVATION.glob("*.opus")) + list(MOTIVATION.glob("*.mp3")))
+    if mot:
+        return mot
     have = {p.stem: p for p in MUSIC.glob("*.opus")} | {p.stem: p for p in MUSIC.glob("*.mp3")}
     return [have[n] for n in MUSIC_ORDER if n in have] + [p for n, p in sorted(have.items()) if n not in MUSIC_ORDER]
 
 
+_DUR: Dict[str, float] = {}
+
+
+def _seconds(p: Path) -> float:
+    if str(p) in _DUR:
+        return _DUR[str(p)]
+    _DUR[str(p)] = _probe_seconds(p)
+    return _DUR[str(p)]
+
+
+def _probe_seconds(p: Path) -> float:
+    try:
+        ff = _ff()
+        probe = str(Path(ff).with_name(Path(ff).name.replace("ffmpeg", "ffprobe"))) if "ffmpeg" in Path(ff).name else "ffprobe"
+        out = subprocess.run([probe, "-v", "error",
+                              "-show_entries", "format=duration", "-of", "csv=p=0", str(p)], capture_output=True, text=True,
+                             timeout=30).stdout
+        return float(out.strip() or 0)
+    except Exception:
+        return 0.0
+
+
+def playlist(length: float, seed: str = "", tracks: Optional[List[Path]] = None) -> List[Tuple[Path, float]]:
+    """(track, seconds used) one after another until the film is covered: a new order for every video (seeded by the
+    source), every track played once in full before any comes back."""
+    import random
+    import zlib
+    tracks = list(music_tracks() if tracks is None else tracks)
+    if not tracks:
+        return []
+    rng = random.Random(zlib.crc32(str(seed).encode()))
+    rng.shuffle(tracks)
+    out, t, k = [], 0.0, 0
+    while t < length + 4.0 and k < 200:
+        p = tracks[k % len(tracks)]
+        d = _seconds(p) or MUSIC_SWITCH
+        d = min(d, length + 4.0 - t + 4.0)
+        out.append((p, max(8.0, d)))
+        t += max(8.0, d) - 4.0           # 4 s of each join overlap in the crossfade
+        k += 1
+    return out
+
+
+def music_credits(tracks: Sequence[Path]) -> List[str]:
+    seen, out = set(), []
+    for p in tracks:
+        title = MOTIVATION_TITLES.get(Path(p).stem)
+        if title and title not in seen:
+            seen.add(title)
+            out.append(f'Music: "{title}" by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 '
+                       f"(http://creativecommons.org/licenses/by/4.0/)")
+    return out
+
+
+def _levelled(track: Path, lufs: float) -> Optional[Path]:
+    """The track levelled to `lufs` once and kept (a .levelled folder next to it): every later mix only reads it
+    (2026-11-27: levelling 9 tracks over 30 min in every mix took ~5 min). None when it can't be made."""
+    track = Path(track)
+    dest = track.parent / ".levelled" / f"{track.stem}_{lufs:g}.m4a"
+    if dest.is_file() and dest.stat().st_size > 10000:
+        return dest
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dest.with_name(dest.stem + "_part.m4a")
+        _run([_ff(), "-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", str(track), "-af",
+              f"aformat=sample_rates=48000:channel_layouts=stereo,loudnorm=I={lufs:g}:TP=-6:LRA=11,aresample=48000",
+              "-c:a", "aac", "-b:a", "192k", str(tmp)], timeout=600)
+        os.replace(tmp, dest)
+        return dest
+    except Exception:
+        return None
+
+
 def build_audio(source_audio: Path, segments: Sequence[Dict], card: Optional[Dict], length: float, out: Path,
-                music: bool = True, music_under_db: float = MUSIC_UNDER_DB) -> Path:
+                music: bool = True, music_under_db: float = MUSIC_UNDER_DB, seed: str = "") -> Path:
     """The film's sound as one m4a (voice cut + music bed)."""
     parts, labels = [], []
     for k, s in enumerate(segments):
@@ -93,14 +182,14 @@ def build_audio(source_audio: Path, segments: Sequence[Dict], card: Optional[Dic
                  "highpass=f=70,acompressor=threshold=0.09:ratio=2.5:attack=15:release=250,"
                  f"loudnorm=I={VOICE_LUFS:g}:TP=-1.5:LRA=11,aresample=48000[voice]")
     inputs = ["-i", str(source_audio)]
-    tracks = music_tracks() if music else []
-    if tracks:
-        n = max(1, int(length // MUSIC_SWITCH) + 1)
-        seg = length / n + 4.0
-        for k in range(n):
-            inputs += ["-stream_loop", "-1", "-i", str(tracks[k % len(tracks)])]
-            parts.append(f"[{k + 1}:a]atrim=duration={seg:.2f},aformat=sample_rates=48000:channel_layouts=stereo,"
-                         f"loudnorm=I={VOICE_LUFS - music_under_db:g}:TP=-6:LRA=11[m{k}]")
+    plist = playlist(length, seed) if music else []
+    if plist:
+        n = len(plist)
+        for k, (trk, seg) in enumerate(plist):
+            normed = _levelled(trk, VOICE_LUFS - music_under_db)
+            inputs += ["-stream_loop", "-1", "-i", str(normed or trk)]
+            level = "" if normed else f",loudnorm=I={VOICE_LUFS - music_under_db:g}:TP=-6:LRA=11"
+            parts.append(f"[{k + 1}:a]atrim=duration={seg:.2f},aformat=sample_rates=48000:channel_layouts=stereo{level}[m{k}]")
         cur = "[m0]"
         for k in range(1, n):
             parts.append(f"{cur}[m{k}]acrossfade=d=4:c1=tri:c2=tri[x{k}]")
@@ -131,7 +220,11 @@ def shot_source(shot: Dict, sections: Dict, lib_dir: Path, found: Dict[int, str]
                 return Path(f), max(0.0, t - f0), False
         return None, 0.0, False
     if shot.get("row") and found.get(int(shot["row"])):
-        return Path(found[int(shot["row"])]), 0.0, False
+        f = Path(found[int(shot["row"])])
+        seek = 0.0
+        if shot.get("part") == 1:                    # the clip's second use: its last seconds
+            seek = max(0.0, _seconds(f) - float(shot["dur"]) - 0.1)
+        return f, seek, False
     if shot.get("file"):
         p = Path(shot["file"])
         p = p if p.is_absolute() else lib_dir / p
@@ -238,7 +331,9 @@ def render(plan: Dict, source_audio: Path, sections: Dict, out_path: Path, *, ch
 
     prog(0.02, "Mixing the sound")
     log("Mixing the voice and the music bed …")
-    audio = build_audio(Path(source_audio), plan["segments"], plan.get("card"), length, tmp / "audio.m4a", music=music)
+    seed = str(plan.get("source") or plan.get("workdir") or length)
+    audio = build_audio(Path(source_audio), plan["segments"], plan.get("card"), length, tmp / "audio.m4a", music=music, seed=seed)
+    used_music = [p for p, _ in playlist(length, seed)] if music else []
     stop()
     w, h = size        # the shared pictures are made once here: pieces drawn in parallel must never race to write them
     if channel:
@@ -270,4 +365,4 @@ def render(plan: Dict, source_audio: Path, sections: Dict, out_path: Path, *, ch
           "-map", "0:v", "-map", "1:a", "-c", "copy", "-shortest", "-movflags", "+faststart", str(out_path)])
     shutil.rmtree(tmp, ignore_errors=True)
     prog(1.0, "Done")
-    return {"path": out_path, "seconds": length, "pieces": len(pieces)}
+    return {"path": out_path, "seconds": length, "pieces": len(pieces), "music": [str(p) for p in used_music]}

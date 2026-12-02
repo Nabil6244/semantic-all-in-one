@@ -1,0 +1,33 @@
+/* LOOK PACK small_print: illustrated history-of-a-claim documentaries ("Why does Russia want Crimea so badly? The full
+   story"). Aged paper, simple flat cartoon people acting out each line in painted places, old decrees with wax seals,
+   pinned handwritten notes, index cards, vintage pastel maps with a compass rose, ACT title cards, typewriter words.
+   Use: <link rel="stylesheet" href="/agent_kit/looks/small_print/look.css">
+   Colours: import { P, shade } from "/agent_kit/looks/small_print/palette.js"
+   Parts:   import * as S from "/agent_kit/looks/small_print/sp.js"     People: history_toon/person.js (skin option)
+   Fonts are OFL (Anton, Kalam, Cormorant Garamond, Inter, JetBrains Mono). */
+@font-face { font-family: 'SP Head'; src: url('/agent_kit/looks/small_print/fonts/Anton-Regular.ttf'); }
+@font-face { font-family: 'SP Hand'; src: url('/agent_kit/looks/small_print/fonts/Kalam-Bold.ttf'); }
+@font-face { font-family: 'SP Serif'; src: url('/agent_kit/looks/small_print/fonts/CormorantGaramond-VF.ttf'); }
+@font-face { font-family: 'SP Sans'; font-weight: 400; src: url('/agent_kit/looks/small_print/fonts/Inter-Regular.ttf'); }
+@font-face { font-family: 'SP Sans'; font-weight: 600; src: url('/agent_kit/looks/small_print/fonts/Inter-SemiBold.ttf'); }
+@font-face { font-family: 'SP Type'; src: url('/agent_kit/looks/small_print/fonts/JetBrainsMono-Bold.ttf'); }
+/* history_toon's person.js and props.js name their fonts HT Display / HT Hand: map them to this pack's fonts */
+@font-face { font-family: 'HT Display'; src: url('/agent_kit/looks/small_print/fonts/Anton-Regular.ttf'); }
+@font-face { font-family: 'HT Hand'; src: url('/agent_kit/looks/small_print/fonts/Kalam-Bold.ttf'); }
+:root { --paper:#e9e1cd; --ink:#2b2621; --mute:#7d7466; --red:#b8372d; --blue:#2f5e93; --hl:#f1dc7a; --accent:var(--red); }
+html, body { margin:0; width:1920px; height:1080px; overflow:hidden; }
+body { background: var(--paper); color: var(--ink); font-family: 'SP Sans', Arial, sans-serif; }
+body.over { background: transparent; }
+.abs { position:absolute; }
+/* the whole frame is printed on old paper: a warm grade, grain and a heavy brown vignette */
+#cam { filter: sepia(.18) saturate(.88) contrast(.98); }
+.head { font-family:'SP Head', Impact, sans-serif; font-size:88px; text-transform:uppercase; letter-spacing:2px; color:var(--ink); }
+.hand { font-family:'SP Hand', cursive; }
+.serif { font-family:'SP Serif', Georgia, serif; font-weight:700; }
+.type { font-family:'SP Type', 'Courier New', monospace; }
+.kicker { font-size:22px; letter-spacing:5px; text-transform:uppercase; font-weight:600; color:var(--mute); }
+.accent { color:var(--red); }
+.grain { position:absolute; inset:0; pointer-events:none; opacity:.16; mix-blend-mode:multiply;
+         background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .28  0 0 0 .9 0'/></filter><rect width='260' height='260' filter='url(%23n)'/></svg>"); }
+.vignette { position:absolute; inset:0; pointer-events:none; background: radial-gradient(ellipse at center, transparent 48%, rgba(70,52,30,.28) 78%, rgba(40,28,14,.62)); }
+.flash { position:absolute; inset:0; background:rgba(255,246,224,.35); pointer-events:none; opacity:0; }

@@ -286,6 +286,7 @@ GRADES = {
     "bw": "hue=s=0,eq=contrast=1.12,vignette=PI/5",
     "city_lens": "eq=contrast=1.06:saturation=0.9:brightness=-0.01,colorbalance=rs=0.02:bs=-0.02,vignette=PI/6",
     "geo_brief": "eq=contrast=1.08:saturation=0.6:brightness=-0.09,colorbalance=rs=-0.03:bs=0.05:bm=0.03,vignette=PI/4.5",
+    "small_print": "eq=contrast=0.98:saturation=0.72:brightness=0.01,colorbalance=rs=0.06:gs=0.02:bs=-0.07,vignette=PI/4",
 }
 
 
@@ -323,11 +324,16 @@ _PACK_IMPORTS = {
                   "import { makeCity } from '/agent_kit/looks/city_lens/city3d.js';\n"),
     "geo_brief": ("import * as B from '/agent_kit/looks/geo_brief/brief.js';\n"
                   "import { P, shade } from '/agent_kit/looks/geo_brief/palette.js';\n"),
+    "small_print": ("import * as S from '/agent_kit/looks/small_print/sp.js';\n"
+                    "import { P, shade } from '/agent_kit/looks/small_print/palette.js';\n"
+                    "import * as H from '/agent_kit/looks/history_toon/props.js';\n"
+                    "import { person, personAt, OUTFITS } from '/agent_kit/looks/history_toon/person.js';\n"),
 }
 SHORT_FORM_NAMES = {"doc_teal": "K", "history_toon": "K, H, P, shade, person, personAt, OUTFITS",
                     "doodle_dark": "K, hero, heroAt, SPEED, L (light.js), P",
                     "city_lens": "K, C (city.js), P, shade, makeCity (city3d.js)",
-                    "geo_brief": "K, B (brief.js parts), P, shade"}
+                    "geo_brief": "K, B (brief.js parts), P, shade",
+                    "small_print": "K, S (sp.js parts), P, shade, H (history_toon props), person, personAt, OUTFITS"}
 
 
 def _pack_of(P: Path) -> str:
@@ -1144,13 +1150,16 @@ def _code_shape(src: str) -> set:
 
 
 _HERO = ("bridge", "kremlin", "skyline", "govBuilding", "factory", "mine", "road", "calendar", "tearDate", "iconGrid",
-         "table", "pylons", "dotField")
+         "table", "pylons", "dotField",
+         # small_print settings and papers
+         "palace", "parliament", "study", "court", "village", "blocks", "heaps", "ruins", "decree", "letter", "quote",
+         "cards", "timeline", "stat", "typeWord", "act")
 
 
 def _hero_parts(src: str) -> set:
     """The big drawn subjects a geo_brief scene uses ('bridge:side', 'bridge:low', 'kremlin', 'map:region', ...)."""
     out = set()
-    for m in re.finditer(r"B\.(" + "|".join(_HERO) + r")\(", src):
+    for m in re.finditer(r"\b[BS]\.(" + "|".join(_HERO) + r")\(", src):
         name = m.group(1)
         if name == "bridge":
             call = src[m.end():m.end() + 240].split("B.", 1)[0]
@@ -1161,8 +1170,45 @@ def _hero_parts(src: str) -> set:
     return out
 
 
-def _geo_brief_rules(P: Path, scenes: list, words: list, total: float) -> list:
-    """geo_brief: the narration draws the picture. Every graphic says in `draw` what was drawn for its own line (in the
+def _cold_open_rules(P: Path, plan: dict, scenes: list, words: list, total: float) -> list:
+    """small_print's cold open (the first 45-60 s, measured on the reference): a dated or numbered moment first, 4+ hard
+    facts in 45 s, the title question by 65 s, 2+ open loops teased early and paid off later, no act card before 40 s,
+    and no opening picture over 4.5 s."""
+    probs, story = [], plan.get("story") or {}
+    said = sorted(words, key=lambda w: w["s"])
+    if scenes:
+        a, b = float(scenes[0]["start"]), float(scenes[0]["end"])
+        if not _named([w for w in said if a - 0.05 <= w["s"] < b]):
+            probs.append(f"opening: the first picture's line has no date, number or name ('{' '.join(w['w'] for w in said if w['s'] < b)[:70]}'); "
+                         "start on one precise, dated moment or a startling number (see the cold open in the README)")
+    for s in scenes:
+        f = P / "scenes" / f"{s.get('name', '')}.html"
+        if float(s["start"]) < 40 and f.exists() and "S.act(" in f.read_text(encoding="utf-8"):
+            probs.append(f"{s.get('name')}: an act card at {float(s['start']):.0f}s; the cold open (facts, stakes, the question, the teasers) "
+                         "comes first, Act 1 only after about 45-60 s")
+        if float(s["start"]) < 45 and float(s["end"]) - float(s["start"]) > 4.55:
+            probs.append(f"{s.get('name')}: {float(s['end']) - float(s['start']):.1f}s in the opening; keep opening pictures to 4.5 s")
+    facts = _named([w for w in said if w["s"] < 45])
+    if total > 60 and len(facts) < 4:
+        probs.append(f"opening: only {len(facts)} hard facts (dates, numbers, names) in the first 45 s ({', '.join(facts)}); stack 4-6, one picture "
+                     "each. If the script opens slowly, rewrite its opening in the cold-open shape and tell the owner")
+    qa = story.get("question_at")
+    if total > 60 and (qa is None or float(qa) > 65):
+        probs.append("opening: story.question_at is missing or after 65 s; ask the title question (spoken and shown) by 30-60 s")
+    loops = story.get("loops") or []
+    early = [l for l in loops if float(l.get("tease_at", 1e9)) < 75]
+    if total > 60 and len(early) < 2:
+        probs.append(f"opening: {len(early)} open loops teased in the first 75 s; tease 2-3 hidden answers right after the question "
+                     "(story.loops [{tease, tease_at, payoff_at}]) and pay each one off later")
+    for l in loops:
+        ta, pa = float(l.get("tease_at", 0)), l.get("payoff_at")
+        if pa is None or float(pa) <= ta or float(pa) > total + 0.5:
+            probs.append(f"opening: the loop '{l.get('tease', '?')}' has no payoff after its tease (payoff_at {pa}); pay it off later in the video")
+    return probs
+
+
+def _geo_brief_rules(P: Path, scenes: list, words: list, total: float, look: str = "geo_brief") -> list:
+    """geo_brief and small_print: the narration draws the picture. Every graphic says in `draw` what was drawn for its own line (in the
     line's words), no two scenes draw nearly the same thing, there are no templates, one picture per idea (2.5-7 s,
     3-5.5 s on average), and no scene file is a copy of another with new labels."""
     from collections import Counter
@@ -1194,11 +1240,13 @@ def _geo_brief_rules(P: Path, scenes: list, words: list, total: float) -> list:
             if t1 and t2 and len(t1 & t2) / len(t1 | t2) >= 0.6:
                 probs.append(f"{n2}: draws nearly the same picture as {n1} ({a2 - a1:.0f}s earlier); every line gets its own picture")
                 break
-    if scenes and total and not 3.0 <= total / len(scenes) <= 5.5:
-        probs.append(f"pace: {total / len(scenes):.1f}s per picture on average; geo_brief wants 3-5.5 s (one picture per sentence or clause)")
+    body = [s for s in scenes if look != "small_print" or float(s["start"]) >= 45] or scenes   # small_print's cold open is quicker
+    btotal = sum(float(s["end"]) - float(s["start"]) for s in body)
+    if body and btotal and not 3.0 <= btotal / len(body) <= 5.5:
+        probs.append(f"pace: {btotal / len(body):.1f}s per picture on average; {look} wants 3-5.5 s (one picture per sentence or clause)")
     clips = [s for s in scenes if s.get("kind") in ("footage", "photo")]
     share = sum(float(s["end"]) - float(s["start"]) for s in clips) / total if total else 0
-    if total > 60 and (share < 0.10 or len(clips) < int(total // 30)):
+    if look == "geo_brief" and total > 60 and (share < 0.10 or len(clips) < int(total // 30)):
         probs.append(f"photos: {len(clips)} real photo/footage scenes, {share:.0%} of the runtime; geo_brief wants at least "
                      f"{max(1, int(total // 30))} and 10 %+: a real photo of each person, ship, bridge, place or attack named "
                      "(find kind=wiki with its exact name), darkened, with an overlay")
@@ -1216,7 +1264,7 @@ def _geo_brief_rules(P: Path, scenes: list, words: list, total: float) -> list:
     places = [s for s in graphics if (P / "scenes" / f"{s.get('name', '')}.html").exists()
               and "B.night(" in (P / "scenes" / f"{s.get('name', '')}.html").read_text(encoding="utf-8")]
     flat = [s.get("name") for s in places if "B.layers(" not in (P / "scenes" / f"{s.get('name', '')}.html").read_text(encoding="utf-8")]
-    if len(places) >= 4 and len(flat) > len(places) / 2:
+    if look == "geo_brief" and len(places) >= 4 and len(flat) > len(places) / 2:
         probs.append(f"depth: {len(flat)} of {len(places)} drawn places are flat ({', '.join(flat[:6])}); build at least half of them in "
                      "B.layers (sky far, water middle, bridge/boats near) so the camera moves through the place")
     for part, n in count.items():
@@ -1227,8 +1275,8 @@ def _geo_brief_rules(P: Path, scenes: list, words: list, total: float) -> list:
     shapes = []
     for s in scenes:
         f = P / "scenes" / f"{s.get('name', '')}.html"
-        if s.get("kind", "graphic") == "graphic" and f.exists():
-            sh = _code_shape(f.read_text(encoding="utf-8"))
+        if s.get("kind", "graphic") == "graphic" and f.exists() and "S.act(" not in f.read_text(encoding="utf-8"):
+            sh = _code_shape(f.read_text(encoding="utf-8"))           # (act title cards are meant to match: they are the chapters)
             for n0, sh0 in shapes:
                 if sh and sh0 and len(sh & sh0) / len(sh | sh0) >= 0.85:
                     probs.append(f"{s.get('name')}: its scene file is {n0}'s drawing with new labels; draw this line's own picture")
@@ -1312,8 +1360,10 @@ def check_plan(project: str) -> str:
                          "(one every ~20 s) and 25-40 % of the runtime: drone, street and archive footage of THAT city (search with "
                          "its name), each with a place tag or number on it")
     probs += _mix_rules(scenes, total, str(plan.get("look", "")).strip())
-    if str(plan.get("look", "")).strip() == "geo_brief":
-        probs += _geo_brief_rules(P, scenes, words, total)
+    if str(plan.get("look", "")).strip() in ("geo_brief", "small_print"):
+        probs += _geo_brief_rules(P, scenes, words, total, str(plan.get("look", "")).strip())
+    if str(plan.get("look", "")).strip() == "small_print":
+        probs += _cold_open_rules(P, plan, scenes, words, total)
     probs += _visual_rules(P, scenes, words)
     share = graphics / total if total else 0
     if share < 0.7:

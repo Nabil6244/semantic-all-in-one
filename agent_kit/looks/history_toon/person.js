@@ -4,6 +4,7 @@
 //   svg.innerHTML += person(t, { outfit: 'pilot', face: 'worried', pose: 'salute', x: 960, y: 900, scale: 1.1 });
 //   svg.innerHTML += person(t, { outfit: { ...OUTFITS.officer, coat: '#3b2f52' }, face: 'angry', closeup: true, x: 960, y: 520, scale: 3 });
 //
+// skin / skinShade: face colours (default the round white faces; small_print passes real skin tones).
 // Local frame: feet at (0,0), y up is negative, about 400 units tall at scale 1 (head centre at 0,-318, radius 64).
 // Seated poses put the hips at y = -128, so draw the chair seat there.
 // OUTFITS are only starting points: every video designs its OWN cast (colours, hats, extras) from its script.
@@ -200,7 +201,7 @@ export function person(t, o = {}) {
   // head
   g += `<g transform="translate(0 -318)">`;
   if (fit.hair === 'long') g += hair(fit);
-  g += `<circle r="64" fill="${P.skin}" stroke="${INK}" stroke-width="${W}"/><path d="M-50 36 Q0 70 50 36" fill="none" stroke="${P.skinShade}" stroke-width="8" opacity=".7"/>`;
+  g += `<circle r="64" fill="${o.skin || P.skin}" stroke="${INK}" stroke-width="${W}"/><path d="M-50 36 Q0 70 50 36" fill="none" stroke="${o.skinShade || P.skinShade}" stroke-width="8" opacity=".7"/>`;
   g += face(o.face || 'calm', t, o.talking, seed, o.look || 0);
   if (fit.glasses) g += [-22, 22].map((x) => `<circle cx="${x}" cy="4" r="16" fill="none" stroke="${INK}" stroke-width="3.5"/>`).join('') + `<path d="M-6 4 h12" stroke="${INK}" stroke-width="3.5"/>`;
   if (fit.mustache) g += `<path d="M-22 22 q11 -10 22 0 q11 -10 22 0 q-11 10 -22 2 q-11 8 -22 -2z" fill="${fit.hairColor || INK}"/>`;

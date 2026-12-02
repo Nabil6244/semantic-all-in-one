@@ -5263,6 +5263,8 @@ class VideoGeneratorApp(ctk.CTk):
         except OSError as exc:
             messagebox.showerror("Load CSV", f"The CSV could not be read: {exc}")
             return
+        import hybrid_host as _hyhost_mod
+        text = _hyhost_mod.strip_host_rows(text)   # the host's own rows (row=host) are the host step's, not the importer's
         whisper_model = self.model_var.get().strip() or "base"
         whisper_state_dir = getattr(self._workspace, "state_dir", None)
         name = Path(path).name
@@ -16009,6 +16011,11 @@ class VideoGeneratorApp(ctk.CTk):
                     )
                     else "[ASSET] Resolving scene assets (AI / stock / manual)..."
                 )
+                # Scenes the author skipped (Visuals tab Skip) stay skipped: the fresh manager below would forget them
+                # and the render would send them back to Flow and stop at "needs attention" (Car Mechanic, 2026-11-28).
+                _prev_mgr = getattr(self, "_asset_manager", None)
+                _kept_skips = set(getattr(getattr(_prev_mgr, "recovery", None), "skipped", None) or ())
+                _kept_skips |= set(getattr(self, "_hydrated_skipped", None) or ())   # skips saved with the project (app reopened)
                 self._asset_manager = self._build_asset_manager(
                     config["images_dir"],
                     scene_rows,
@@ -16035,11 +16042,17 @@ class VideoGeneratorApp(ctk.CTk):
                 # missing / failed / cancelled scenes.
                 pre_resolved: dict = {}
                 rows_to_resolve: list[SceneRow] = []
+                if _kept_skips:
+                    self._asset_manager.recovery.skipped.update(_kept_skips)
                 for scene in scene_rows:
                     key = _scene_key(scene.scene_number)
                     existing = self._asset_results.get(key)
                     path = getattr(existing, "path", None) if existing is not None else None
                     record = self._asset_manager.manifest.get(scene.scene_number) or {}
+                    if key in _kept_skips and existing is not None and getattr(existing, "status", None) == SceneStatus.SKIPPED:
+                        pre_resolved[str(scene.scene_number)] = existing
+                        print(f"[ASSET] Scene {scene.scene_number} -> skipped by the author (kept)")
+                        continue
                     if (
                         existing is not None
                         and getattr(existing, "ok", False)

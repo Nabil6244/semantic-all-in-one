@@ -375,3 +375,71 @@ class TinyRender(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StockAndMusic2026_11_27(unittest.TestCase):
+    """Every b-roll window is its own stock row; the episode's topics are searched; the bed is motivational."""
+
+    def _clips(self, text):
+        return [picker.Clip(role="body", start=0.0, end=60.0, text=text, score=1.0)]
+
+    def test_every_broll_shot_has_its_own_row(self):
+        text = ("The universe is full of light and the light from galaxies tells us about atoms. " * 12).strip()
+        words = make_words([text])
+        clips = [picker.Clip(role="body", start=0.0, end=words[-1][2], text=text, score=1.0)]
+        film = director.build(clips, words, has_video=True, index=[])
+        broll = [s for s in film["shots"] if s["kind"] == "broll"]
+        self.assertTrue(broll)
+        self.assertTrue(all(s.get("row") for s in broll))
+        self.assertEqual(len({(s["row"], s.get("part")) for s in broll}), len(broll))     # each part of a clip once
+        self.assertTrue(all(s["dur"] <= director.SHOT_MAX + 0.01 for s in broll))
+
+    def test_second_half_comes_back_later(self):
+        text = ("The universe is full of light and the light from galaxies tells us about atoms. " * 80).strip()
+        words = make_words([text])
+        clips = [picker.Clip(role="body", start=0.0, end=words[-1][2], text=text, score=1.0)]
+        film = director.build(clips, words, has_video=True, index=[])
+        first = {s["row"]: s["out_start"] for s in film["shots"] if s.get("part") == 0}
+        seconds = [s for s in film["shots"] if s.get("part") == 1]
+        self.assertTrue(seconds)
+        for s in seconds:
+            self.assertGreaterEqual(s["out_start"] - first[s["row"]], director.SECOND_HALF_GAP)
+
+    def test_episode_topics(self):
+        t = director.episode_topics(self._clips("quantum quantum quantum light light light the shark"))
+        self.assertIn("quantum particles abstract", t)
+        self.assertIn("light rays dark", t)
+        self.assertNotIn("great white shark underwater", t)
+
+    def test_recent_library_skips_this_video(self):
+        h = {"stock": {}, "library": {"a.mp4": ["v1"], "b.mp4": ["v2"], "c.mp4": ["v0"]}, "order": ["v0", "v1", "v2"]}
+        self.assertEqual(runner.recent_library(h, "v2", videos=1), {"a.mp4"})
+
+    def test_playlist_order_differs_and_covers(self):
+        from podcast_cut import render as R
+        tr = [Path(f"/x/t{k}.opus") for k in range(8)]
+        with mock.patch.object(R, "_seconds", return_value=200.0):
+            a = R.playlist(1800, "video_a", tr)
+            b = R.playlist(1800, "video_b", tr)
+        self.assertGreaterEqual(sum(d for _, d in a) - 4 * (len(a) - 1), 1800)
+        self.assertNotEqual([p for p, _ in a], [p for p, _ in b])
+        self.assertEqual(len({p for p, _ in a[:8]}), min(8, len(a)))
+
+    def test_music_credits(self):
+        from podcast_cut import render as R
+        c = R.music_credits([Path("/m/inspired.opus"), Path("/m/inspired.opus"), Path("/m/unknown.opus")])
+        self.assertEqual(len(c), 1)
+        self.assertIn("Kevin MacLeod", c[0])
+
+
+class StockBank2026_11_27(unittest.TestCase):
+    def test_bank_pick_share_spread_and_recent(self):
+        bank = [{"file": f"q/{k}.mp4", "query": "q", "key": f"k{k}", "seconds": 18, "used": ["old"]} for k in range(20)]
+        bank.append({"file": "q/r.mp4", "query": "q", "key": "recent", "seconds": 18, "used": ["v_last"]})
+        rows = [{"scene_no": n, "stock": "q"} for n in range(1, 11)]
+        got = runner.bank_pick(bank, rows, "me", {"v_last"}, share=0.6)
+        self.assertLessEqual(len(got), 6)
+        self.assertGreaterEqual(len(got), 5)
+        self.assertNotIn("recent", {it["key"] for it in got.values()})
+        self.assertEqual(len({it["key"] for it in got.values()}), len(got))
+        self.assertTrue(any(n > 5 for n in got))          # spread through the film, not all at the start

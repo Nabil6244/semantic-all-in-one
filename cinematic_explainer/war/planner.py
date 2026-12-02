@@ -608,7 +608,11 @@ def _cands_equipment(ctx: _Ctx, sent: SentenceInfo) -> List[Candidate]:
         if last is not None and ctx.start - last < ctx.cfg["equipment_repeat_s"]:
             out.append(_rej("equipment", "density", f"{e.name} was carded {ctx.start - last:.0f} s ago", sent.index))
             continue
-        out.append(_equipment_card(ctx, sent, e, has_attr))
+        card = _equipment_card(ctx, sent, e, has_attr)
+        if not card.params.get("image") and _scene_has_clip(ctx):
+            out.append(_rej("equipment", "footage_first", f"{e.name}: no photo, so the silhouette panel would cover the scene's own clip", sent.index))
+            continue
+        out.append(card)
     places = [e for e in sent.entities if e.kind == "place"]
     classes = {_CLASS_OF.get(g.name.lower(), "generic") for g in gen}
     plural = [g for g in gen if g.name.lower().endswith("s") or g.name.lower().replace("-", " ") in ("air defense", "air defence")]
@@ -629,6 +633,12 @@ def _cands_equipment(ctx: _Ctx, sent: SentenceInfo) -> List[Candidate]:
             if g.span == (0, 0):                      # a bare word from the sentence: place it where it is spoken
                 at = sent.span[0] + max(0, sent.text.lower().find(g.name.lower()))
                 g = S.Entity("generic_weapon", g.name, span=(at, at + len(g.name)), specific=False)
+            if _scene_has_clip(ctx):
+                # Kharkiv render (2026-11-30): a grey silhouette panel 'TANKS / MODEL NOT CONFIRMED' replaced the scene's own clip and read
+                # as a placeholder. With a clip of its own the scene plays it (the broadcast label carries the word); the panel stays
+                # for scenes that have nothing else to show.
+                out.append(_rej("equipment", "footage_first", f"class word '{g.name}' over the scene's own clip: no picture-less type card", sent.index))
+                return out
             c = _generic_equipment_card(ctx, sent, g, cls)
             c.params["name"] = c.params["type_word"] = g.name.title()
             c.params["class_label"] = _CLASS_LABEL_OF.get(cls, "Military equipment") if cls != "missile_cruise" else "Missile"   # 'missiles' may be ballistic
@@ -636,6 +646,15 @@ def _cands_equipment(ctx: _Ctx, sent: SentenceInfo) -> List[Candidate]:
             c.reason = f"class word only ('{g.name}'): a type card, no model named"
             out.append(c)
     return out
+
+
+def _scene_has_clip(ctx: _Ctx) -> bool:
+    """The scene has footage of its own that is not flagged as unrelated (a silhouette card would only cover it)."""
+    sc = ctx.scene or {}
+    if not sc.get("footage") or sc.get("no_footage"):
+        return False
+    m = sc.get("footage_meta") or {}
+    return not (m.get("mismatch") or _unrelated(m))
 
 
 def _equipment_photo(equip_id: str) -> Optional[dict]:

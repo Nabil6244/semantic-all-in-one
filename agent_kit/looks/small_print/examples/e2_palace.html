@@ -1,0 +1,10 @@
+// small_print example: "Catherine the Great wanted the steppe filled with people."
+const tW = K.when('wanted', 1.0);
+window.renderAt = async (t) => {
+  s.innerHTML = S.defs() + S.palace(t) + person(t, { outfit: { ...OUTFITS.noble, coat: '#f0ece2', cape: '#3b5a9a', hair: 'bun', hairColor: '#e9e4da' }, skin: P.skin, skinShade: P.skinShade,
+      face: t > tW ? 'determined' : 'calm', pose: t > tW ? 'point' : 'stand', x: 820, y: 960, scale: 1.25, talking: t > 0.5 && t < 3 })
+    + S.at(S.decree(0, 0, { title: 'Decree', year: '1795', w: 300, h: 220, k: 1 }), 1180, 700, 0.6);
+  tags.innerHTML = S.defs() + S.dateTag('Saint Petersburg · 1795', K.prog(t, 0, 0.4));
+  cam.style.opacity = S.enter(t);
+  cam.style.transform = K.drift(t, 4, { zoom: 0.05, x: -10, y: -6 });
+};

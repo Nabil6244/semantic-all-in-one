@@ -10,9 +10,13 @@ and after the CSV is imported `apply` puts a full-screen host beat over each hos
 No picture = nothing here runs and Hybrid works exactly as before. The talking-clip, clone and voice-track code is
 Prepper Host's (prepper_host.flow / flowvoice), shared, not copied.
 
+CSV host rows (the usual way, from "Copy host CSV prompt"): a beat CSV row `row=host` whose `text` is the exact script words
+the host says on camera. With such rows the host says those lines and only those; the rows are blanked before the Hybrid
+importer reads the CSV (strip_host_rows). Without them the host's lines are picked as below.
+
 Chapters: a line "Chapter 2 ...", "Part 3 ..." or a markdown "# ..." heading in the script starts a chapter (the heading is
 not spoken). Without headings (the usual single paragraph), the beat CSV's "PART n" titles mark them; with neither, a
-chapter about every CHAPTER_WORDS words. The host's own CSV prompt (hybrid_host_prompt.txt) asks for those PART titles."""
+chapter about every CHAPTER_WORDS words. The host's own CSV prompt (hybrid_host_prompt.txt) asks for host rows and PART titles."""
 
 from __future__ import annotations
 
@@ -50,8 +54,8 @@ def setup_path(state_dir) -> Path:
 
 
 def load_setup(state_dir) -> Dict[str, Any]:
-    """{"picture": path or "", "voice": Flow voice name}; no picture = no host."""
-    out = {"picture": "", "voice": VOICES[0][0]}
+    """{"picture": path or "", "voice": Flow voice name, "setting": scene text or ""}; no picture = no host."""
+    out = {"picture": "", "voice": VOICES[0][0], "setting": ""}
     if state_dir is None:
         return out
     try:
@@ -63,7 +67,8 @@ def load_setup(state_dir) -> Dict[str, Any]:
     return out
 
 
-def save_setup(state_dir, *, picture: Optional[str] = None, voice: Optional[str] = None, clear: bool = False) -> Dict[str, Any]:
+def save_setup(state_dir, *, picture: Optional[str] = None, voice: Optional[str] = None, clear: bool = False,
+               setting: Optional[str] = None) -> Dict[str, Any]:
     """Remember the host for this project. A new picture is copied into the project, so the original file may move."""
     cur = load_setup(state_dir)
     d = Path(state_dir) / SETUP_DIR
@@ -81,6 +86,8 @@ def save_setup(state_dir, *, picture: Optional[str] = None, voice: Optional[str]
         cur["picture"] = str(dst)
     if voice:
         cur["voice"] = voice
+    if setting is not None:                    # where he sits ("" = the picture's own background)
+        cur["setting"] = " ".join(str(setting).split())
     setup_path(state_dir).write_text(json.dumps(cur, indent=1), encoding="utf-8")
     return cur
 
@@ -100,7 +107,8 @@ def _meta(setup) -> Dict[str, Any]:
     d = flow.LIB / "hybrid_host" / tag
     d.mkdir(parents=True, exist_ok=True)
     voice = setup.get("voice") or VOICES[0][0]
-    return {"name": f"hyhost_{tag}", "voice": voice, "voice_performance": "", "who": voice_who(voice), "dir": str(d), "tag": tag}
+    return {"name": f"hyhost_{tag}", "voice": voice, "voice_performance": "", "who": voice_who(voice), "dir": str(d), "tag": tag,
+            "setting": (setup.get("setting") or "").strip()}
 
 
 def refs(setup) -> List[str]:
@@ -137,6 +145,58 @@ def chapter_starts_from_csv(text: str) -> List[str]:
     return [beats[b] for b in parts if b in beats and order.index(b) > 0 and beats[b]]
 
 
+class Said(list):
+    """The host's own words, from the beat CSV's `host` rows (host_lines_from_csv). Passed where `starts` goes: with it the
+    host says exactly these lines and nothing is picked for him (no opening / chapter guessing)."""
+
+
+def host_lines_from_csv(text: str) -> "Said":
+    """The text of every `host` row of a beat CSV, in order: the words the host says on camera."""
+    import csv
+    import io
+    out = Said()
+    for r in csv.DictReader(io.StringIO(str(text or "").lstrip("\ufeff"))):
+        if (r.get("row") or "").strip().lower() == "host" and (r.get("text") or "").strip():
+            out.append(" ".join(r["text"].split()))
+    return out
+
+
+def strip_host_rows(text: str) -> str:
+    """The beat CSV with its `host` rows blanked (the Hybrid importer does not know them). Blank, not removed, so the
+    importer's "row N" in a problem still points at the right line of the file."""
+    import csv
+    import io
+    rows = list(csv.reader(io.StringIO(str(text or "").lstrip("\ufeff"))))
+    if not rows:
+        return text
+    head = [c.strip().lower() for c in rows[0]]
+    if "row" not in head:
+        return text
+    col = head.index("row")
+    hit = False
+    for i, cells in enumerate(rows[1:], start=1):
+        if col < len(cells) and cells[col].strip().lower() == "host":
+            rows[i] = [""] * len(head)
+            hit = True
+    if not hit:
+        return text
+    buf = io.StringIO()
+    csv.writer(buf, lineterminator="\n").writerows(rows)
+    return buf.getvalue()
+
+
+def _is_said(sentence: str, said) -> bool:
+    """The sentence is one of the host's CSV lines (its words appear in one of them, in order; the first 8 are enough)."""
+    sw = _norm(sentence)[:8]
+    if not sw:
+        return False
+    for line in said:
+        hw = _norm(line)
+        if any(hw[i:i + len(sw)] == sw for i in range(len(hw) - len(sw) + 1)):
+            return True
+    return False
+
+
 def _split_script(script: str, starts=()):
     """[(sentence, starts_chapter)]: headings are dropped (not spoken) and mark the next sentence as a chapter start.
     `starts`: the narration that opens each part (chapter_starts_from_csv), used when the script has no headings."""
@@ -152,6 +212,8 @@ def _split_script(script: str, starts=()):
         for sent in pv.sentences(s):
             out.append((sent, mark))
             mark = False
+    if isinstance(starts, Said):                 # the CSV names the host's lines: no chapters are guessed
+        return out
     if out and not any(m for _, m in out) and starts:   # no headings: the beat CSV's PART titles
         want = [_norm(x) for x in starts if _norm(x)]
         for i, (s, _) in enumerate(out):
@@ -192,6 +254,8 @@ def script_rows(script: str, starts=()) -> List[Dict[str, Any]]:
     still his, cut into at most three clips)."""
     from prepper_host import flowvoice as fv
     sents = _split_script(script, starts)
+    if isinstance(starts, Said) and starts:
+        return _said_rows(sents, starts)
     rows: List[Dict[str, Any]] = []
     group = -1
     i = 0
@@ -216,18 +280,90 @@ def script_rows(script: str, starts=()) -> List[Dict[str, Any]]:
     return rows
 
 
+def _said_rows(sents, said) -> List[Dict[str, Any]]:
+    """Voice rows when the CSV names the host's lines: each run of his sentences is one appearance (at most three clips;
+    any more of it is read by the narrator voice)."""
+    from prepper_host import flowvoice as fv
+    rows: List[Dict[str, Any]] = []
+    group, prev = -1, False
+    run: List[str] = []
+
+    def flush():
+        if not run:
+            return
+        pieces = [p for t in run for p in fv.chunks(t)][:3]
+        said_words = " ".join(pieces).split()
+        rest = " ".join(run).split()[len(said_words):]
+        rows.extend({"line": p, "say": True, "group": group} for p in pieces)
+        if rest:
+            rows.append({"line": " ".join(rest), "say": False, "group": None})
+        run.clear()
+
+    for s, chapter in sents:
+        his = _is_said(s, said)
+        if his and (not prev or chapter):
+            flush()
+            group += 1
+        if his:
+            run.append(s)
+        else:
+            flush()
+            rows.append({"line": s, "say": False, "group": None})
+        prev = his
+    flush()
+    return rows
+
+
 def clip_key(meta, line: str) -> str:
-    return "hyhost_" + hashlib.sha1(f"{meta['tag']}|{meta['voice']}|{line}".encode()).hexdigest()[:16]
+    where = f"|set2|{meta['setting']}" if meta.get("setting") else ""   # a new setting = new clips; none = the keys as before
+    return "hyhost_" + hashlib.sha1(f"{meta['tag']}|{meta['voice']}{where}|{line}".encode()).hexdigest()[:16]
 
 
 def clip_prompt(meta, line: str) -> str:
     who = meta.get("who") or "man"
     he = "She" if who == "woman" else "He"
-    return (f"Photorealistic video, 8 seconds long, static medium shot on a tripod. The {who} from the reference picture, "
-            f"exactly as in the picture: the same face, hair, clothes and background. {he} looks straight into the camera "
+    # with a setting the reference IS the set picture (set_picture): the same room in every clip, so "exactly as in the
+    # picture" holds for the background too. No camera gear is ever named (owner, 2026-12-02: "on a tripod" put a tripod in shot).
+    look = f"The {who} from the reference picture, exactly as in the picture: the same face, hair, clothes and background. "
+    return (f"Photorealistic video, 8 seconds long, static medium shot, the camera perfectly still. {look}{he} looks straight into the camera "
             f"and says, clearly, at a calm natural pace, like a documentary presenter: \"{line}\" Then {he.lower()} stops "
             f"talking and stays quiet. {he} speaks in the attached voice, {meta['voice']}. Small natural hand gestures. "
+            "No cameras, tripods, microphones, lights on stands or any film equipment in the picture. "
             "No music, quiet room tone. No text, no subtitles, no logos.")
+
+
+def set_key(meta) -> str:
+    return "hyset_" + hashlib.sha1(f"{meta['tag']}|{meta['setting']}".encode()).hexdigest()[:16]
+
+
+def set_prompt(meta) -> str:
+    who = meta.get("who") or "man"
+    him = "her" if who == "woman" else "him"
+    return (f"Photorealistic photograph, landscape 16:9. The {who} from the reference picture, with exactly the same face, hair "
+            f"and clothes, {meta['setting']}. Seen from the waist up, facing the camera, looking into the lens, the room clearly "
+            f"visible behind {him}. Natural documentary-presenter look, soft realistic light. "
+            "No cameras, tripods, microphones, lights on stands or any film equipment anywhere in the picture. No text, no logos.")
+
+
+def set_picture(setup, fs=None, log=print, cancel=None) -> Optional[str]:
+    """The host sitting in his setting, made ONCE by Flow from his picture and reused as the reference of every clip,
+    so the room is the same in all of them. None without a setting (his own picture is the reference then)."""
+    from prepper_host import flow
+    meta = _meta(setup)
+    if not meta.get("setting"):
+        return None
+    key = set_key(meta)
+    have = flow.have(key)
+    if not have and fs is not None and not (cancel and cancel()):
+        log("[HYBRID] Host: Flow is making his set picture (him in the setting, once; every clip uses it)")
+        got = fs.pictures({key: set_prompt(meta)}, refs=refs(setup), cancel=cancel)
+        have = got.get(key)
+    if not have:
+        return None
+    dst = Path(meta["dir"]) / f"{key}.png"      # unique name: Flow's picker finds references by file name
+    if not dst.is_file():
+        shutil.copyfile(have, dst)
+    return str(dst)
 
 
 def jobs(script: str, setup, starts=()) -> Dict[str, str]:
@@ -244,7 +380,8 @@ def missing(script: str, setup, starts=()) -> Dict[str, str]:
 def run_key(script: str, setup, starts=()) -> str:
     """Same script + picture + voice -> the same host voiceover (Generate again reuses it)."""
     marks = "|".join(r["line"] for r in script_rows(script, starts) if r["say"])
-    return hashlib.sha1(f"{_pic_hash(setup)}|{setup.get('voice')}|{script_text(script, starts)}|{marks}".encode()).hexdigest()[:16]
+    where = f"|{setup.get('setting')}" if setup.get("setting") else ""
+    return hashlib.sha1(f"{_pic_hash(setup)}|{setup.get('voice')}{where}|{script_text(script, starts)}|{marks}".encode()).hexdigest()[:16]
 
 
 # ------------------------------------------------------------------ making the voice
@@ -263,7 +400,10 @@ def make_voice(script: str, setup, out_wav, *, log: Callable[[str], None] = prin
     if todo and use_flow and not (cancel and cancel()):
         try:
             with flow.Session(log=log) as fs:
-                fs.clips(todo, refs=refs(setup), cancel=cancel, voice=fv.flow_voice(meta))
+                set_ref = set_picture(setup, fs, log=log, cancel=cancel) if meta.get("setting") else None
+                if meta.get("setting") and not set_ref:
+                    log("[HYBRID] Host: no set picture yet; his clips use his own picture's background this time")
+                fs.clips(todo, refs=[set_ref] if set_ref else refs(setup), cancel=cancel, voice=fv.flow_voice(meta))
         except Exception as e:  # noqa: BLE001 - a missing clip leaves its line to the narrator voice, without the host
             log(f"[HYBRID] Host: Flow trouble ({type(e).__name__}: {e}); lines without a clip are read without the host")
     clips = {k: flow.have(clip_key(meta, r["line"]), "mp4") for k, r in enumerate(rows) if r["say"]}
@@ -354,9 +494,18 @@ def _speech_clip(clip, folder) -> str:
     if out.is_file() and out.stat().st_size > 0:
         return str(out)
     a, b = _speech_bounds(clip)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", str(clip), "-t", f"{b - a:.3f}", "-c:v", "libx264",
-                    "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", str(out)],
-                   check=True, capture_output=True, timeout=300)
+    tmp = out.with_name(out.stem + ".part.mp4")
+    cmd = ["ffmpeg", "-nostdin", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", str(clip), "-t", f"{b - a:.3f}", "-c:v", "libx264",
+           "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", str(tmp)]
+    # an 8 s clip cuts in under a second; one run inside the app sat idle for minutes (2026-12-02), so a short limit and a retry
+    for attempt in range(2):
+        try:
+            subprocess.run(cmd, check=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=45)
+            tmp.replace(out)
+            return str(out)
+        except subprocess.TimeoutExpired:
+            if attempt:
+                raise
     return str(out)
 
 
@@ -387,7 +536,7 @@ def _host_mp4(pieces, lead: float, tail: float, out: Path) -> Path:
     if out.is_file() and out.stat().st_size > 0:
         return out
     out.parent.mkdir(parents=True, exist_ok=True)
-    cmd = ["ffmpeg", "-y", "-v", "error"]
+    cmd = ["ffmpeg", "-nostdin", "-y", "-v", "error"]
     for clip, a, dur in pieces:
         cmd += ["-ss", f"{float(a):.3f}", "-t", f"{float(dur):.3f}", "-i", str(clip)]
     n = len(pieces)
@@ -396,7 +545,7 @@ def _host_mp4(pieces, lead: float, tail: float, out: Path) -> Path:
     chain += f"[c]tpad=start_duration={lead:.3f}:start_mode=clone:stop_duration={tail:.3f}:stop_mode=clone[out]"
     cmd += ["-filter_complex", chain, "-map", "[out]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
             "-pix_fmt", "yuv420p", str(out)]
-    subprocess.run(cmd, check=True, capture_output=True, timeout=600)
+    subprocess.run(cmd, check=True, stdin=subprocess.DEVNULL, capture_output=True, timeout=600)
     return out
 
 

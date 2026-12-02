@@ -66,6 +66,35 @@ def load(name="theo"):
     return meta
 
 
+def import_picture(src, name, who="man", look="", set_text=None, voice=None):
+    """A host from the owner's own picture: it becomes the pack's portrait (Flow then makes the set picture, poses and
+    clips from it as the reference). Returns the new pack folder name. A taken name gets a number (Maya 2), because Flow
+    keeps its pictures by host name and an old pack's set / poses / clips would show the old face."""
+    import re
+    from PIL import Image, ImageOps
+    title = re.sub(r"\s+", " ", str(name or "").strip()) or "Host"
+    base = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_") or "host"
+    key, n = base, 1
+    while pack_dir(key).exists() or (SHIPPED / key).exists() or key == "theo":
+        n += 1
+        key = f"{base}_{n}"
+    if n > 1:
+        title = f"{title} {n}"
+    im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+    d = pack_dir(key)
+    d.mkdir(parents=True, exist_ok=True)
+    im.save(d / "portrait.png", "PNG")
+    woman = who == "woman"
+    meta = {"name": title, "who": "woman" if woman else "man", "tagline": "",
+            "look": look.strip() or (f"{title}, the {'woman' if woman else 'man'} in the reference picture: the same face, hair, "
+                                     f"skin tone, age and clothes as in that picture"),
+            "set": set_text or THEO["set"], "voice": voice or ("Aoede" if woman else "Achird"),
+            "voice_performance": f"warm, clear and friendly {'woman' if woman else 'man'}, conversational and curious",
+            "uploaded": True}
+    (d / "host.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    return key
+
+
 def pack_jobs(meta):
     """Flow jobs for the missing pack pictures: [(stage, {key: prompt}, uses_portrait_ref)]."""
     jobs = []

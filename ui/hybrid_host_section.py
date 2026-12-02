@@ -50,10 +50,17 @@ def install(app, parent, row: int) -> None:
     labels = [f"{name} ({who})" for name, who in host.VOICES]
     app._hyhost_voice_var = ctk.StringVar(value=labels[0])
     ctk.CTkOptionMenu(frame, values=labels, variable=app._hyhost_voice_var, width=150, command=lambda _v: _voice(app)).grid(row=0, column=4)
+    ctk.CTkLabel(frame, text="Host setting", font=ctk.CTkFont(size=11), anchor="w").grid(row=2, column=0, sticky="w", pady=(6, 0))
+    app._hyhost_setting_var = ctk.StringVar(value="")
+    ent = ctk.CTkEntry(frame, textvariable=app._hyhost_setting_var, height=30,
+                       placeholder_text="optional: e.g. sitting in a desk chair in a study, a world map on the wall behind")
+    ent.grid(row=2, column=1, columnspan=5, sticky="ew", pady=(6, 0))
+    ent.bind("<FocusOut>", lambda _e: _setting(app))
+    ent.bind("<Return>", lambda _e: _setting(app))
     ctk.CTkLabel(frame, text="With a picture, the host speaks the opening and each chapter start (Flow talking clips, about "
                             f"{host.CREDITS_PER_CLIP} credits each) and the whole video is voiced in the host's voice from the "
                             "Voiceover tab's script. Without one, nothing changes.",
-                 font=ctk.CTkFont(size=11), anchor="w", wraplength=520, justify="left").grid(row=1, column=0, columnspan=5, sticky="w", pady=(4, 0))
+                 font=ctk.CTkFont(size=11), anchor="w", wraplength=520, justify="left").grid(row=3, column=0, columnspan=6, sticky="w", pady=(4, 0))
     refresh(app)
 
 
@@ -67,6 +74,8 @@ def refresh(app) -> None:
     app._hyhost_remove.configure(state="normal" if pic else "disabled")
     import hybrid_host as host
     want = next((f"{n} ({w})" for n, w in host.VOICES if n == st.get("voice")), None)
+    if hasattr(app, "_hyhost_setting_var") and app._hyhost_setting_var.get() != (st.get("setting") or ""):
+        app._hyhost_setting_var.set(st.get("setting") or "")
     if want and app._hyhost_voice_var.get() != want:
         app._hyhost_voice_var.set(want)
 
@@ -97,6 +106,14 @@ def _remove(app) -> None:
     app._sync_primary_cta()
 
 
+def _setting(app) -> None:
+    """Where the host sits in his clips (text); the face and clothes still come from the picture. Only remembered."""
+    import hybrid_host as host
+    if _state(app) is None:
+        return
+    host.save_setup(_state(app), setting=app._hyhost_setting_var.get())
+
+
 def _voice(app) -> None:
     import hybrid_host as host
     if _state(app) is None:
@@ -118,12 +135,14 @@ def _script(app, csv_path) -> str:
 
 
 def _starts(csv_path) -> list:
-    """The beat CSV's PART titles: where the host comes back when the script has no chapter headings."""
-    from hybrid_host import chapter_starts_from_csv
+    """The beat CSV's `host` rows (the exact lines the host says); without any, its PART titles (where the host comes back
+    when the script has no chapter headings)."""
+    from hybrid_host import chapter_starts_from_csv, host_lines_from_csv
     try:
-        return chapter_starts_from_csv(Path(csv_path).read_text(encoding="utf-8-sig")) if csv_path else []
+        text = Path(csv_path).read_text(encoding="utf-8-sig") if csv_path else ""
     except OSError:
         return []
+    return host_lines_from_csv(text) or chapter_starts_from_csv(text)
 
 
 def copy_prompt(app) -> None:
@@ -203,8 +222,8 @@ def prepare(app) -> bool:
     todo = host.missing(script, st, starts)
     if todo and not messagebox.askyesno(
             "Make the host with Flow?",
-            f"Flow will make {len(todo)} talking clip(s) of the host (about {len(todo) * host.CREDITS_PER_CLIP} credits) for the opening "
-            "and the chapter starts. The rest of the script is then read in the same voice.\n\nContinue?"):
+            f"Flow will make {len(todo)} talking clip(s) of the host (about {len(todo) * host.CREDITS_PER_CLIP} credits) for "
+            + ("the CSV's host lines." if isinstance(starts, host.Said) and starts else "the opening and the chapter starts.") + " The rest of the script is then read in the same voice.\n\nContinue?"):
         return True
     ws = app._workspace
     out_wav = Path(ws.audio_dir) / f"host_voiceover_{host.run_key(script, st, starts)}.wav"

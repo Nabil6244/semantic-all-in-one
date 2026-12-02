@@ -348,6 +348,20 @@ EXTRA_CARDS[GEO_BRIEF] = ("🛰", "Geopolitics news, drawn from every line", "A 
                           "War, sanctions, summits, front lines, supply routes")
 
 
+# Small Print: the AI Director page with the small_print look set (ui/ai_director_section.py PRESETS); appended so nothing above changes
+SMALL_PRINT = "Small Print"
+STANDALONE = STANDALONE + (SMALL_PRINT,)
+GROUPS = tuple((title, names + (SMALL_PRINT,) if title == "Documentary" else names) for title, names in GROUPS)
+BUILT_ON[SMALL_PRINT] = AI_DIRECTOR
+EXTRA_BLURBS[SMALL_PRINT] = ("The full story behind a claim (why Russia wants Crimea, why Greenland belongs to Denmark), told in acts "
+                             "on old paper: simple cartoon people act out every line in painted places, old decrees and treaties "
+                             "with a wax seal and the one highlighted line, pinned handwritten notes, index cards, typewriter words "
+                             "and vintage pastel maps. Every picture is drawn for its own sentence; no templates, no repeats. "
+                             "Claude or Gemini makes it from your script and voiceover; test the first 2 minutes first.")
+EXTRA_CARDS[SMALL_PRINT] = ("📜", "The full story on old paper", "A script (+ your voiceover, or a free voice)",
+                            "Why X wants Y so badly, who really owns a place, a treaty's fine print")
+
+
 # Reddit Shorts (ui/reddit_shorts_section.py, reddit_shorts/): appended here so nothing above changes
 REDDIT_SHORTS = "Reddit Shorts"
 STANDALONE = STANDALONE + (REDDIT_SHORTS,)

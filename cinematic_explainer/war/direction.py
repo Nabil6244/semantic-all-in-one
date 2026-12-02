@@ -37,8 +37,8 @@ from ..render import Layer, Shot
 from . import semantics as S
 
 FPS = 25
-SOFT = {"kicker", "status_chip", "kit_badge", "kit_grain", "bc_source"}          # never block a decoration
-DIM = {"kit_sticker", "kit_scale", "kit_recap", "kit_bignum"}
+SOFT = {"kicker", "status_chip", "kit_badge", "kit_grain", "bc_source", "bc_credit"}          # never block a decoration
+DIM = {"kit_scale", "kit_recap", "kit_bignum"}     # kit_sticker left out 2026-11-30: the owner rejected the blurred clip under a sticker
 MOTIONS = ["push_in", "pan_right", "push_out", "pan_left"]
 
 _CLAIM = re.compile(r"\b(claimed|claims|(?:its|their|his|her|own) claim|reportedly|allegedly|according to|unverified|cannot be verified|can't be verified|could not be verified|"
@@ -1114,6 +1114,76 @@ def _give_way(plan: Any, full: Layer) -> None:
     plan.layers[:] = keep
 
 
+TEXT_FILL_MAX_S = 3.0        # a full-frame text card made from one line (owner 2026-11-30: 9 s of 'IN JUST A FEW DAYS' was garbage)
+LIB_FILL_MIN_S = 2.5         # a gap at least this long is offered a War library clip of the line's kind first
+LIB_FILL_MAX_S = 6.0
+
+
+_LIB_LOOSE = {"line", "power", "open", "field", "end", "world", "part"}   # 'front line' is no power line, 'open fields' no field shot
+_LIB_VIEWS: Dict[str, Dict[str, Any]] = {}   # library clip path -> its subject view (library._clip_view), for line_fits
+
+
+def _library_pool() -> Optional[List[Tuple[str, str, float]]]:
+    """(path, subject, seconds) of the reviewed, steady War library clips; None when there is no library on this computer."""
+    try:
+        from . import library as LIB
+        lib = LIB.root(None)
+        if not Path(lib).is_dir():
+            return None
+        out = []
+        for c in LIB.usable_clips(LIB.load(lib), lib):
+            if c.get("ai_generated"):
+                continue
+            p = Path(lib) / str(c["file"])
+            if p.is_file() and LIB.steady(p):
+                out.append((str(p), str(c.get("subject") or ""), float(c.get("duration") or _clip_seconds(str(p)) or 0.0)))
+                _LIB_VIEWS[str(p)] = LIB._clip_view(c)
+        return out
+    except Exception:  # noqa: BLE001 - no library: the motion graphics fill as before
+        return None
+
+
+def _library_fill(pool: Sequence[Tuple[str, str, float]], text: str, used: set, near: str = "") -> Optional[Tuple[str, float]]:
+    """A library clip of the line's kind; when those are used up, one of the kind the lines around it talk about (`near`)."""
+    from . import library as LIB
+    subs = LIB.fallback_subjects(text)
+    subs += [x for x in LIB.fallback_subjects(near) if x not in subs]
+    for sub in subs:
+        for path, s, ln in pool:
+            if s == sub and path not in used and ln >= LIB_FILL_MIN_S + 0.3:
+                used.add(path)
+                return path, ln
+    # test 8 (2026-12-01): those few rules named nothing in "Ukrainian soldiers broke through the front line", so typed text stayed on a
+    # plate with 150 clips unused. The library's own matcher: a clip whose subject is a word of the line, else of the lines around it.
+    own_side = LIB._side(LIB._tokens(text))
+    for words in (text, near):
+        terms = LIB.line_terms(words) - _LIB_LOOSE
+        side = own_side or LIB._side(LIB._tokens(words))
+        if not terms:
+            continue
+        best = None
+        for path, _s, ln in pool:
+            v = _LIB_VIEWS.get(path)
+            if v is None or path in used or ln < LIB_FILL_MIN_S + 0.3:
+                continue
+            if side and v["side"] and not (side & v["side"]):
+                continue                              # Ukrainian soldiers never stand in for a Russian line
+            if not LIB.line_fits(v, terms):
+                continue
+            core = [t for t in v["subject"] if t not in LIB._ACTIONS and t not in LIB._SIDES and t not in LIB._PLAIN]
+            hit = sum(1 for t in core if t in terms)
+            miss = len(core) - hit                    # 'defence' alone does not make an air-defence launcher a defence-ministry clip
+            score = (hit * 3 - miss * 2 + len({w for w in v["words"] if w in terms}), -len(core))
+            if hit and miss > hit:
+                continue
+            if best is None or score > best[0]:
+                best = (score, path, ln)
+        if best is not None and best[0][0] > 0:
+            used.add(best[1])
+            return best[1], best[2]
+    return None
+
+
 def _no_empty_stretch(plan: Any, rows: Sequence[Dict[str, Any]], cat: Any, log_by_no: Dict[str, Any], counts: Dict[str, int], notes: List[str],
                       motion: bool = True) -> None:
     """Rule 11: wherever no footage is on screen, the plain backdrop is never what the viewer sees. Since 2026-11-07 (the owner: "we can use
@@ -1135,6 +1205,8 @@ def _no_empty_stretch(plan: Any, rows: Sequence[Dict[str, Any]], cat: Any, log_b
     flip = 0
     need = 2.0 if motion else 3.6
     side = tuple(sorted({k for _s, _e, k in busy.items if _side_card(k)}))
+    lib_pool = _library_pool() if motion and plate else None
+    lib_used: set = {str(sh.path) for sh in plan.shots}
     for g0, g1 in plate:
         t = g0
         while g1 - t >= need:
@@ -1160,9 +1232,38 @@ def _no_empty_stretch(plan: Any, rows: Sequence[Dict[str, Any]], cat: Any, log_b
                     dec.flags.append("dir:empty_stretch")
                 t = w0 + need
                 continue
+            if motion and lib_pool is not None and slot[1] - w0 >= LIB_FILL_MIN_S and row is not None:
+                pick = _library_fill(lib_pool, str(row.get("text") or ""), lib_used)
+                if pick is not None:
+                    # Kharkiv test (2026-11-30): a 3.5 s clip ran out and 'IN JUST A FEW DAYS' held a bare plate for 9 s. A clip of the line's kind
+                    # (the War library's reviewed footage, labelled illustrative, once per film) plays before any text-only card.
+                    path, clen = pick
+                    b = fr(min(slot[1], w0 + min(clen - 0.2, LIB_FILL_MAX_S)))
+                    plan.shots.append(Shot(path, fr(w0), b, 0.0))
+                    plan.layers.append(Layer("kit_badge", fr(w0 + 0.3), fr(max(w0 + 0.3, b - 0.2)), {"kind": "illustrative"}, dim=False))
+                    busy.add(fr(w0), b, "library_fill")
+                    if dec is not None:
+                        dec.flags.append("dir:library_fill")
+                    counts["library_fill"] = counts.get("library_fill", 0) + 1
+                    t = b
+                    continue
+            if motion and row is not None and slot[1] - w0 >= 3.0:
+                rich = _rich_for(row, cat)
+                if rich is not None and not any(ly.kind == rich.kind and abs(ly.start - w0) < RICH_REPEAT_S for ly in plan.layers):
+                    # the owner rejected typed-text fillers: a rich graphic the sentence supports (or its map) takes the empty stretch
+                    rich.start, rich.end = fr(w0), fr(min(slot[1], w0 + max(4.0, min(9.0, rich.end - rich.start))))
+                    rich.params = dict(rich.params or {}, fill=True)
+                    _give_way(plan, rich)
+                    plan.layers.append(rich)
+                    busy.add(rich.start, rich.end, rich.kind)
+                    if dec is not None:
+                        dec.flags.append("dir:rich_fill")
+                    counts["rich_fill"] = counts.get("rich_fill", 0) + 1
+                    t = rich.end
+                    continue
             if motion:
                 room = slot[1] - w0
-                span = room if room <= MOTION_MAX_S + 2.5 else MOTION_MAX_S      # never leave a sliver too short for the next graphic
+                span = room if room <= TEXT_FILL_MAX_S else TEXT_FILL_MAX_S      # last resort: a text card holds 3 s, never 9 s of the same words
                 opts = _motion_options(sent, h)
                 opts.sort(key=lambda o: (o[0] == last, used.get(o[0], 0)))
                 kind, params = opts[0]
@@ -1408,6 +1509,8 @@ def _csv_layer(kind: str, r: Dict[str, Any], cfg: Dict[str, Any], cat: Any) -> T
         for sent in sents:
             if kind == "bc_label":
                 lab = _bc._label_of(sent, text)
+                if lab and not _bc.place_label_fits(sent, text, lab[0], r.get("footage_meta"), r.get("footage")):
+                    lab = None                         # a place name over a clip of somewhere else reads as a wrong location tag
                 if lab:
                     a = max(r["_start"], A.time_at(lab[1]) - 0.1)
                     return Layer("bc_label", a, min(r["_end"] + 0.4, a + 2.8), {"text": lab[0], "sub": lab[2]}, dim=False), ""
@@ -1483,8 +1586,9 @@ def _csv_layer(kind: str, r: Dict[str, Any], cfg: Dict[str, Any], cat: Any) -> T
                 return Layer("kit_flyover", r["_start"], min(r["_end"], r["_start"] + 4.0), f, dim=False), ""
             return None, "no drone, missile or aircraft named"
         imgs = [x.strip() for x in str(r.get("images") or "").split("|") if x.strip()]
-        if not imgs and _still_of(r):
-            imgs = [_still_of(r)]
+        fm = r.get("footage_meta") or {}
+        if not imgs and _still_of(r) and not (fm.get("ai_generated") or fm.get("kind") == "generated"):
+            imgs = [_still_of(r)]          # never an AI picture: test 4 (2026-11-30) showed a Flow bunker labelled SATELLITE IMAGE
         d0 = _date_of(text)
         place = next((e.name for sent in sents for e in _places(sent)), "")
         if len(imgs) >= 2:
@@ -1575,7 +1679,7 @@ def _csv_layer(kind: str, r: Dict[str, Any], cfg: Dict[str, Any], cat: Any) -> T
             mm = re.search(rx, text, re.IGNORECASE)
             if mm:
                 return Layer("kit_sticker", r["_start"], min(r["_end"], r["_start"] + 4.0),
-                             {"name": name, "x": 0.68, "y": 0.46, "size": 260, "label": lab, "label_style": "tape"}, dim=True), ""
+                             {"name": name, "x": 0.68, "y": 0.46, "size": 260, "label": lab, "label_style": "tape"}, dim=False), ""
         return None, "nothing the sticker set can draw"
     if kind == "steps":
         for sent in sents:
@@ -1622,7 +1726,7 @@ def _csv_layer(kind: str, r: Dict[str, Any], cfg: Dict[str, Any], cat: Any) -> T
                                       "link": "", "title": _phrase(text)}), ""
         if found:
             return Layer("kit_sticker", r["_start"], min(r["_end"], r["_start"] + 4.0),
-                         {"name": found[0][1], "x": 0.68, "y": 0.46, "size": 260, "label": found[0][2].upper(), "label_style": "tape"}, dim=True), ""
+                         {"name": found[0][1], "x": 0.68, "y": 0.46, "size": 260, "label": found[0][2].upper(), "label_style": "tape"}, dim=False), ""
         return None, "nothing the icon set can draw"
     if kind == "dossier" and not h and sents:
         h = _title_lead(sents[0].text)        # the body types the whole sentence: a short title from its first words is enough
@@ -1647,6 +1751,15 @@ def _csv_wins(plan: Any, counts: Dict[str, int]) -> None:
     csv = [(ly.start, ly.end) for ly in plan.layers if (ly.params or {}).get("csv_graphic")]
     if not csv:
         return
+    # two cards the CSV asked for: the earlier one ends where the later one starts (2026-11-30: a quote card, readable since reported_of
+    # learned 'X said that ...', ran 2 s into the next row's date card and erased it)
+    own = sorted([ly for ly in plan.layers if (ly.params or {}).get("csv_graphic") and ly.kind in FULL_KINDS and not (ly.params or {}).get("over")],
+                 key=lambda x: x.start)
+    for x, y in zip(own, own[1:]):
+        if x.start < y.start < x.end - 0.01 and y.start - x.start >= 1.5:
+            x.end = fr(y.start)
+            counts["csv_csv_trimmed"] = counts.get("csv_csv_trimmed", 0) + 1
+    csv = [(ly.start, ly.end) for ly in plan.layers if (ly.params or {}).get("csv_graphic")]
     csv_full = [(ly.start, ly.end) for ly in plan.layers if (ly.params or {}).get("csv_graphic") and ly.kind in FULL_KINDS
                 and not (ly.params or {}).get("over")]
     csv_big = [(ly.start, ly.end) for ly in plan.layers if (ly.params or {}).get("csv_graphic")
@@ -2017,6 +2130,161 @@ def _campaign_timeline(plan: Any, rows: Sequence[Dict[str, Any]], counts: Dict[s
         counts["campaign_timelines"] = counts.get("campaign_timelines", 0) + 1
 
 
+# Kharkiv script (2026-11-30): six dated events (6 September attack, 12 September, 21 September mobilisation, 1 October Lyman, November
+# Kherson ...) and the timeline layout was never drawn: it only followed a strike summary ('9 refineries in 10 days'). A story that gives
+# three or more dated events within STORY_TL_WINDOW_S gets the timeline on the third, with each event in the script's own words.
+_ORD = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10,
+        "eleventh": 11, "twelfth": 12, "thirteenth": 13, "fourteenth": 14, "fifteenth": 15, "sixteenth": 16, "seventeenth": 17,
+        "eighteenth": 18, "nineteenth": 19, "twentieth": 20, "thirtieth": 30}
+_MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december"
+_LEAD_DATE = re.compile(r"^\s*(?:(?:on|by|in|from|until|since)\s+)?(?:the\s+)?(?:(?P<ord>(?:twenty|thirty)[\s-]?\w+|\w+)\s+of\s+|"
+                        r"(?P<num>\d{1,2})(?:st|nd|rd|th)?\s+)?(?P<mon>" + _MONTHS + r")(?:\s+(?P<num2>\d{1,2})(?:st|nd|rd|th)?)?(?:,?\s+(?P<year>(?:19|20)\d{2}))?,?\s+(?P<rest>.{8,})$",
+                        re.IGNORECASE)
+STORY_TL_WINDOW_S = 240.0
+STORY_TL_GAP_S = 150.0
+
+
+def _day_of(word: str) -> Optional[int]:
+    w = (word or "").lower().replace("-", " ").strip()
+    if w in _ORD:
+        return _ORD[w]
+    parts = w.split()
+    if len(parts) == 2 and parts[0] in ("twenty", "thirty") and parts[1] in _ORD:
+        return (20 if parts[0] == "twenty" else 30) + _ORD[parts[1]]
+    return None
+
+
+def lead_date(text: str) -> Optional[Dict[str, str]]:
+    """'On the sixth of September 2022, they attacked.' -> {date: '6 SEP 2022', text: 'They attacked'}; None when the sentence does not open on a date."""
+    m = _LEAD_DATE.match(str(text or ""))
+    if not m:
+        return None
+    day = _day_of(m.group("ord")) if m.group("ord") else None
+    if m.group("ord") and day is None:
+        return None                               # 'the whole of September' and the like: not a date
+    day = day or (int(m.group("num")) if m.group("num") else int(m.group("num2")) if m.group("num2") else None)
+    mon = m.group("mon")[:3].upper()
+    date = " ".join(x for x in (str(day) if day else "", mon, m.group("year") or "") if x)
+    rest = m.group("rest").strip().rstrip(".!?")
+    words = rest.split()
+    if len(words) > 14:
+        rest = " ".join(words[:14]) + "…"
+    return {"date": date, "text": rest[:1].upper() + rest[1:]}
+
+
+def _story_timeline(plan: Any, rows: Sequence[Dict[str, Any]], counts: Dict[str, int]) -> None:
+    dated: List[Tuple[Dict[str, str], Dict[str, Any]]] = []
+    last_at = -1e9
+    for r in rows:
+        for sent in re.split(r"(?<=[.?!])\s+", str(r.get("text") or "")):
+            d = lead_date(sent)
+            if not d:
+                continue
+            dated = [x for x in dated if r["_start"] - x[1]["_start"] <= STORY_TL_WINDOW_S] + [(d, r)]
+            if len(dated) < 3 or r["_start"] - last_at < STORY_TL_GAP_S:
+                continue
+            if any(ly.kind in ("lay_timeline", "timeline") and abs(ly.start - r["_start"]) < STORY_TL_GAP_S for ly in plan.layers):
+                continue
+            a, b = r["_start"], max(r["_end"], r["_start"] + 6.5)
+            items = [{"date": x["date"], "text": x["text"]} for x, _ in dated[-5:]]
+            n = len(items)
+            times = [round(0.4 + i * min(0.9, max(0.4, (b - a - 2.0) / n)), 2) for i in range(n)]
+            keep = []
+            for ly in plan.layers:
+                if ly.start < b - 0.05 and ly.end > a + 0.05 and ly.kind in FULL_KINDS and not (ly.params or {}).get("csv_graphic"):
+                    if ly.start < a - 1.5:
+                        ly.end = fr(a)
+                    elif ly.end > b + 1.5:
+                        ly.start = fr(b)
+                    else:
+                        continue
+                keep.append(ly)
+            plan.layers[:] = keep + [Layer("lay_timeline", fr(a), fr(b), {"title": "How it unfolded", "items": items, "times": times,
+                                                                          "status": "attributed", "story": True}, dim=False)]
+            counts["story_timelines"] = counts.get("story_timelines", 0) + 1
+            last_at = r["_start"]
+            dated = []
+
+
+# Owner 2026-11-30: "use all my graphics in every video". Across 7 War renders only 21 of the 66 graphic kinds ever appeared. After the
+# planner's own choices, every graphic the CSV vocabulary can build that the film still lacks is tried on the script's sentences, the
+# stretches with the fewest rich graphics first, and placed once where its sentence is spoken. The builder is the CSV column's own
+# (_csv_layer), so a graphic only appears where its sentence truthfully supports it; it never covers a CSV-asked graphic, a reference
+# card or a story timeline, and two of these never start within COVER_GAP_S.
+# Only the rich graphics. Owner 2026-11-30 on test 4: "the same graphics that are dumb you are adding" (typed text, a full-screen flag,
+# stickers, file pages): those never count as using the graphics, and this pass never adds them.
+COVER_ASKS = ("compare", "forces", "counter", "ratio", "compare_kit", "chart", "range", "satquote", "satmap", "chain", "flyover",
+              "source_doc", "speaker_card", "scale", "supply", "steps", "route")     # no 'article': a page of any sentence is filler on paper
+FILLER_KINDS = {"kit_kinetic", "kit_title", "kit_flag", "kit_dossier", "kit_radar", "kit_keywords", "kit_sticker", "kit_tag", "kit_datecard",
+                "kit_stamp", "kit_chips", "kit_ribbon"}
+COVER_GAP_S = 9.0
+COVER_SMALL = {"kit_badge", "kit_grain", "status_chip", "kicker", "source_label", "bc_source", "bc_credit", "kit_tag", "shot_headline"}
+
+
+def _use_every_graphic(plan: Any, rows: Sequence[Dict[str, Any]], cfg: Dict[str, Any], cat: Any, counts: Dict[str, int]) -> None:
+    spoken = [r for r in rows if str(r.get("text") or "").strip()]
+    if not spoken:
+        return
+    open_s = float(cfg.get("clean_opening_s", OPEN_CLEAN_S)) if cfg.get("clean_opening", True) else 0.0
+
+    def rich_near(t: float) -> int:
+        return sum(1 for ly in plan.layers if ly.kind not in COVER_SMALL and ly.kind != "kit_field" and abs((ly.start + ly.end) / 2 - t) < 30.0)
+
+    def guarded(ly: Layer) -> bool:
+        p = ly.params or {}
+        return bool(p.get("csv_graphic") or p.get("story") or p.get("coverage") or p.get("campaign")) or ly.kind in REF_MUST
+
+    missing: Dict[str, str] = {}
+    for ask in COVER_ASKS:
+        order = sorted((r for r in spoken if r["_start"] >= open_s), key=lambda r: (rich_near(r["_start"]), r["_start"]))
+        placed = False
+        why = "no sentence in the script supports it"
+        for r in order:
+            try:
+                ly, _why = _csv_layer(ask, r, cfg, cat)
+            except Exception:  # noqa: BLE001 - one odd sentence never stops the pass
+                ly = None
+            if ly is None:
+                continue
+            if any(x.kind == ly.kind for x in plan.layers):
+                placed = True                    # the film already has this graphic
+                break
+            a, b = ly.start, ly.end
+            fm = r.get("footage_meta") or {}
+            if ly.kind in FULL_KINDS and r.get("footage") and not (fm.get("mismatch") or fm.get("ai_generated")) \
+                    and any(sh.path == r.get("footage") and sh.start < b and sh.end > a for sh in plan.shots):
+                continue                         # the scene's own clip is the picture: a full-screen graphic never covers it here
+            if any(x.kind in FULL_KINDS and x.kind not in FILLER_KINDS | {"kit_field"} and x.start < b - 0.05 and x.end > a + 0.05
+                   for x in plan.layers):
+                continue                         # a rich graphic or a building map is on screen here: this one only ever replaces filler
+            if any(guarded(x) and x.kind not in COVER_SMALL and x.start < b + 0.5 and x.end > a - 0.5 for x in plan.layers):
+                why = "every sentence that supports it is under a CSV graphic or a reference card"
+                continue
+            if any((x.params or {}).get("coverage") and abs(x.start - a) < COVER_GAP_S for x in plan.layers):
+                continue
+            full = ly.kind in FULL_KINDS
+            if full:
+                keep = []
+                for x in plan.layers:
+                    if x.kind in FULL_KINDS and x.start < b - 0.05 and x.end > a + 0.05:
+                        if x.start < a - 1.5:
+                            x.end = fr(a)
+                        elif x.end > b + 1.5:
+                            x.start = fr(b)
+                        else:
+                            continue
+                    keep.append(x)
+                plan.layers[:] = keep
+            ly.params = dict(ly.params or {}, coverage=True)
+            plan.layers.append(ly)
+            counts["coverage_graphics"] = counts.get("coverage_graphics", 0) + 1
+            placed = True
+            break
+        if not placed:
+            missing[ask] = why
+    plan._coverage_missing = missing
+
+
 def _floor_options(sent: Any, has_footage: bool, layouts: bool) -> List[Tuple[str, Dict[str, Any], float]]:
     """(kind, params, seconds) the sentence truthfully supports, most specific first. The hook tag is always possible."""
     out: List[Tuple[str, Dict[str, Any], float]] = []
@@ -2246,7 +2514,8 @@ def _ensure_ref_cards(plan: Any, rows: Sequence[Dict[str, Any]], cat: Any, log_b
     why_none: Dict[str, str] = {}
 
     def protected(ly: Layer) -> bool:     # a light text card (kinetic words, a big word) gives way, as LIGHT_ASKS do to rich panels
-        return (bool((ly.params or {}).get("csv_graphic")) and ly.kind not in REF_OVER) or ly.kind in REF_MUST
+        return (bool((ly.params or {}).get("csv_graphic")) and ly.kind not in REF_OVER) or ly.kind in REF_MUST or bool((ly.params or {}).get("story")) \
+            or bool((ly.params or {}).get("coverage"))
 
     for kind in sorted(REF_MUST, key=lambda k: len(cands[k])):     # the rarest first: a sentence that fits two cards goes to the rarer
         have = [ly for ly in plan.layers if ly.kind == kind]
@@ -2257,7 +2526,14 @@ def _ensure_ref_cards(plan: Any, rows: Sequence[Dict[str, Any]], cat: Any, log_b
             q = len(str((c[3] or {}).get("quote") or "").split())
             return (c[0], -min(q, 22), c[1])
 
-        pool = sorted(cands[kind], key=_rank)
+        def _own_clip(r_: Any) -> bool:
+            m_ = (r_ or {}).get("footage_meta") or {}
+            return bool((r_ or {}).get("footage")) and not (m_.get("mismatch") or m_.get("ai_generated")) and bool(m_.get("csv_pick") or m_.get("stock_relevant")
+                                                                                                                or (m_.get("relevance") or 0) >= 0.3)
+
+        # test 5 (2026-11-30): 'It was a regrouping' over a dark satellite map covered the defence ministry's own briefing clip. Sentences
+        # without a fitting clip are tried first, and the quote card never covers the speaker's footage (its words go on the clip instead).
+        pool = sorted((c for c in cands[kind] if not (kind == "sat_quote" and _own_clip(c[4]))), key=lambda c: (_own_clip(c[4]),) + tuple(_rank(c)))
         if not pool:
             why_none[kind] = "the script has nothing this card can show truthfully"
             continue
@@ -2332,7 +2608,7 @@ FULL_KINDS = {"map_card", "timeline", "split_compare", "tac_map", "tac_route", "
               "kit_chart", "lay_speaker_quote", "kit_chain", "sat_map", "sat_range", "sat_quote", "kit_counter", "kit_forces"} | LAYOUT_KINDS | MOTION_KINDS
 FULL_GAP = 1.2
 CORNER_KINDS = {"kit_speaker", "kit_stamp", "kit_tag", "kit_ribbon", "kit_sticker", "kit_flyover", "kit_chips", "map_inset", "kit_flag",
-                "bc_source", "bc_label", "bc_caption", "bc_bigword",
+                "bc_source", "bc_credit", "bc_label", "bc_caption", "bc_bigword",
                 "status_chip", "evidence_card", "source_label"}     # cards that sit in a corner or cross the frame: they coexist with a clip
 ICON_GAP = 15.0            # one icon explainer per this many seconds
 COUNTRY_MAP_GAP = 30.0     # a country on its own gets a map again only after this long (Ukraine and Russia are named in every other sentence)
@@ -2977,8 +3253,12 @@ def apply(plan: Any, rows: Sequence[Dict[str, Any]], cfg: Dict[str, Any], cat: A
     if cfg.get("graphic_floor", True):
         _graphic_floor(plan, rows, cat, log_by_no, counts, float(cfg.get("graphic_gap", GRAPHIC_GAP)), float(cfg.get("first_at", 4.0)),
                        layouts=bool(cfg.get("layouts", True)))
+    if cfg.get("story_timeline", True):
+        _story_timeline(plan, rows, counts)
     if cfg.get("ref_cards_always", True):         # owner 2026-11-18: all six reference cards in every War video
         _ensure_ref_cards(plan, rows, cat, log_by_no, counts, cfg)
+    if cfg.get("every_graphic", True) and cfg.get("motion_fill", True):   # owner 2026-11-30: all the graphics in every video (the old tag-only mode keeps its tags)
+        _use_every_graphic(plan, rows, cfg, cat, counts)
 
     ev_stats: Dict[str, Any] = {}
     if cfg.get("map_events", True):               # what the script says changed hands, and strategic sites it names, on the tactical maps
@@ -3087,6 +3367,11 @@ def apply(plan: Any, rows: Sequence[Dict[str, Any]], cfg: Dict[str, Any], cat: A
         _picture_floor(plan, max((r["_end"] for r in rows), default=0.0), counts, float(cfg.get("picture_floor_share", PICTURE_FLOOR)))
     if cfg.get("clean_opening", True):            # the first seconds show the film's own pictures full screen (owner 2026-11-16)
         _clean_opening(plan, counts, float(cfg.get("clean_opening_s", OPEN_CLEAN_S)), rows)
+    if cfg.get("limit_fillers", True):
+        _limit_fillers(plan, rows, cat, counts)
+    if cfg.get("opening_map_cap", True):
+        _opening_map_cap(plan, counts)
+    _chips_clear(plan, counts)
     if cfg.get("no_flash", True):                 # last word: nothing seen for a split second (a cut inside a clip, a glimpse between cards)
         no_flash(plan, counts)
     counts["empty_stretches"] = len(gap_notes)
@@ -3095,6 +3380,171 @@ def apply(plan: Any, rows: Sequence[Dict[str, Any]], cfg: Dict[str, Any], cat: A
         eng["ref_cards"] = {"have": have, "missing": [k for k, n in have.items() if not n],
                             "why": {k: v for k, v in (getattr(plan, "_ref_missing_why", None) or {}).items() if not have.get(k)}}
     return {"counts": counts, "notes": gap_notes, "frontline": fl_stats, "map_events": ev_stats, "story": st_stats, "engagement": eng}
+
+
+OPEN_MAP_WINDOW_S = 60.0     # the first minute: the reference cuts 13-23 times in it (8 Bastion Nations films, 2026-11-30); ours 7
+OPEN_MAP_MAX_S = 12.0        # ... so a map there holds at most this long when the scene's own footage can take over
+
+
+def _opening_map_cap(plan: Any, counts: Dict[str, int]) -> None:
+    """Kharkiv render (2026-11-30): one map held 0:24-0:57. In the first minute a full map longer than OPEN_MAP_MAX_S ends there when real
+    footage lies under the rest of its span (the clip then plays); with nothing under it the map stays (never a bare plate)."""
+    maps = {"tac_map", "tac_route", "map_card"}
+    for ly in plan.layers:
+        if ly.kind not in maps or ly.start >= OPEN_MAP_WINDOW_S or ly.end - ly.start <= OPEN_MAP_MAX_S + 0.5:
+            continue
+        cut = fr(ly.start + OPEN_MAP_MAX_S)
+        rest = ly.end - cut
+        under = sum(max(0.0, min(sh.end, ly.end) - max(sh.start, cut)) for sh in plan.shots if _is_footage(sh.path))
+        if rest <= 0 or under < 0.9 * rest:
+            continue
+        ly.end = cut
+        for o in plan.layers:          # marks that only lived on the map end with it
+            if o is not ly and (o.params or {}).get("on_map") and o.start < ly.end + 0.01 and o.end > cut:
+                o.end = cut
+        counts["opening_maps_cut"] = counts.get("opening_maps_cut", 0) + 1
+
+
+TEXT_CARDS = {"kit_kinetic", "kit_title", "kit_datecard", "kit_dossier", "kit_radar", "kit_keywords"}
+TEXT_CARD_GAP_S = 180.0      # owner 2026-11-30: "the same graphics that are dumb": one typed-text card per 3 min (Bastion: ~5 in 16 min)...
+FLAG_MAX_S = 1.5             # ... and a full-screen flag is a transition, not a 6 s screen
+
+
+def _limit_fillers(plan: Any, rows: Sequence[Dict[str, Any]], cat: Any, counts: Dict[str, int]) -> None:
+    last = -1e9
+    pool = _library_pool()
+    used: set = {str(sh.path) for sh in plan.shots}
+    for ly in sorted([x for x in plan.layers if x.kind in TEXT_CARDS | {"kit_flag"}], key=lambda x: x.start):
+        p = ly.params or {}
+        if p.get("csv_graphic") or p.get("over"):
+            continue                                  # what the CSV asked for, and text that sits on a playing clip, stay
+        if ly.kind == "kit_flag":
+            if ly.end - ly.start > FLAG_MAX_S:
+                _hand_back(plan, ly, fr(ly.start + FLAG_MAX_S), counts)
+            continue
+        if ly.start - last >= TEXT_CARD_GAP_S:
+            last = ly.start
+            if ly.end - ly.start > TEXT_FILL_MAX_S:
+                _hand_back(plan, ly, fr(ly.start + TEXT_FILL_MAX_S), counts)
+            if ly.end - ly.start > TEXT_FILL_MAX_S + 0.5:  # test 7: no clip after it could start earlier, so 4.2 s of plain type stayed
+                row = next((r for r in rows if r["_start"] - 0.01 <= ly.start < r["_end"]), None)
+                _clip_for_filler(plan, ly, rows, row, pool, used, counts, keep=TEXT_FILL_MAX_S)
+            continue
+        row = next((r for r in rows if r["_start"] - 0.01 <= ly.start < r["_end"]), None)
+        rich = _rich_for(row, cat) if row is not None else None
+        if rich is not None and not any(x.kind == rich.kind and abs(x.start - ly.start) < RICH_REPEAT_S for x in plan.layers):
+            rich.start, rich.end = ly.start, ly.end
+            rich.params = dict(rich.params or {}, fill=True)
+            plan.layers[plan.layers.index(ly)] = rich
+            counts["fillers_to_rich"] = counts.get("fillers_to_rich", 0) + 1
+            continue
+        if _clip_for_filler(plan, ly, rows, row, pool, used, counts):
+            continue                                  # a clip of the line's kind (or the chapter's) instead of typed text on a plate
+        prev_map = max((x for x in plan.layers if x.kind in ("tac_map", "map_card") and x.end <= ly.start + 0.05 and ly.start - x.end < 150.0
+                        and not (x.params or {}).get("over")), key=lambda x: x.end, default=None)
+        if prev_map is not None and _map_shown_since(plan, prev_map, ly.start - MAP_REPEAT_S):
+            prev_map = None                           # test 7: the same Kharkiv map three times in a minute read as a stuck video
+        if prev_map is not None:                      # REFERENCE_PATTERNS rule 25: the chapter's map comes back, never typed text on a plate
+            q = dict(prev_map.params or {})
+            q["t_offset"] = round(float(q.get("t_offset") or 0.0) + (prev_map.end - prev_map.start), 3)
+            q.pop("enter_from", None)
+            q["fill"] = True
+            plan.layers[plan.layers.index(ly)] = Layer(prev_map.kind, ly.start, ly.end, q, dim=False)
+            counts["fillers_to_map"] = counts.get("fillers_to_map", 0) + 1
+            continue
+        if ly.end - ly.start > TEXT_FILL_MAX_S:
+            _hand_back(plan, ly, fr(ly.start + TEXT_FILL_MAX_S), counts)
+
+
+MAP_REPEAT_S = 60.0
+
+
+def _map_key(ly: Layer) -> Tuple[str, str]:
+    q = {k: v for k, v in (ly.params or {}).items() if k not in ("t_offset", "enter_from", "fill")}
+    return ly.kind, repr(sorted(q.items(), key=lambda kv: kv[0]))
+
+
+def _map_shown_since(plan: Any, m: Layer, since: float) -> bool:
+    """True when this map (same kind and picture) was on screen after `since`: a copy then would show it twice within a minute."""
+    key = _map_key(m)
+    return any(x.kind == m.kind and x.end > since and _map_key(x) == key for x in plan.layers)
+
+
+def _clip_for_filler(plan: Any, ly: Layer, rows: Sequence[Dict[str, Any]], row: Optional[Dict[str, Any]], pool: Any, used: set,
+                     counts: Dict[str, int], keep: float = 0.0) -> bool:
+    """Put War library clips (the line's kind, else the kind of the lines around it) over a filler card from `keep` s in. Returns True
+    when the card is gone or the clips cover the part asked for."""
+    if not pool or row is None:
+        return False
+    near = " ".join(str(r.get("text") or "") for r in rows if abs(r["_start"] - row["_start"]) <= 40.0 and r is not row)
+    t = fr(ly.start + keep)
+    end = ly.end
+    took = False
+    while end - t >= 1.5:
+        pick = _library_fill(pool, str(row.get("text") or ""), used, near)
+        if pick is None:
+            break
+        path, clen = pick
+        b = fr(min(end, t + min(clen - 0.2, LIB_FILL_MAX_S)))
+        if end - b < 1.0:
+            b = end
+        plan.shots.append(Shot(path, t, b, 0.0))
+        plan.layers.append(Layer("kit_badge", fr(t + 0.2), fr(max(t + 0.3, b - 0.1)), {"kind": "illustrative"}, dim=False))
+        counts["fillers_to_clip"] = counts.get("fillers_to_clip", 0) + 1
+        took = True
+        t = b
+    if not took:
+        return False
+    if t >= end - 0.05:
+        if keep <= 0.0:
+            plan.layers.remove(ly)
+        else:
+            ly.end = fr(ly.start + keep)
+        return True
+    if keep <= 0.0:
+        ly.start = t
+    else:                                             # the library ran dry: the card's own text carries the rest after the clips
+        plan.layers.append(Layer(ly.kind, t, end, dict(ly.params or {}), dim=ly.dim))
+        ly.end = fr(ly.start + keep)
+    return True
+
+
+def _hand_back(plan: Any, ly: Layer, cut: float, counts: Dict[str, int]) -> None:
+    """End a filler card at `cut` when the clip after it can start that much earlier (more of the clip, never a frozen frame)."""
+    gap = ly.end - cut
+    nxt = next((sh for sh in sorted(plan.shots, key=lambda s: s.start) if abs(sh.start - ly.end) < 0.3 and _is_footage(sh.path) and sh.seek >= gap), None)
+    if nxt is None:
+        return
+    nxt.start, nxt.seek = cut, round(nxt.seek - gap, 3)
+    ly.end = cut
+    counts["fillers_shortened"] = counts.get("fillers_shortened", 0) + 1
+
+
+def _chips_clear(plan: Any, counts: Dict[str, int]) -> None:
+    """Kharkiv render (2026-11-30): the bottom-left UNVERIFIED chip sat inside a two-line lay_inset caption box. A chip that shares time
+    with a caption box is lifted above it."""
+    from .layouts import inset_caption_top
+    from .cards import CHIP_H
+
+    boxes = []
+    for ly in plan.layers:
+        if ly.kind == "lay_inset":
+            try:
+                top = inset_caption_top(ly.params or {})
+            except Exception:  # noqa: BLE001
+                top = None
+            if top is not None:
+                boxes.append((ly.start, ly.end, top))
+    if not boxes:
+        return
+    for ch in plan.layers:
+        if ch.kind != "status_chip":
+            continue
+        tops = [top for a, b, top in boxes if a < ch.end and b > ch.start]
+        if tops:
+            n = 1 + len([c for c in ((ch.params or {}).get("chips") or []) if isinstance(c, dict)][:2])
+            ch.params = dict(ch.params or {}, y=int(min(tops) - 10 - CHIP_H - (n - 1) * (CHIP_H + 6)))
+            counts["chips_lifted"] = counts.get("chips_lifted", 0) + 1
 
 
 # ------------------------------------------------------------------------------------------------ clean opening ---------------------
@@ -3490,7 +3940,7 @@ def _prune_marks(plan: Any, counts: Dict[str, int]) -> None:
     blocked = _spans_union([(ly.start, ly.end) for ly in plan.layers if _opaque(ly)])
     keep: List[Layer] = []
     for ly in plan.layers:
-        if ly.kind not in ("status_chip", "kit_badge", "bc_source", "bc_label") or (ly.params or {}).get("csv_graphic"):    # a footage mark never outlives its clip (a CSV-asked graphic keeps its seconds)
+        if ly.kind not in ("status_chip", "kit_badge", "bc_source", "bc_credit", "bc_label") or (ly.params or {}).get("csv_graphic"):    # a footage mark never outlives its clip (a CSV-asked graphic keeps its seconds)
             keep.append(ly)
             continue
         vis = []
@@ -3886,11 +4336,32 @@ CSV_INSERT_S = 2.0
 DOC_MIN_S = 4.0
 
 
+RICH_REPEAT_S = 90.0         # the same rich graphic as a filler at most once per this many seconds (a document page 13 times is a new filler)
+
+
+def _rich_for(row: Dict[str, Any], cat: Any) -> Optional[Layer]:
+    """A rich full-frame graphic (or the map) that this row's sentence truthfully supports, built by the CSV column's builder; None if none."""
+    for ask in COVER_ASKS + ("map",):
+        try:
+            cand, _w = _csv_layer(ask, row, {}, cat)
+        except Exception:  # noqa: BLE001
+            cand = None
+        if cand is not None and cand.kind not in FILLER_KINDS and cand.kind in FULL_KINDS:
+            return cand
+    return None
+
+
 def _motion_over(rows: Sequence[Dict[str, Any]], cat: Any, log_by_no: Dict[str, Any], a: float, b: float, plan_layers: Sequence[Layer] = ()) -> Optional[Layer]:
     """A full-frame motion card (kinetic / dossier / radar / keywords ...) from the sentence spoken at the start of [a, b]."""
     row = next((r for r in rows if r["_start"] - 0.01 <= a < r["_end"]), None) or next((r for r in reversed(rows) if r["_start"] <= a + 0.01), None)
     if row is None:
         return None
+    if b - a >= 2.5:
+        rich = _rich_for(row, cat)
+        if rich is not None and not any(ly.kind == rich.kind and abs(ly.start - a) < RICH_REPEAT_S for ly in plan_layers):
+            rich.start, rich.end = fr(a), fr(min(b, a + max(4.0, min(9.0, rich.end - rich.start))))
+            rich.params = dict(rich.params or {}, fill=True)
+            return rich                               # owner 2026-11-30: a rich graphic before any typed-text filler
     try:
         A2 = S.analyze_scene(str(row.get("text") or ""), cat, row.get("words"), row["_start"], row["_end"])
         sent = next((x for x in A2.sentences if A2.time_at(x.span[0]) - 0.2 <= a + 0.6 <= A2.end_time_of(x.span) + 0.6), A2.sentences[-1] if A2.sentences else None)
@@ -3907,8 +4378,8 @@ def _motion_over(rows: Sequence[Dict[str, Any]], cat: Any, log_by_no: Dict[str, 
     except Exception:  # noqa: BLE001 - no words, no card: the backing field covers
         return None
     dec = log_by_no.get(str(row["_no"]))
-    if b - a > MOTION_MAX_S + 2.5:
-        b = a + MOTION_MAX_S                          # the rest is filled by the next pass with the sentence spoken then
+    if b - a > TEXT_FILL_MAX_S:
+        b = a + TEXT_FILL_MAX_S                       # a typed-text card holds 3 s at most; the rest is filled by the next pass
     ly = Layer(kind, fr(a), fr(b), dict(params, seed=int(row["_no"]) if str(row["_no"]).isdigit() else 0), dim=False)
     if dec is not None:
         dec.flags.append("dir:plate_motion")
@@ -4221,7 +4692,7 @@ def _absorb_short_pieces(plan: Any, rows: Sequence[Dict[str, Any]], cat: Any, lo
             covers = [ly for ly in plan.layers if _covers(ly) and ly.kind != BACKING_KIND]
             nxt = min((ly for ly in covers if abs(_cover_span(ly)[0] - b) < 0.3), key=lambda x: x.start, default=None)
             prv = max((ly for ly in covers if abs(ly.end - a) < 0.3), key=lambda x: x.end, default=None)
-            if b - a < 2.0 and (nxt is not None or prv is not None):
+            if b - a < 3.0 and (nxt is not None or prv is not None):     # was 2.0: 11 typed-text cards came from 2-3 s pieces (2026-11-30)
                 tgt = nxt if nxt is not None else prv
                 tgt.params = dict(tgt.params or {}, short_cover=True)       # protect_earned leaves a cover that closes a short piece
                 if nxt is not None:
@@ -4245,7 +4716,8 @@ def _absorb_short_pieces(plan: Any, rows: Sequence[Dict[str, Any]], cat: Any, lo
                 prv.end = fr(prv.end - need)    # the map / card before gives back the seconds the clip lacks: the clip plays, nothing new fades in
                 counts["short_pieces_given_back"] = counts.get("short_pieces_given_back", 0) + 1
                 continue
-            if prv is not None and prv.kind in ({"tac_map", "tac_route", "map_card"} | MOTION_KINDS | LAYOUT_KINDS) and b - a < 1.2:
+            if prv is not None and prv.kind in ({"tac_map", "tac_route", "map_card"} | LAYOUT_KINDS) and b - a < 3.0 \
+                    or prv is not None and prv.kind in MOTION_KINDS and b - a < 1.2:
                 prv.params = dict(prv.params or {}, short_cover=True)
                 prv.end = fr(b)                 # the map / card that ends here carries on: no new card fading in over a split second of clip
                 counts["short_pieces_continued"] = counts.get("short_pieces_continued", 0) + 1

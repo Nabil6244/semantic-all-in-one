@@ -54,7 +54,13 @@ class Coverage(unittest.TestCase):
         self.assertTrue(D.uncovered_spans(plan, 12))
         _fix(plan, 12)
         self.assertEqual(D.uncovered_spans(plan, 12), [])
-        self.assertTrue(any(ly.kind in D.SELF_BACKED and ly.start <= 5.1 and ly.end >= 11.9 for ly in plan.layers))
+        # 2026-11-30: covered by graphics end to end (a rich graphic the line supports, then a short card), no longer one 7 s card
+        cov = sorted((ly.start, ly.end) for ly in plan.layers if ly.kind in D.FULL_KINDS or ly.kind in D.SELF_BACKED)
+        cur = 5.1
+        for a, b in cov:
+            if a <= cur + 0.05:
+                cur = max(cur, b)
+        self.assertGreaterEqual(cur, 11.9)
 
     def test_blank_timeline_gap_is_held_or_filled(self):
         plan = _plan(layers=[Layer("tac_map", 0, 5, {}), Layer("kit_title", 5.8, 10, {"text": "Bakhmut"})])

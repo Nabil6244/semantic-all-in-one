@@ -158,7 +158,8 @@ def write_job(a, jobs_dir: Path) -> Path:
     job.write_text(json.dumps({"style": a.style, "voice": abspath(a.voice), "script": abspath(a.script), "csv": abspath(a.csv),
                                "music": abspath(a.music), "title": a.title or Path(a.voice or a.csv or a.script or a.style).stem,
                                "out": abspath(a.out), "project": abspath(getattr(a, "project", "")),
-                               "host": abspath(getattr(a, "host", "")), "view_3d": bool(getattr(a, "view_3d", False))}, indent=2), encoding="utf-8")
+                               "host": abspath(getattr(a, "host", "")), "view_3d": bool(getattr(a, "view_3d", False)),
+                               "host_setting": getattr(a, "host_setting", "")}, indent=2), encoding="utf-8")
     return job
 
 
@@ -457,6 +458,7 @@ def main(argv=None) -> int:
     r.add_argument("--csv", default="", help="the style's scene CSV (see: prompt)")
     r.add_argument("--music", default="", help="a music track (Product Trailer, Kids Learn, City Timelapse, Roblox Cinema, Health Cinema)")
     r.add_argument("--title", default="")
+    r.add_argument("--host-setting", default="", help="Hybrid Map: where the host sits in his clips, e.g. 'sitting in a desk chair in a study, a world map behind'")
     r.add_argument("--view-3d", action="store_true", help="Hybrid Map: the optional 3D view (tilted terrain, city buildings)")
     r.add_argument("--host", default="", help="Hybrid Map: a host picture; the host speaks the opening and chapter starts and voices the video (--voice not needed)")
     r.add_argument("--out", default="", help="copy the finished video here (.mp4)")

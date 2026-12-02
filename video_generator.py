@@ -1721,6 +1721,26 @@ def _video_punch_filter(
     )
 
 
+def _video_stream_duration(path: Path) -> float:
+    """Seconds of picture in a clip (its first video stream), 0.0 when unknown. Can be shorter than the file's duration."""
+    try:
+        proc = hidden_subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration,nb_frames,r_frame_rate",
+             "-of", "json", str(path)],
+            capture_output=True, text=True, timeout=45, check=False,
+        )
+        st = ((json.loads(proc.stdout or "{}").get("streams")) or [{}])[0]
+        dur = float(st.get("duration") or 0.0)
+        if dur > 0:
+            return dur
+        num, _, den = str(st.get("r_frame_rate") or "0/1").partition("/")
+        fps = float(num) / float(den or 1) if float(den or 1) else 0.0
+        frames = float(st.get("nb_frames") or 0)
+        return frames / fps if fps > 0 and frames > 0 else 0.0
+    except Exception:
+        return 0.0
+
+
 def _render_editorial_shot(
     img_path: Path,
     out_path: Path,
@@ -1767,6 +1787,11 @@ def _render_editorial_shot(
             file_dur = probe_duration(img_path) or 0.0
         except Exception:
             file_dur = 0.0
+        # The picture can end before the file: a 3.24 s stock clip with 2.07 s of video and a longer audio track made
+        # every shot of it ~0.9 s short, and 44 such scenes cut 13 s off the end of a 35-min video (Car Mechanic, 2026-11-28).
+        _vdur = _video_stream_duration(img_path)
+        if _vdur and (file_dur <= 0 or _vdur < file_dur):
+            file_dur = _vdur
         src_span = None
         if src_end is not None:
             try:
@@ -1813,6 +1838,9 @@ def _render_editorial_shot(
             if file_remaining > 0:
                 read_dur = min(read_dur, file_remaining + 0.05)
             input_args += ["-t", f"{read_dur:.3f}", "-i", str(img_path)]
+            # Never shorter than planned: a source that ends early holds its last frame (the -t below trims the rest),
+            # so the scene clips always add up to the voiceover and the narration is not cut at the end.
+            base_vf = f"{base_vf},tpad=stop_mode=clone:stop_duration={clip_dur:.3f}"
         cmd = [
             "ffmpeg", "-y",
             *input_args,
