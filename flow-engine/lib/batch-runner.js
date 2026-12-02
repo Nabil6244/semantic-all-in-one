@@ -427,9 +427,21 @@ export async function runBatchSlice({
           submitted: true, unordered: true, batch: idx });
       });
       for (let k = res.videos.length; k < part.length; k++) {
-        const why = err ? (err.notSent ? `Not sent: ${err.message}` : `Agent request failed after sending: ${err.message}`)
+        const noCredits = res.diag?.outcome === "out_of_credits";
+        const refused = res.diag?.refused;
+        const why = noCredits ? "This Flow account has no credits left; nothing was made or billed"
+          : refused ? "Flow refused this clip (it said the prompt might violate its policies, e.g. on prominent people); refunded"
+          : err ? (err.notSent ? `Not sent: ${err.message}` : `Agent request failed after sending: ${err.message}`)
           : `The agent made ${res.videos.length} of ${part.length} clips in this message`;
-        failPrompt(idx[k], part[k], why, { submitted: !(err && err.notSent), needsAction: !(err && err.notSent), batch: idx });
+        const notSent = noCredits || Boolean(err && err.notSent);
+        failPrompt(idx[k], part[k], why, { submitted: !notSent, needsAction: !notSent, batch: idx });
+      }
+      if (res.diag?.outcome === "out_of_credits") {      // the rest of this account's clips would fail the same way
+        for (let j = i0 + AGENT_VIDEO_MAX; j < prompts.length; j++) {
+          failPrompt(promptIndices[j], prompts[j], "This Flow account has no credits left; nothing was sent",
+            { submitted: false, needsAction: false, batch: idx });
+        }
+        break;
       }
     }
     emit("BATCH_DONE", { completed, failed, total: totalAbsolute, sliceTotal: prompts.length, folder: outDir, reassign });

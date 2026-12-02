@@ -29,6 +29,19 @@ export function agentVideoMessage(prompts) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Flow's agent says so in the chat when the account has no credits ("... you currently have 0 credits remaining", live
+// 2026-11-21) and makes nothing. Counted, not just found: an older reply higher up the same chat must not count again.
+const NO_CREDITS = /\b0 credits remaining\b|(?:top up|upgrade) (?:or (?:top up|upgrade) )?(?:your )?(?:credits|plan)/gi;
+export function noCreditReplies(text) {
+  return (String(text || "").match(NO_CREDITS) || []).length;
+}
+// One per refused clip ("Failed ... This prompt might violate our policies ..."): only the policy sentence is counted, so a
+// tile's "try a different prompt" does not count it twice.
+export function countRefusals(text) {
+  return (String(text || "").match(/might violate (?:our|google'?s) polic|violates? (?:our|google'?s) (?:usage )?polic/gi) || []).length;
+}
+const pageText = (page) => page.evaluate(() => document.body.innerText).catch(() => "");
+
 export async function generateAgentVideos(page, {
   prompts, referenceImages = [], voice = null, outputDir, names = null, shouldStop = null,
   timeoutMs = 20 * 60 * 1000, log = () => {},
@@ -61,6 +74,9 @@ export async function generateAgentVideos(page, {
     await editor.click();
     await page.keyboard.insertText(agentVideoMessage(prompts));
     if (shouldStop?.()) throw Object.assign(new Error("Stopped before the agent request was sent"), { notSent: true });
+    const textBefore = await pageText(page);
+    const creditsBefore = noCreditReplies(textBefore);
+    const refusalsBefore = countRefusals(textBefore);
     diag.stage = "send";
     await page.locator('button[aria-label="Start generation"]').filter({ visible: true }).first().click({ timeout: 15000 });
     diag.sentAt = Date.now();
@@ -70,6 +86,18 @@ export async function generateAgentVideos(page, {
     const pending = new Map();                     // tile key -> asb {mediaId, fifeUrl}, until its video downloads
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline && videos.length < prompts.length && !shouldStop?.()) {
+      const now = await pageText(page);
+      if (!videos.length && !pending.size && noCreditReplies(now) > creditsBefore) {
+        diag.outOfCredits = true;          // nothing made or billed: stop now, not after the whole timeout
+        break;
+      }
+      // A "Failed: this prompt might violate our policies" tile (refunded) never turns into a video: once every clip still
+      // missing is refused, stop instead of waiting out the timeout.
+      diag.refusedCount = Math.max(0, countRefusals(now) - refusalsBefore);
+      if (diag.refusedCount && videos.length + diag.refusedCount >= prompts.length && !pending.size) {
+        diag.refused = true;
+        break;
+      }
       for (const u of await collectAllVideoUrls(page)) {
         const k = mediaKey(u);
         if (!k || known.has(k) || pending.has(k) || videos.some((v) => v.key === k)) continue;
@@ -89,7 +117,8 @@ export async function generateAgentVideos(page, {
       }
       if (videos.length < prompts.length) await sleep(15000);
     }
-    diag.outcome = videos.length >= prompts.length ? "success" : videos.length ? "partial" : (shouldStop?.() ? "stopped" : "timeout_no_media");
+    diag.outcome = videos.length >= prompts.length ? "success" : videos.length ? "partial"
+      : diag.outOfCredits ? "out_of_credits" : diag.refused ? "refused" : (shouldStop?.() ? "stopped" : "timeout_no_media");
     if (videos.length < prompts.length) {
       diag.agentReply = await page.evaluate(() => document.body.innerText.slice(-1500)).catch(() => "");
     }

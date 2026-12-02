@@ -71,6 +71,69 @@ def idle_accounts(folder):
     return out
 
 
+NO_CREDIT_FILE = LIB / "flow_no_credit_accounts.json"   # {id prefix: when Flow said "0 credits remaining"}
+NO_CREDIT_HOURS = 24      # Flow refreshes credits on its own date: try the account again after a day
+
+
+def no_credit_accounts(now=None):
+    """Account id prefixes Flow said have no credits, in the last NO_CREDIT_HOURS."""
+    try:
+        seen = json.loads(NO_CREDIT_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    now = time.time() if now is None else now
+    return {k for k, t in seen.items() if isinstance(t, (int, float)) and now - t < NO_CREDIT_HOURS * 3600}
+
+
+def remember_no_credit(prefixes, now=None):
+    try:
+        seen = json.loads(NO_CREDIT_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        seen = {}
+    now = time.time() if now is None else now
+    seen.update({p: now for p in prefixes})
+    try:
+        NO_CREDIT_FILE.parent.mkdir(parents=True, exist_ok=True)
+        NO_CREDIT_FILE.write_text(json.dumps(seen, indent=1), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def forget_no_credit(prefixes):
+    """Accounts that just made a clip have credits again: off the list."""
+    try:
+        seen = json.loads(NO_CREDIT_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if any(p in seen for p in prefixes):
+        for p in prefixes:
+            seen.pop(p, None)
+        try:
+            NO_CREDIT_FILE.write_text(json.dumps(seen, indent=1), encoding="utf-8")
+        except OSError:
+            pass
+
+
+def out_of_credit_accounts(run):
+    """Account id prefixes in a run whose agent said "0 credits remaining" (nothing made or billed)."""
+    return _accounts_with_outcome(run, "out_of_credits")
+
+
+def _accounts_with_outcome(run, outcome):
+    out = set()
+    for f in Path(run).rglob("ui-agent-diagnostic.log"):
+        try:
+            last = json.loads(f.read_text(encoding="utf-8").strip().splitlines()[-1])
+        except (OSError, ValueError, IndexError):
+            continue
+        if last.get("outcome") == outcome:
+            folder = next((p.name for p in f.parents if p.name.startswith("account-")), "")
+            prefix = folder.rsplit("-", 1)[-1] if folder.count("-") >= 2 else ""
+            if prefix:
+                out.add(prefix)
+    return out
+
+
 def not_ready_accounts(run):
     """Account id prefixes whose agent batch in this run was never sent (a welcome screen / pop-up / no agent button):
     from the engine's per-account diagnostic logs, folders named account-<n>-<id prefix>."""
@@ -104,6 +167,9 @@ def balanced_accounts(n_clips, fallback=None, at_once=CLIP_ACCOUNTS_AT_ONCE, pat
         accs = [a for a in accs if any(a["id"].startswith(x) or a.get("label", "") == x for x in pick)] or accs
     if skip:          # accounts Flow refused this run (agent mode would not open): the others take their clips
         accs = [a for a in accs if not any(a["id"].startswith(x) for x in skip)] or accs
+    broke = no_credit_accounts()
+    if broke:         # no credits: never picked while any other account is left (they make nothing, so they look least used)
+        accs = [a for a in accs if not any(a["id"].startswith(x) for x in broke)] or accs
     if not accs:
         return list(fallback or []), []
     order = sorted(enumerate(accs), key=lambda e: (int(e[1].get("videoJobs") or 0), e[0]))
@@ -150,8 +216,17 @@ def _up(tries=3):
     return False
 
 
+def _settings_file() -> Path:
+    """Same place app.py keeps it: ~/.videogen when packaged (the .app bundle
+    has no settings.json), the project folder when run from source."""
+    if getattr(sys, "frozen", False):
+        return Path.home() / ".videogen" / "settings.json"
+    return ROOT / "settings.json"
+
+
 def _settings():
-    s = json.loads((ROOT / "settings.json").read_text(encoding="utf-8"))
+    f = _settings_file()
+    s = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
     mode = "agent" if s.get("flow_agent_images") else ("ui" if s.get("flow_ui_mode", True) else "rpc")
     fs = s.get("flow_settings", {})
     img = {"model": fs.get("model"), "aspectRatio": fs.get("aspectRatio", "IMAGE_ASPECT_RATIO_LANDSCAPE"), "generationMode": mode}
@@ -336,6 +411,12 @@ class Session:
             shutil.copyfile(path, lib_path(k, "mp4"))
         if errs:
             self.log(f"prepper host: Flow said: {'; '.join(sorted(errs))[:300]}")
+        forget_no_credit(_accounts_with_outcome(run, "success") | _accounts_with_outcome(run, "partial"))
+        broke = out_of_credit_accounts(run)
+        if broke:
+            remember_no_credit(broke)
+            self._no_credits = getattr(self, "_no_credits", set()) | broke
+            self.log(f"prepper host: {len(broke)} Flow account(s) have no credits left; their clips go to other accounts")
         refused = not_ready_accounts(run)
         if refused:
             self._not_ready = getattr(self, "_not_ready", set()) | refused
@@ -361,6 +442,9 @@ class Session:
             lacks = any(c.startswith(x) for c in chosen for x in no_agent)
             if CLIP_AGENT and os.environ.get("FLOW_CLIP_AGENT", "1") != "0" and not lacks:
                 self._agent_clips(todo, vid, accounts, refs, voice, timeout, attempt)
+                if getattr(self, "_no_credits", None):      # their clips were not made: one more try on other accounts
+                    self._no_credits = set()
+                    switched = True
                 refused = getattr(self, "_not_ready", set())
                 if refused:       # no agent button on these accounts: remember it, make their clips one at a time
                     remember_no_agent(refused)

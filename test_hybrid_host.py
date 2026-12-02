@@ -172,3 +172,37 @@ def test_strip_host_rows_keeps_row_numbers():
     rows = list(csv.reader(io.StringIO(out)))
     assert len(rows) == 5 and not any(rows[2]) and not any(rows[4]) and rows[3][1] == "beat"
     assert host.strip_host_rows("beat,row\nb1,beat\n") == "beat,row\nb1,beat\n"
+
+
+def test_csv_with_host_rows_asks_for_a_missing_picture(tmp_path, monkeypatch):
+    """A CSV with host rows in a project with no host picture (e.g. a new computer) asks for it, never drops it silently."""
+    from types import SimpleNamespace
+    from ui import hybrid_host_section as sec
+    csv_path = tmp_path / "beats.csv"
+    csv_path.write_text("beat,row,text\nb1,beat,Hello there. More words.\nb1,host,Hello there.\n", encoding="utf-8")
+    logs, asked = [], []
+    app = SimpleNamespace(_workspace=SimpleNamespace(state_dir=str(tmp_path)), _append_log=logs.append)
+    monkeypatch.setattr(sec.messagebox, "askyesno", lambda *a, **k: asked.append(a) or False)
+    assert sec.hold_csv(app, csv_path) is False
+    assert asked and "1 host line" in asked[0][1]
+    assert any("skipped" in m for m in logs)
+    plain = tmp_path / "plain.csv"
+    plain.write_text("beat,row,text\nb1,beat,Hello there.\n", encoding="utf-8")
+    asked.clear()
+    assert sec.hold_csv(app, plain) is False and not asked
+
+
+def test_project_copied_from_another_computer_keeps_its_host(tmp_path):
+    """host.json holds the other computer's full path; the picture copy inside the project is found instead."""
+    import json
+    pic = tmp_path / "face.png"
+    pic.write_bytes(b"png")
+    state = tmp_path / "state"
+    host.save_setup(state, picture=str(pic))
+    j = host.setup_path(state)
+    data = json.loads(j.read_text())
+    data["picture"] = "C:\\Users\\someone\\project\\state\\hybrid_host\\host.png"
+    j.write_text(json.dumps(data))
+    assert host.enabled(host.load_setup(state))
+    host.save_setup(state, clear=True)
+    assert not host.enabled(host.load_setup(state))

@@ -81,12 +81,18 @@ GENERAL = ["night_rain_street", "city_aerial_night", "lone_walker", "skyline", "
 PRESENTS_TAGS = ["sunset_field", "skyline", "ocean_dusk"]
 
 
+def _settings_file() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path.home() / ".videogen" / "settings.json"
+    return ROOT / "settings.json"
+
+
 def library_dir() -> Path:
     env = os.environ.get("PODCAST_MOOD_DIR", "").strip()
     if env:
         return Path(env).expanduser()
     try:
-        d = json.loads((ROOT / "settings.json").read_text()).get("podcast_mood_dir", "")
+        d = json.loads(_settings_file().read_text()).get("podcast_mood_dir", "")
         if d:
             return Path(d).expanduser()
     except Exception:
@@ -120,7 +126,7 @@ def moods_for(text: str) -> List[str]:
 
 def _keys() -> Dict[str, str]:
     try:
-        s = json.loads((ROOT / "settings.json").read_text())
+        s = json.loads(_settings_file().read_text())
     except Exception:
         s = {}
     return {"pexels": s.get("pexels_api_key") or os.environ.get("PEXELS_API_KEY", ""),

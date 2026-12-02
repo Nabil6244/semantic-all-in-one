@@ -323,3 +323,22 @@ class StallWatchdogTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_accounts_without_credits_are_not_picked_for_clips(tmp_path, monkeypatch):
+    """A no-credit account makes nothing, so it always looks least used: once Flow says so it is skipped for a day."""
+    import json
+    import time
+    from prepper_host import flow
+    accs = tmp_path / "accounts.json"
+    accs.write_text(json.dumps({"accounts": [{"id": "aaaa-1", "label": "Broke", "videoJobs": 0},
+                                             {"id": "bbbb-2", "label": "Rich", "videoJobs": 30}]}))
+    monkeypatch.setattr(flow, "NO_CREDIT_FILE", tmp_path / "no_credit.json")
+    run = tmp_path / "run" / "account-1-aaaa"
+    run.mkdir(parents=True)
+    (run / "ui-agent-diagnostic.log").write_text(json.dumps({"outcome": "out_of_credits"}) + "\n")
+    assert flow.out_of_credit_accounts(tmp_path / "run") == {"aaaa"}
+    assert flow.balanced_accounts(1, path=accs)[0] == ["aaaa-1"]
+    flow.remember_no_credit({"aaaa"})
+    assert flow.balanced_accounts(1, path=accs)[0] == ["bbbb-2"]
+    assert flow.no_credit_accounts(now=time.time() + 25 * 3600) == set()     # tried again after a day

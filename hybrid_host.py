@@ -63,7 +63,17 @@ def load_setup(state_dir) -> Dict[str, Any]:
     except (OSError, ValueError):
         pass
     if out.get("picture") and not Path(out["picture"]).is_file():
-        out["picture"] = ""
+        # the saved full path is from another computer (project copied) or an old folder: the picture itself is kept in
+        # the project (save_setup copies it there), so find it there before deciding there is no host
+        name = Path(str(out["picture"]).replace("\\", "/")).name
+        d = Path(state_dir) / SETUP_DIR
+        here = [p for p in ([d / name] if name else []) + sorted(d.glob("host.*")) if p.suffix.lower() != ".json" and p.is_file()]
+        out["picture"] = str(here[0]) if here else ""
+    elif not out.get("picture"):
+        d = Path(state_dir) / SETUP_DIR      # a picture in the project but host.json lost or never written
+        here = [p for p in sorted(d.glob("host.*")) if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")]
+        if here:
+            out["picture"] = str(here[0])
     return out
 
 
@@ -75,6 +85,9 @@ def save_setup(state_dir, *, picture: Optional[str] = None, voice: Optional[str]
     d.mkdir(parents=True, exist_ok=True)
     if clear:
         cur["picture"] = ""
+        for old in d.glob("host.*"):            # gone for good: load_setup would otherwise find it in the folder again
+            if old.suffix != ".json":
+                old.unlink(missing_ok=True)
     elif picture:
         src = Path(picture)
         dst = d / f"host{src.suffix.lower() or '.png'}"

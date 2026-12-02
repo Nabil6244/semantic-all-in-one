@@ -169,10 +169,30 @@ def _csv(app) -> str:
     return ""
 
 
+def _ask_picture(app, path) -> bool:
+    """The CSV has host rows but this project has no host picture (new project, other computer): the host rows would be
+    dropped without a word. Ask for the picture now. True = a picture is set now."""
+    import hybrid_host as host
+    try:
+        lines = host.host_lines_from_csv(Path(path).read_text(encoding="utf-8-sig"))
+    except OSError:
+        return False
+    if not lines or _state(app) is None:
+        return False
+    if not messagebox.askyesno(
+            "Host picture needed",
+            f"{Path(path).name} has {len(lines)} host line(s), but this project has no host picture, so the video "
+            "would be made without the host.\n\nChoose the host picture now?\n\n(No = make the video without the host.)"):
+        app._append_log(f"[HYBRID] {Path(path).name}: {len(lines)} host line(s) skipped, no host picture in this project.\n")
+        return False
+    _choose(app)
+    return on(app)
+
+
 def hold_csv(app, path) -> bool:
     """With a host the CSV is read against the host's voiceover, which Generate makes: until then it only waits."""
     import hybrid_host as host
-    if not on(app):
+    if not on(app) and not _ask_picture(app, path):
         return False
     if host.ready(_state(app), _script(app, path), setup(app), app._current_voiceover_path(), starts=_starts(path)):
         return False
@@ -247,6 +267,13 @@ def prepare(app) -> bool:
         app._hybrid_progress_done(work)
         if exc is not None:
             messagebox.showerror("Host", f"The host's voiceover could not be made:\n\n{exc}")
+            return
+        if not info.get("groups") and not messagebox.askyesno(
+                "Host missing",
+                "Flow made no talking clips of the host (the reason is in the activity log: usually Flow is not signed in "
+                "or out of credits on this computer).\n\nMake the video WITHOUT the host?\n\n"
+                "(No = stop here; fix Flow and click Generate again. Clips already made are kept.)"):
+            app._append_log("[HYBRID] Host: stopped, no host clips. Fix Flow and click Generate again.\n")
             return
         app._append_log(f"[HYBRID] Host voiceover set: {Path(info['voice']).name}. Reading the CSV against it.\n")
         app._hybrid_host_continue = True
