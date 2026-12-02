@@ -237,24 +237,43 @@ def _settings():
     return img, vid, prof.get("account_ids"), mode
 
 
+def _manager():
+    """(engine manager, ours). Inside the app: the APP's own manager (flow_shared_engine). A manager of our own would see the
+    app's engine as foreign and kill it, and the app's would kill ours, closing Flow's browsers mid-batch (2026-12-02: host clips
+    made in Flow, then the browser closed before they downloaded). On its own (command line): a manager of our own."""
+    import flow_shared_engine
+    from providers.flow.engine_manager import FlowEngineManager
+    mgr = flow_shared_engine.shared_or_new(log=lambda m: None)
+    own = type(mgr) is FlowEngineManager and not any(g is not None and _safe_call(g) is mgr
+                                                     for g in (flow_shared_engine._SHARED, flow_shared_engine._app_getter()))
+    return mgr, own
+
+
+def _safe_call(fn):
+    try:
+        return fn()
+    except Exception:  # noqa: BLE001
+        return None
+
+
 class Session:
     """One connection to the Flow engine for a Generate run."""
 
     def __init__(self, log=print):
-        self.log, self.mgr, self.client = log, None, None
+        self.log, self.mgr, self.client, self._own_mgr = log, None, None, False
 
     def __enter__(self):
         if str(ROOT) not in sys.path:
             sys.path.insert(0, str(ROOT))
         from providers.flow.client import FlowClient
-        if _up():
+        self.mgr, self._own_mgr = _manager()
+        if not self._own_mgr or not _up():      # the app's manager: its engine (started now if needed)
+            if self._own_mgr:
+                self.log("prepper host: starting the Flow engine for this run")
+            self.client = self.mgr.ensure_running()
+        else:                                   # on its own, an engine already running (e.g. the app's): use it as it is
             self.client = FlowClient(URL, log=lambda m: None)
             self.client.connect()
-        else:
-            from providers.flow.engine_manager import FlowEngineManager
-            self.log("prepper host: starting the Flow engine for this run")
-            self.mgr = FlowEngineManager(log=lambda m: None)
-            self.client = self.mgr.ensure_running()
         time.sleep(1.0)
         self._wait_idle()
         return self
@@ -278,11 +297,13 @@ class Session:
             time.sleep(10)
 
     def __exit__(self, *exc):
+        if not self._own_mgr and self.client is getattr(self.mgr, "_client", None):
+            return                                   # the app's own connection and engine: left as they are
         try:
             self.client.close()
         except Exception:  # noqa: BLE001
             pass
-        if self.mgr is not None:
+        if self.mgr is not None and self._own_mgr:     # never the app's own engine
             try:
                 self.mgr.stop()
             except Exception:  # noqa: BLE001
@@ -296,17 +317,19 @@ class Session:
         except Exception:  # noqa: BLE001
             pass
         from providers.flow.client import FlowClient
-        try:
-            self.client.close()
-        except Exception:  # noqa: BLE001
-            pass
-        if _up():
+        if self._own_mgr or self.client is not getattr(self.mgr, "_client", None):
+            try:
+                self.client.close()
+            except Exception:  # noqa: BLE001
+                pass
+        if self.mgr is None:
+            self.mgr, self._own_mgr = _manager()
+        if self._own_mgr and _up():
             self.client = FlowClient(URL, log=lambda m: None)
             self.client.connect()
         else:
-            from providers.flow.engine_manager import FlowEngineManager
-            self.log("prepper host: the Flow engine went away; starting it again")
-            self.mgr = self.mgr or FlowEngineManager(log=lambda m: None)
+            if not _up():
+                self.log("prepper host: the Flow engine went away; starting it again")
             self.client = self.mgr.ensure_running()
         time.sleep(1.0)
 

@@ -614,6 +614,19 @@ def _cut_end(b, t: float, clear: float = 0.3) -> None:
     if b.support is not None and b.support.t is not None and b.support.t >= t - 0.3:
         b.support = None
     b.more_cards = [s for s in b.more_cards if s.t is None or s.t < t - 0.3]
+    _settle_cards(b)
+
+
+def _settle_cards(b) -> None:
+    """A map_footage piece left without its supporting card (its cards all come later, or were shown before the host):
+    the next card takes the support slot, and with none left the piece is a plain map beat (2026-12-02 Ohio: a split
+    beat stopped the render with "needs a supporting card")."""
+    if b.mode != "map_footage" or b.support is not None:
+        return
+    if b.more_cards:
+        b.support, b.more_cards = b.more_cards[0], b.more_cards[1:]
+    else:
+        b.mode = "map"
 
 
 def apply(plan, info, out_dir, *, min_beat: float = 2.0) -> List[str]:
@@ -642,6 +655,10 @@ def apply(plan, info, out_dir, *, min_beat: float = 2.0) -> List[str]:
                 right.id = f"{b.id}b"
                 _cut_end(b, t0, clear)
                 moved = any(c.action != "start" for c in b.camera)   # the first half still makes the move: the copy need not
+                if right.support is not None and right.support.t is not None and right.support.t < t0 - 0.3:
+                    right.support = None                                # shown in the first half: not again after the host
+                right.more_cards = [s for s in right.more_cards if s.t is None or s.t >= t0 - 0.3]
+                _settle_cards(right)
                 _shift_start(right, t1, clear, after_split=moved)
                 beats += [b, right]
             elif b.start < t0 - EPS:

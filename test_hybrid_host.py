@@ -206,3 +206,17 @@ def test_project_copied_from_another_computer_keeps_its_host(tmp_path):
     assert host.enabled(host.load_setup(state))
     host.save_setup(state, clear=True)
     assert not host.enabled(host.load_setup(state))
+
+
+def test_split_map_footage_beat_keeps_a_valid_card(tmp_path, fake_mp4):
+    """Ohio 2026-12-02: the host spoke inside a map_footage beat whose cards all came later; the first half was left with no
+    supporting card and the render stopped. That half is now a plain map beat; the second half keeps the cards."""
+    from hybrid.plan import Support, validate_plan
+    b = Beat("b5", "map_footage", 0.0, 22.0, support=Support("stock_image:railroad", t=12.0),
+             more_cards=[Support("stock_image:fence", t=16.0)])
+    plan = HybridPlan(duration=22.0, beats=[b])
+    host.apply(plan, {"key": "k", "groups": [{"t0": 5.3, "pieces": [["c.mp4", 0.0, 3.4]], "text": "x"}]}, tmp_path)
+    first, _h, second = plan.beats
+    assert first.mode == "map" and not first.cards
+    assert second.mode == "map_footage" and [s.asset for s in second.cards] == ["stock_image:railroad", "stock_image:fence"]
+    assert not [f for f in validate_plan(plan) if "supporting card" in str(getattr(f, "message", f))]
