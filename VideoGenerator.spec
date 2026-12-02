@@ -218,6 +218,7 @@ hiddenimports += ["prepper_host", "prepper_host.runner", "prepper_host.csvplan",
 # Hybrid Map host (hybrid_host.py, on the Prepper Host spine): its CSV prompt ships at the app root, next to the module
 datas.append((str(ROOT / "hybrid_host_prompt.txt"), "."))
 hiddenimports += ["hybrid_host", "ui.hybrid_host_section", "flow_shared_engine"]   # flow_shared_engine: host clips use the app's own Flow engine
+hiddenimports += ["product_trailer.host", "ui.trailer_host_section"]   # Product Trailer Review host (same engine), imported inside handlers
 
 # Senior Trivia: senior_trivia/ (CSV prompt, sample and episode CSVs); imported inside the Senior Trivia page's handlers
 for _p in ("csv_prompt.txt",):

@@ -175,6 +175,8 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     ctk.CTkLabel(body, text="Make AI scenes uses your Flow account for pictures only (0 credits) and renders the phone's reference pictures first. "
                             "A scene Flow cannot make becomes a 3D shot.", font=ctk.CTkFont(size=11), text_color=T.MUTED, anchor="w",
                  justify="left", wraplength=600).grid(row=5, column=0, sticky="w", pady=(4, 0))
+    from . import trailer_host_section
+    trailer_host_section.install(app, body, row=6)     # the optional on-camera host (Review films)
 
     # 5  Generate, then Render
     body = section(block, 4, 5, "Generate, then Render", "Generate plans the film; Render makes the video")
@@ -272,6 +274,8 @@ def activate(app: Any) -> None:
     adopt_project_voiceover(app, app._pt_voice_var)   # the project voiceover (Voiceover tab / Audio & Effects) if this box is empty
     _refresh_phones(app)
     _load_options(app)
+    from . import trailer_host_section
+    trailer_host_section.refresh(app)                 # this project's host (if any)
     app._pt_block.grid()
     _sync_buttons(app)
     import visual_bridge
@@ -504,9 +508,25 @@ def on_generate(app: Any) -> None:
         _visuals_into_results(app, out_dir)      # the AI pictures as the Visuals tab holds them
     footage_chosen = _footage_chosen(app)       # and the stock clips
     planned: Dict[str, Any] = {}
+    from . import trailer_host_section
+    host_job = trailer_host_section.plan(app, o)    # a Review with a host picture: Flow credits asked for now, before anything starts
+    if host_job is False:
+        app._pt_status_var.set("")
+        return
 
     def job():
-        if new_modes:   # Reveal, Review and AI scenes go through the film back end; a plain Trailer keeps the original call
+        host_info = None
+        if host_job:                # the host's clips and the whole review in his voice: that voice is the film's voice-over
+            app.ui_call(lambda: app._pt_status_var.set("Making the host (Flow talking clips, then the review in his voice)…"))
+            log = lambda m: app.ui_call(lambda m=m: app._append_log(f"{TAG} {str(m).rstrip()}\n"))  # noqa: E731
+            host_info = trailer_host_section.make(host_job, log, app._pt_cancel.is_set)
+            if app._pt_cancel.is_set():
+                raise RuntimeError("Stopped.")
+            o["voiceover"] = host_info["voice"]
+            app.ui_call(lambda v=host_info["voice"]: app._pt_voice_var.set(v))
+            if not host_info.get("groups"):
+                app.ui_call(lambda: app._append_log(f"{TAG} Host: Flow made no talking clips (sign-in or credits); the review is voiced without him on screen.\n"))
+        if new_modes or host_job:   # Reveal, Review and AI scenes go through the film back end; a plain Trailer keeps the original call
             from product_trailer import studio
 
             words = None
@@ -522,6 +542,10 @@ def on_generate(app: Any) -> None:
                                  height=o["height"], fps=o["fps"], use_ai=o["use_ai"], voiceover=o["voiceover"] or None, words=words, style=o["style"],
                                  subtitles=None if o.get("captions", True) else False,
                                  footage_chosen=footage_chosen, **_ai_args(app, o))
+            if host_info and host_info.get("groups"):
+                from product_trailer import host as pt_host
+                for n in pt_host.apply_to_file(r["spec_path"], host_info):
+                    app.ui_call(lambda n=n: app._append_log(f"{TAG} {n}\n"))
             planned.update(r)
             app.ui_call(lambda: app._pt_status_var.set(r["summary"]))
             for n in r.get("notes", [])[:20]:
