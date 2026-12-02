@@ -18,7 +18,8 @@ def test_no_tilt_on_footage_or_flat_words_or_short_beats():
     beats = [Beat("b1", "footage", 0.0, 10.0, narration="The mountain.", clips=[Clip("stock_video:x")]),
              Beat("b2", "map", 10.0, 20.0, narration="The city grew fast."),
              Beat("b3", "map", 20.0, 23.0, narration="The coast.")]
-    assert plan_tilts(_plan(*beats)) == []
+    w = plan_tilts(_plan(*beats))      # 3D on: the one roomy map beat takes the required terrain shot; footage / short never
+    assert len(w) == 1 and 10.0 < w[0]["t_in"] and w[0]["t_out"] < 20.0 and not w[0].get("buildings")
 
 
 def test_tilts_are_spaced_and_alternate():
@@ -30,7 +31,7 @@ def test_tilts_are_spaced_and_alternate():
 
 
 def test_no_tilts_leaves_the_spec_as_it_was():
-    p = _plan(Beat("b1", "map", 0.0, 10.0, narration="The city grew fast."))
+    p = _plan(Beat("b1", "map", 0.0, 10.0, narration="The city grew fast."), view_3d=False)
     assert "tilts" not in spec_extra(p)["hybrid"]
 
 
@@ -49,7 +50,7 @@ def test_city_close_up_raises_buildings():
 
 def test_city_close_up_needs_a_place():
     b = Beat("b1", "map", 0.0, 14.0, narration="The old town grew around its harbour.", cam_frame="local")
-    assert plan_tilts(_plan(b)) == []
+    assert not any(w.get("buildings") for w in plan_tilts(_plan(b)))   # nowhere to dive: no city close-up (a terrain tilt instead)
 
 
 def test_city_close_up_does_not_wait_for_the_fly_in():
@@ -57,3 +58,41 @@ def test_city_close_up_does_not_wait_for_the_fly_in():
              camera=[CameraStep("fly_to", place="40.758,-73.985", t=5.3, dur=2.6)])
     w = plan_tilts(_plan(Beat("b0", "map", 0.0, 5.0, narration="Intro."), b))
     assert len(w) == 1 and w[0]["t_in"] < 6.0 and w[0]["buildings"]
+
+
+def test_3d_on_always_has_terrain_and_city_shots():
+    """Owner 2026-12-02: with 3D on, every video has a 3D terrain shot and a 3D city close-up, even when no word asks for one."""
+    from hybrid.plan import Layer
+    beats = [Beat("b1", "map", 0.0, 14.0, narration="Ask anyone what they picture.", cam_frame="country", cam_place="Ohio"),
+             Beat("b2", "footage", 14.0, 22.0, narration="Flat farmland.", clips=[Clip("stock_video:x")]),
+             Beat("b3", "map", 22.0, 38.0, narration="Drop south and east of it.", cam_frame="region", cam_place="Ohio",
+                  layers=[Layer("m", "marker", 23.0, place="39.96,-83.0", label="COLUMBUS")])]
+    w = plan_tilts(_plan(*beats))
+    assert sum(1 for x in w if x.get("buildings")) == 1 and sum(1 for x in w if not x.get("buildings")) == 1
+    city = next(x for x in w if x.get("buildings"))
+    assert (city["lon"], city["lat"]) == (-83.0, 39.96) and city["t_in"] > 22.0     # dives to the marker on the beat that has one
+    assert [x["t_in"] for x in w] == sorted(x["t_in"] for x in w)
+    assert plan_tilts(_plan(*beats, view_3d=False)) == []
+
+
+def test_csv_view_3d_rows_place_the_3d_shots():
+    """Owner 2026-12-02: the beat CSV can ask for the 3D shots itself (layer type view_3d, kind terrain / city)."""
+    from test_hybrid_beat_csv import HEAD, R
+    from hybrid.beat_csv import plan_from_csv, plan_to_csv
+    text = HEAD + R(beat="b1", row="beat", mode="map", start="0", end="20", place="Ohio", frame="country", text="Hello Ohio.") \
+        + R(beat="b1", row="layer", type="view_3d", kind="city", t="2", place="39.96,-83.0", hold="7") \
+        + R(beat="b2", row="beat", mode="map", start="20", end="40", place="Ohio", frame="region", text="More Ohio.") \
+        + R(beat="b2", row="layer", type="view_3d", kind="terrain", t="24", hold="9")
+    plan = plan_from_csv(text)
+    assert [v.kind for b in plan.beats for v in b.view3d] == ["city", "terrain"] and not any(b.layers for b in plan.beats)
+    plan.settings["view_3d"] = True
+    w = plan_tilts(plan)
+    assert len(w) == 2 and w[0]["buildings"] and (w[0]["lon"], w[0]["lat"]) == (-83.0, 39.96) and w[0]["t_out"] - w[0]["t_in"] <= 7.01
+    assert not w[1].get("buildings") and w[1]["t_in"] >= 24.0
+    assert plan_from_csv(plan_to_csv(plan)).to_dict()["beats"][0]["view3d"]      # saved and read back
+    bad = HEAD + R(beat="b1", row="beat", mode="map", start="0", end="20", place="Ohio", text="x") + R(beat="b1", row="layer", type="view_3d", kind="sky", t="2")
+    try:
+        plan_from_csv(bad)
+        raise AssertionError("kind sky should be refused")
+    except Exception as e:  # noqa: BLE001
+        assert "terrain or city" in str(e)

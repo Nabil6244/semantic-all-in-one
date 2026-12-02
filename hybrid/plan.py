@@ -134,6 +134,7 @@ class Beat:
     cam_frame: str = ""
     cam_move: str = ""
     chapter: int = 0            # long-form: the planning chapter this beat belongs to (0 = the plan has no chapters)
+    view3d: List["Layer"] = field(default_factory=list)  # 3D shots the beat CSV asks for (type view_3d, kind terrain / city); used only with the 3D view on
 
     @property
     def cards(self) -> List[Support]:
@@ -261,6 +262,9 @@ def _beat(raw: dict) -> Beat:
             value_from=None if lay.get("from") is None else float(lay["from"]), value_to=None if lay.get("to") is None else float(lay["to"]),
             format=str(lay.get("format", "")), anchor=str(lay.get("anchor", "")), until=lay.get("until", "beat_end"),
             hold=None if lay.get("hold") is None else float(lay["hold"]), params=dict(lay.get("params") or {})))
+    for v in raw.get("view3d") or []:
+        b.view3d.append(Layer(id=str(v.get("id", "")), type="view_3d", t=float(v.get("t", b.start)), place=str(v.get("place", "")),
+                              kind=str(v.get("kind", "")), hold=None if v.get("hold") is None else float(v["hold"])))
     for c in (raw.get("footage") or {}).get("clips") or []:
         b.clips.append(Clip(asset=str(c["asset"]), dur=None if c.get("dur") is None else float(c["dur"]), kenburns=bool(c.get("kenburns", False)), loop=bool(c.get("loop", False)),
                             reason=str(c.get("reason", ""))))

@@ -174,7 +174,8 @@ def _ask_picture(app, path) -> bool:
     dropped without a word. Ask for the picture now. True = a picture is set now."""
     import hybrid_host as host
     try:
-        lines = host.host_lines_from_csv(Path(path).read_text(encoding="utf-8-sig"))
+        with open(path, encoding="utf-8-sig") as fh:          # a quick look of its own; the import reads the file as before
+            lines = host.host_lines_from_csv(fh.read())
     except OSError:
         return False
     if not lines or _state(app) is None:

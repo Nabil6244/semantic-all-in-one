@@ -45,7 +45,7 @@ BEAT_EXTRA = {"geo_intent": "", "footage_intent": "", "overlay_intent": "", "tra
 
 # How long a layer stays when the CSV says neither `hold` nor `until` (the lengths composition_styles/hybrid_beats_prompt.txt promises).
 # Titles, fills and lines stay until their beat ends.
-DEFAULT_HOLD = {"stat": 4.5, "caption": 4.0, "marker": 9.0, "template": 6.0}
+DEFAULT_HOLD = {"stat": 4.5, "caption": 4.0, "marker": 9.0, "template": 6.0, "view_3d": 8.0}
 
 
 def is_beat_csv(text: str) -> bool:
@@ -87,6 +87,8 @@ def plan_to_csv(plan: HybridPlan) -> str:
                 label=lay.label, sub=lay.sub, text=lay.text, role=lay.role, kind=lay.kind, value_from=_num(lay.value_from), value_to=_num(lay.value_to),
                 format=lay.format, anchor=lay.anchor, until="" if lay.until == "beat_end" else (_num(lay.until) if isinstance(lay.until, (int, float)) else str(lay.until)),
                 hold=_num(lay.hold), extra=_extra(_layer_extra(lay)))
+        for v in b.view3d:
+            put(beat=b.id, row="layer", type="view_3d", id=v.id, t=_num(v.t), place=v.place, kind=v.kind, hold=_num(v.hold))
         for c in b.clips:
             put(beat=b.id, row="clip", asset=c.asset, dur=_num(c.dur), why=c.reason,
                 extra=_extra({k: True for k in ("kenburns", "loop") if getattr(c, k)}))
@@ -356,6 +358,15 @@ def plan_from_csv(text: str, words=(), duration: Optional[float] = None, *, note
                 notes.append(f"row {n}: the {what} words are spoken at {t:.1f}s, outside beat {b.id} ({b.start:.1f}-{b.end:.1f}s); it was placed at the start of the beat")
             else:
                 problems.append(f"row {n}: the {what} words are spoken at {t:.1f}s, outside beat {b.id} ({b.start:.1f}-{b.end:.1f}s): put the row under the beat it belongs to")
+    for b in beats:      # 3D shots are not drawn layers: they go to the beat's own list (used only with the 3D view on)
+        b.view3d = [l for l in b.layers if l.type == "view_3d"]
+        b.layers = [l for l in b.layers if l.type != "view_3d"]
+        for l in b.view3d:
+            if l.kind.strip().lower() not in ("terrain", "city"):
+                problems.append(f"beat {b.id}: a view_3d row needs kind terrain or city (got {l.kind!r})")
+            l.kind = l.kind.strip().lower()
+            if b.mode == "footage":
+                problems.append(f"beat {b.id}: a view_3d row belongs under a map or map_footage beat, not a footage beat")
     if problems:
         raise PlanError(problems)
     if not settings and timed_by_words:

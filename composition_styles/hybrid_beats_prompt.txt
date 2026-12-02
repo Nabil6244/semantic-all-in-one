@@ -41,7 +41,7 @@ Every row says which beat it belongs to (beat = b1, b2, b3 ... in order) and wha
 
 - row=layer: something drawn on the map (map and map_footage beats only).
     vo_anchor  the words it appears on: 2 to 5 words copied from ITS OWN BEAT'S text cell
-    type       hud_title, marker, zone_label, fill, line, stat or caption
+    type       hud_title, marker, zone_label, fill, line, stat, caption or view_3d
     and what that type needs (see LAYERS)
     until      leave empty (it leaves with its beat), after_footage (it is still there when
                the map comes back after the next footage), or end (until the video ends)
@@ -158,6 +158,12 @@ LAYERS
   it. NEVER type the number itself in the format: for 37 million write value_to=37 and
   format="0 MILLION PEOPLE". sub is the small caption. anchor: br, bl, tr, tl.
 - caption: text, anchor bc. At most 44 characters. Use sparingly.
+- view_3d: a 3D shot of the map (used when the app's 3D view is switched on). kind terrain
+  (the map tilts over the real land, best where the words describe hills, ridges, valleys,
+  coasts or mountains) or kind city (a dive into a place with its buildings rising in 3D;
+  place = that city or town, a name or "lat,lon"). hold = seconds (6 to 10). REQUIRED: every
+  CSV has at least ONE view_3d row with kind terrain and ONE with kind city, each under a
+  map or map_footage beat long enough to hold it, never on the same words as another one.
 
 PLACES
 - Real, well-known names exactly as an atlas spells them: Kenya, Nairobi, Lake Victoria.

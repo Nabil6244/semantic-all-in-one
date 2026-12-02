@@ -81,22 +81,82 @@ def _place_point(name: str) -> Optional[Tuple[float, float]]:
         return None
 
 
+def _tilt_window(plan: HybridPlan, b: Beat, city: bool) -> Tuple[float, float]:
+    x = float(plan.setting("dissolve_s"))
+    landed = max([c.t + float(c.dur or 0.0) for c in b.camera if c.action in ("fly_to", "push_in", "zoom_in", "zoom_out")] or [b.start])
+    # a city close-up flies to its own place as it dives (page.js), so it need not wait for the beat's camera to land
+    t_in = b.start + x + 0.3 if city else max(b.start + x + 0.3, landed + 0.2)
+    return t_in, b.end - x - 0.3
+
+
+def _city_target(b: Beat, any_place: bool = False) -> Optional[Tuple[float, float]]:
+    """Where a city close-up dives: the beat's own place on a local beat, else (when one is required) a marker's place."""
+    names = [b.cam_place] if b.cam_frame == "local" else []
+    if any_place:
+        marks = [l.place for l in b.layers if l.type == "marker" and l.place]
+        names += sorted(marks, key=lambda n: bool(_COORD.match(n)))      # a named place before bare coordinates
+    for name in names:
+        pt = _place_point(name)
+        if pt is not None:
+            return pt
+    return None
+
+
+def _city_tilt(t_in, t_out, n, target) -> Dict[str, float]:
+    return {"t_in": round(t_in, 3), "t_out": round(t_out, 3), "pitch": 60.0, "bearing": 0.0,
+            "rate": 4.0 if n % 2 == 0 else -4.0, "exaggeration": 1.0, "buildings": True, "zoom": CITY_ZOOM, "ramp": 2.4,
+            "lon": target[0], "lat": target[1]}
+
+
+def _terrain_tilt(t_in, t_out, n, frame) -> Dict[str, float]:
+    return {"t_in": round(t_in, 3), "t_out": round(t_out, 3), "pitch": 48.0 if n % 2 == 0 else 56.0,
+            "bearing": 0.0, "rate": 2.5 if n % 2 == 0 else -2.5, "exaggeration": TILT_EXAGGERATION.get(frame or "region", 2.0)}
+
+
+REQUIRED_GAP_S = 3.0
+DEFAULT_3D_HOLD = 8.0   # a CSV view_3d row with no hold
+CSV_3D_MIN_S = 3.0      # a CSV-asked 3D shot shorter than this (no room left in its beat) is left out    # a required 3D shot keeps at least this far from another one
+
+
 def plan_tilts(plan: HybridPlan) -> List[Dict[str, float]]:
-    """The tilt windows: [{t_in, t_out, pitch, bearing, rate, exaggeration}] in video seconds."""
+    """The tilt windows: [{t_in, t_out, pitch, bearing, rate, exaggeration}] in video seconds.
+
+    With the 3D view on, every video has at least one tilted 3D terrain shot AND one 3D city close-up (owner, 2026-12-02:
+    "3D map and lively map compulsory in each video when 3D is selected"). The narration's land / city words pick the beats
+    first; when none matches, the map beat with the most room takes the missing one (a city close-up dives to the beat's
+    place or one of its markers)."""
     out: List[Dict[str, float]] = []
     if not plan.setting("view_3d"):          # the 3D view is optional: off = the flat map exactly as before
         return out
-    x = float(plan.setting("dissolve_s"))
     last_end = -1e9
+    used = set()
+    for i, b in enumerate(plan.beats):        # the beat CSV's own view_3d rows come first, where and when it says
+        if b.mode == "footage":
+            continue
+        for v in b.view3d:
+            city = v.kind == "city"
+            lo, hi = _tilt_window(plan, b, city)
+            t_in = max(lo, float(v.t))
+            t_out = min(hi, t_in + float(v.hold or DEFAULT_3D_HOLD))
+            t_in, t_out = _free_part(t_in, t_out, out)
+            if t_out - t_in < CSV_3D_MIN_S:
+                continue
+            if city:
+                target = _place_point(v.place) if v.place else _city_target(b, any_place=True)
+                if target is None:
+                    continue
+                out.append(_city_tilt(t_in, t_out, len(out), target))
+            else:
+                out.append(_terrain_tilt(t_in, t_out, len(out), b.cam_frame))
+            used.add(i)
     for i, b in enumerate(plan.beats):
+        if any(w["t_in"] < b.end and b.start < w["t_out"] for w in out if i in used):
+            continue
         city = (b.cam_frame == "local") and bool(CITY_WORDS.search(b.narration or ""))
         if b.mode == "footage" or not (city or TERRAIN_WORDS.search(b.narration or "")):
             continue
-        landed = max([c.t + float(c.dur or 0.0) for c in b.camera if c.action in ("fly_to", "push_in", "zoom_in", "zoom_out")] or [b.start])
-        # a city close-up flies to its own place as it dives (page.js), so it need not wait for the beat's camera to land
-        t_in = b.start + x + 0.3 if city else max(b.start + x + 0.3, landed + 0.2)
-        t_out = b.end - x - 0.3
-        if t_out - t_in < TILT_MIN_S or t_in - last_end < TILT_GAP_S:
+        t_in, t_out = _tilt_window(plan, b, city)
+        if t_out - t_in < TILT_MIN_S or t_in - last_end < TILT_GAP_S or any(t_in < w["t_out"] + TILT_GAP_S and w["t_in"] < t_out + TILT_GAP_S for w in out):
             continue
         n = len(out)
         if city:
@@ -105,15 +165,53 @@ def plan_tilts(plan: HybridPlan) -> List[Dict[str, float]]:
             target = _place_point(b.cam_place)
             if target is None:                       # no place to dive to: a close-up of wherever the camera is would be wrong
                 continue
-            out.append({"t_in": round(t_in, 3), "t_out": round(t_out, 3), "pitch": 60.0, "bearing": 0.0,
-                        "rate": 4.0 if n % 2 == 0 else -4.0, "exaggeration": 1.0, "buildings": True, "zoom": CITY_ZOOM, "ramp": 2.4,
-                        "lon": target[0], "lat": target[1]})
+            out.append(_city_tilt(t_in, t_out, n, target))
         else:
-            out.append({"t_in": round(t_in, 3), "t_out": round(t_out, 3), "pitch": 48.0 if n % 2 == 0 else 56.0,
-                        "bearing": 0.0, "rate": 2.5 if n % 2 == 0 else -2.5,
-                        "exaggeration": TILT_EXAGGERATION.get(b.cam_frame or "region", 2.0)})
+            out.append(_terrain_tilt(t_in, t_out, n, b.cam_frame))
+        used.add(i)
         last_end = t_out
+    _require(plan, out, used, city=True)
+    _require(plan, out, used, city=False)
+    out.sort(key=lambda w: w["t_in"])
     return out
+
+
+def _free_part(t_in: float, t_out: float, taken: List[Dict[str, float]]) -> Tuple[float, float]:
+    """The longest part of [t_in, t_out] at least REQUIRED_GAP_S clear of every 3D shot already planned."""
+    parts = [(t_in, t_out)]
+    for w in taken:
+        lo, hi = w["t_in"] - REQUIRED_GAP_S, w["t_out"] + REQUIRED_GAP_S
+        parts = [q for a, b in parts for q in ((a, min(b, lo)), (max(a, hi), b)) if q[1] > q[0]]
+    return max(parts, key=lambda q: q[1] - q[0], default=(t_in, t_in))
+
+
+def _require(plan: HybridPlan, out: List[Dict[str, float]], used: set, city: bool) -> None:
+    """Add the missing kind of 3D shot in the free stretch of map with the most room (a long beat can hold both kinds)."""
+    if any(bool(w.get("buildings")) == city for w in out):
+        return
+    best = None
+    for i, b in enumerate(plan.beats):
+        if b.mode == "footage":
+            continue
+        t_in, t_out = _free_part(*_tilt_window(plan, b, city), out)
+        if t_out - t_in < TILT_MIN_S + (2.0 if city else 0.0):
+            continue
+        target = _city_target(b, any_place=True) if city else None
+        if city and target is None:
+            continue
+        named = city and any(l.type == "marker" and l.place and not _COORD.match(l.place) for l in b.layers)
+        score = (named, t_out - t_in)        # a city close-up prefers a beat that names a real place
+        if best is None or score > best[0]:
+            best = (score, i, t_in, t_out, target)
+    if best is None:
+        return
+    _score, i, t_in, t_out, target = best
+    b = plan.beats[i]
+    out.append(_city_tilt(t_in, t_out, len(out), target) if city else _terrain_tilt(t_in, t_out, len(out), b.cam_frame))
+    used.add(i)
+
+
+_COORD = re.compile(r"^\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*$")
 
 
 def spec_extra(plan: HybridPlan) -> dict:
