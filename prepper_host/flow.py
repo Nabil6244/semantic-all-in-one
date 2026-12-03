@@ -204,6 +204,9 @@ def have(key, ext="png"):
 def _up(tries=3):
     """Is an engine listening? A busy engine can be slow to answer: a few patient tries before saying no, because 'no'
     starts a second engine that replaces the app's (and stops the app's Flow work)."""
+    from providers.flow.engine_manager import _port_listening
+    if _port_listening(8787):        # the port is held: a busy engine, never a missing one (owner, 2026-12-03)
+        return True
     for i in range(tries):
         try:
             urllib.request.urlopen("http://127.0.0.1:8787/", timeout=6)
@@ -349,6 +352,17 @@ class Session:
                 if any(m.get("type") == "GENERATE_DONE" or m.get("generateError") for m in events):
                     break
                 if not self.client.is_alive():
+                    if _up(tries=1):     # only the connection dropped; the engine and its Chrome still work: reconnect
+                        try:
+                            unsub()
+                            from providers.flow.client import FlowClient
+                            self.client = FlowClient(URL, log=lambda m: None)
+                            self.client.connect(timeout=30)
+                            unsub = self.client.subscribe(events.append)
+                            self.log("prepper host: lost the Flow connection while it worked; reconnected, still waiting")
+                            continue
+                        except Exception:  # noqa: BLE001
+                            pass
                     self.log("prepper host: the Flow engine closed during the batch; what arrived is kept, the rest is retried")
                     break
                 sig = (len(events), _activity(out_dir))

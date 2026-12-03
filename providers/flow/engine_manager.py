@@ -272,6 +272,17 @@ class FlowEngineManager:
                 probe.connect(timeout=1.5)
             except FlowClientError:
                 probe = None
+            if probe is None and _port_listening(self.port):
+                # Something holds the port but did not answer in 1.5 s: a Flow engine busy driving Chrome. Spawning a
+                # second one here used to replace it and close its Chrome mid-batch (owner, 2026-12-03: credits lost).
+                # Give it time to answer instead; it is never replaced while it holds the port.
+                probe = self._connect_patiently()
+            if probe is not None and _engine_busy(probe):
+                # A live batch (this app's or another copy's): never retire it -- that closes its Chrome and throws
+                # away the videos Flow is making. Reuse it; callers wait for its batch before sending their own.
+                self._client = probe
+                self.log("[FLOW] A Flow engine is running a batch: using it as it is (it is not restarted mid-batch).")
+                return probe
             if probe is not None and not self._running_engine_is_current(probe):
                 # Node only loads code at start: an engine left running across
                 # an app update keeps executing its OLD code (measured: a
@@ -350,6 +361,21 @@ class FlowEngineManager:
                     time.sleep(0.5)
 
             raise FlowEngineError(f"Flow engine did not become ready in time: {last_error}")
+
+    def _connect_patiently(self, wait_s: float = 90.0) -> Optional["FlowClient"]:
+        """Connect to a busy engine that holds the port, trying for up to wait_s; None when it never answers."""
+        deadline = time.time() + wait_s
+        while time.time() < deadline:
+            c = FlowClient(self.url, log=self.log)
+            try:
+                c.connect(timeout=10.0)
+                return c
+            except FlowClientError:
+                if not _port_listening(self.port):
+                    return None
+                time.sleep(3.0)
+        self.log("[FLOW] The Flow engine on the port never answered; it is left running and not replaced.")
+        raise FlowEngineError("The Flow engine is busy and did not answer. Wait for its batch to finish and try again.")
 
     def _running_engine_is_current(self, client: "FlowClient", wait_s: float = 1.5) -> bool:
         """True when the engine answering on our port reports the same code
@@ -515,3 +541,22 @@ class FlowEngineManager:
             return self._client
         self.log("[FLOW] Engine not running — starting it now.")
         return self.start()
+
+
+def _port_listening(port: int, host: str = "127.0.0.1") -> bool:
+    """Is a process accepting connections on the port? The kernel accepts even while Node's event loop is busy, so this
+    tells a busy engine from a missing one (an HTTP or WebSocket answer does not)."""
+    import socket
+    try:
+        with socket.create_connection((host, int(port)), timeout=2.0):
+            return True
+    except OSError:
+        return False
+
+
+def _engine_busy(client: "FlowClient") -> bool:
+    """True when the engine says a batch is running (unknown counts as busy: never retire what we cannot read)."""
+    try:
+        return bool(client.get_state().get("running"))
+    except Exception:  # noqa: BLE001
+        return True

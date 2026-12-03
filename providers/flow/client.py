@@ -96,7 +96,8 @@ class FlowClient:
 
     async def _connect_and_listen(self) -> None:
         try:
-            async with websockets.connect(self.url, open_timeout=10) as ws:
+            # a busy engine answers pings late: the 20 s default dropped live batches (owner, 2026-12-03)
+            async with websockets.connect(self.url, open_timeout=10, ping_interval=30, ping_timeout=300) as ws:
                 self._ws = ws
                 self._connected.set()
                 async for raw in ws:
