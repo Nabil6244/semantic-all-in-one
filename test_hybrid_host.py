@@ -30,7 +30,9 @@ def test_chapters_by_length_without_headings():
 def test_headings_start_chapters_and_are_not_spoken():
     s = "Chapter 1: The river\nThe town grew by the river. It had a mill.\n\nChapter 2: The bridge\nThen came the bridge. It took ten years."
     rows = host.script_rows(s)
-    assert [r["group"] for r in rows if r["say"]] == [0, 0, 1, 1]
+    # one clip per appearance (owner, 2026-12-03): short sentences that fit share that clip
+    assert [(r["line"], r["group"]) for r in rows if r["say"]] == [
+        ("The town grew by the river. It had a mill.", 0), ("Then came the bridge. It took ten years.", 1)]
     assert "Chapter" not in " ".join(r["line"] for r in rows)
 
 
@@ -139,7 +141,7 @@ def test_parts_in_the_beat_csv_mark_chapters():
     starts = host.chapter_starts_from_csv(csv_text)
     assert starts == ["Then came the bridge. It took ten years."]
     rows = host.script_rows(host.script_from_beat_csv(csv_text), starts)
-    assert [r["line"] for r in rows if r["say"] and r["group"] == 1][0] == "Then came the bridge."
+    assert [r["line"] for r in rows if r["say"] and r["group"] == 1] == ["Then came the bridge. It took ten years."]
 
 
 def test_host_prompt_file_exists():
@@ -161,7 +163,7 @@ def test_csv_host_rows_are_the_host_lines():
     script = host.script_from_beat_csv(_HOST_CSV)
     rows = host.script_rows(script, said)
     assert [(r["line"], r["group"]) for r in rows if r["say"]] == [
-        ("The town grew by the river.", 0), ("It took ten years.", 1), ("Nobody expected that.", 1)]
+        ("The town grew by the river.", 0), ("It took ten years. Nobody expected that.", 1)]
     assert " ".join(r["line"] for r in rows).split() == script.split()
 
 
@@ -220,3 +222,14 @@ def test_split_map_footage_beat_keeps_a_valid_card(tmp_path, fake_mp4):
     assert first.mode == "map" and not first.cards
     assert second.mode == "map_footage" and [s.asset for s in second.cards] == ["stock_image:railroad", "stock_image:fence"]
     assert not [f for f in validate_plan(plan) if "supporting card" in str(getattr(f, "message", f))]
+
+
+def test_one_clip_per_appearance_never_two_joined():
+    """Two Flow clips joined back to back make the host's pose jump (owner, 2026-12-03): a long host line gives ONE clip
+    and the narrator voice reads the rest."""
+    long = ("Ask most Americans to picture Ohio, and they see the same thing: flat cornfields, straight interstate "
+            "highways, and gray industrial cities stretching toward Lake Erie.")
+    rows = host.script_rows(long + " The rest is narration.", host.Said([long]))
+    said = [r for r in rows if r["say"]]
+    assert len(said) == 1 and len(said[0]["line"].split()) <= host.HOST_MAX_WORDS
+    assert " ".join(r["line"] for r in rows).split() == (long + " The rest is narration.").split()

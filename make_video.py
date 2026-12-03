@@ -459,6 +459,7 @@ def main(argv=None) -> int:
     r.add_argument("--music", default="", help="a music track (Product Trailer, Kids Learn, City Timelapse, Roblox Cinema, Health Cinema)")
     r.add_argument("--title", default="")
     r.add_argument("--host-setting", default="", help="Hybrid Map: where the host sits in his clips, e.g. 'sitting in a desk chair in a study, a world map behind'")
+    r.add_argument("--project", default="", help="an existing project folder to finish (its voice, host clips and fetched scenes are reused)")
     r.add_argument("--view-3d", action="store_true", help="Hybrid Map: the optional 3D view (tilted terrain, city buildings)")
     r.add_argument("--host", default="", help="Hybrid Map: a host picture; the host speaks the opening and chapter starts and voices the video (--voice not needed)")
     r.add_argument("--out", default="", help="copy the finished video here (.mp4)")

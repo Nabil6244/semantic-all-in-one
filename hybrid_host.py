@@ -33,7 +33,10 @@ from typing import Any, Callable, Dict, List, Optional
 VOICES = (("Algenib", "man"), ("Charon", "man"), ("Achird", "man"), ("Orus", "man"), ("Fenrir", "man"),
           ("Kore", "woman"), ("Aoede", "woman"), ("Leda", "woman"), ("Zephyr", "woman"), ("Sulafat", "woman"))
 EDGE_FALLBACK = {"man": "en-US-AndrewNeural", "woman": "en-US-AvaNeural"}
-HOST_MAX_WORDS = 36        # the most the host says in one appearance (two Flow clips of at most 18 words)
+HOST_MAX_WORDS = 18        # the most the host says in one appearance: ONE Flow clip (at most 18 words)
+# One clip per appearance (owner, 2026-12-03): two Flow clips joined back to back jump (his pose and hands change at
+# the join). Whatever is left of a longer host line is read by the narrator voice over the map / footage.
+CLIPS_PER_APPEARANCE = 1
 CHAPTER_WORDS = 650        # no headings: a new chapter (and a host appearance) about every 4-5 minutes of speech
 LAST_CHAPTER_MIN = 250     # ...but never one this close to the end
 CREDITS_PER_CLIP = 10
@@ -281,7 +284,7 @@ def script_rows(script: str, starts=()) -> List[Dict[str, Any]]:
                 taken.append(sents[i][0])
                 words += len(sents[i][0].split())
                 i += 1
-            pieces = [p for t in taken for p in fv.chunks(t)][:3]
+            pieces = _one_clip(taken)
             said = " ".join(pieces).split()
             rest = " ".join(taken).split()[len(said):]
             rows += [{"line": p, "say": True, "group": group} for p in pieces]
@@ -293,8 +296,24 @@ def script_rows(script: str, starts=()) -> List[Dict[str, Any]]:
     return rows
 
 
+def _one_clip(sentences) -> List[str]:
+    """What the host says in one appearance, as its clip line(s): whole sentences while they fit one clip (HOST_MAX_WORDS),
+    else the first clip-sized piece of the first sentence. The rest is read by the narrator voice."""
+    from prepper_host import flowvoice as fv
+    out, n = [], 0
+    for t in sentences:
+        w = len(t.split())
+        if out and n + w > HOST_MAX_WORDS:
+            break
+        if not out and w > HOST_MAX_WORDS:
+            return fv.chunks(t)[:CLIPS_PER_APPEARANCE]
+        out.append(t)
+        n += w
+    return [" ".join(out)] if out else []
+
+
 def _said_rows(sents, said) -> List[Dict[str, Any]]:
-    """Voice rows when the CSV names the host's lines: each run of his sentences is one appearance (at most three clips;
+    """Voice rows when the CSV names the host's lines: each run of his sentences is one appearance (ONE clip;
     any more of it is read by the narrator voice)."""
     from prepper_host import flowvoice as fv
     rows: List[Dict[str, Any]] = []
@@ -304,7 +323,7 @@ def _said_rows(sents, said) -> List[Dict[str, Any]]:
     def flush():
         if not run:
             return
-        pieces = [p for t in run for p in fv.chunks(t)][:3]
+        pieces = _one_clip(run)
         said_words = " ".join(pieces).split()
         rest = " ".join(run).split()[len(said_words):]
         rows.extend({"line": p, "say": True, "group": group} for p in pieces)

@@ -430,6 +430,15 @@ class Runner:
             app._import_claude_csv_path(Path(self.job["csv"]), source_label="uploaded")
             self.press_done()
             return
+        if (self.job.get("project") and self.job.get("csv") and self.job["style"] == "hybrid" and not getattr(self, "csv_reloaded", False)
+                and hasattr(app, "_hybrid_browse_file") and action not in ("hybrid_load_csv",)):
+            # An existing project opened to finish it: its button says Generate, but the job's (fixed) CSV must be read first,
+            # else the old plan renders again (and a host run stops: "Load your beat CSV first").
+            self.csv_reloaded = True
+            self.say("load the CSV", Path(self.job["csv"]).name)
+            app._hybrid_browse_file()
+            self.press_done()
+            return
         if getattr(self, "disk_full", False):   # pressing again only fails again (the 2026-11-24 night lost 1 h 20 min to three such presses)
             self.fail(f"the disk is full ({_free_gb(self.ws.final_dir):.1f} GB free); free some space, then open the project and press Render")
             return
