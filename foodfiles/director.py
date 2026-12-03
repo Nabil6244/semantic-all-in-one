@@ -1,6 +1,7 @@
 """The Food Files director: spoken lines + word times -> timed shots, pictures to make, reveal times and sound cues.
 
-Rhythm (reference study, docs/food_files/REFERENCE_AND_PLAN.md): a cut every ~4-5 s, host on screen ~35-40 %, every item
+Rhythm (reference study, docs/food_files/REFERENCE_AND_PLAN.md): a cut every ~4-5 s, host on screen ~30 % (never > ~4 s at a time:
+Happy Meal toys study, docs/food_files/HAPPY_MEAL_GAPS.md), every item
 opens on a #N card, a year + place line gets a map, money / counts get a big number, "sued / settled / recalled" gets a
 stamp, a long host line becomes host + punch-in (a jump cut), captions 2-4 words with one yellow keyword.
 An empty cell is decided here; a filled cell always wins.
@@ -11,22 +12,26 @@ from prepper_host import director as PD
 from . import csvplan, icons
 
 key_of = PD.key_of
-MAX_SHOT = {"host": 6.0, "split": 6.0, "pip": 6.0, "scene": 5.5, "photo": 6.5, "map": 7.0, "folder": 11.0, "headline": 8.0,
+HOST_STAY = 4.0      # the reference never keeps the host on screen longer than ~4 s at a time (Happy Meal toys study)
+MAX_SHOT = {"host": HOST_STAY, "split": 6.0, "pip": 6.0, "scene": 5.5, "photo": 6.5, "map": 7.0, "folder": 11.0, "headline": 8.0,
             "quote": 9.0, "tweet": 9.0, "big": 6.5, "flow": 10.0, "explain": 11.0, "timeline": 11.0, "number": 3.0,
             "next": 4.0, "title": 6.0, "page": 8.0, "clip": 7.0, "compare": 8.0, "evidence": 8.0, "symptoms": 8.0, "states": 8.0,
-            "browser": 8.0, "scale": 7.0, "beforeafter": 8.0, "tally": 7.0, "scene2d": 7.0}
+            "browser": 8.0, "scale": 7.0, "beforeafter": 8.0, "tally": 7.0, "scene2d": 7.0, "calendar": 9.0, "price": 8.0,
+            "tag": 8.0, "ruler": 9.0, "meter": 8.0, "xlist": 9.0}
 MIN_SHOT = 1.6
 MOVES = ("push_in", "pan_right", "pull_out", "pan_left", "push_in_low", "drift")
 TONES = {"number": "cream", "title": "red", "next": "dark", "map": "dark", "folder": "dark", "headline": "navy",
          "quote": "dark", "tweet": "navy", "big": "dark", "flow": "dark", "explain": "cream", "timeline": "cream", "page": "navy",
          "clip": "dark", "compare": "dark", "evidence": "dark", "symptoms": "dark", "states": "dark", "browser": "navy",
-         "scale": "cream", "beforeafter": "dark", "tally": "dark"}
+         "scale": "cream", "beforeafter": "dark", "tally": "dark", "calendar": "cream", "price": "dark", "tag": "dark",
+         "ruler": "cream", "meter": "cream", "xlist": "dark"}
 STOP = {"the", "a", "an", "of", "in", "on", "to", "and", "or", "it", "is", "was", "that", "this", "but", "so", "for", "with",
         "at", "by", "from", "as", "be", "are", "were", "they", "he", "she", "you", "we", "i", "its", "it's", "just", "then",
         "had", "has", "have", "their", "his", "her", "them", "there", "what", "which", "who", "if", "not", "do", "did"}
 AUTO_STAMPS = (("settled", "SETTLED"), ("sued", "SUED"), ("recalled", "RECALLED"), ("recall", "RECALLED"),
                ("banned", "BANNED"), ("ban ", "BANNED"), ("pulled from", "PULLED"), ("shut down", "SHUT DOWN"),
                ("bankrupt", "BANKRUPT"), ("died", "FATAL"))
+CAL_DAY = (r"^\s*(mon|tue|wed|thu|fri|sat|sun|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\s*$")
 CASE_LABELS = ("filed by", "against", "outcome", "plaintiff", "defendant", "why", "claim", "verdict", "settled", "court")
 PHOTO_LOOK = ("Photorealistic documentary photo, natural light, true-to-life textures, sharp focus, no text, no captions, "
               "no watermark")
@@ -91,6 +96,8 @@ def pick_shot(r, k, rows, history):
         labels = " ".join(i["label"].lower() for i in items)
         if any(c in labels for c in CASE_LABELS):
             return "folder"
+        if len(items) >= 2 and all(i["label"].startswith(">") or re.match(CAL_DAY, i["label"].lower()) for i in items):
+            return "calendar"
         if all(i["eq"] for i in items) and sum(1 for i in items if icons.key_of(i["label"])) >= max(1, len(items) - 1):
             return "explain"
         if len(items) <= 2 and any(csvplan.number_of(i["label"]) is not None or csvplan.number_of(i["value"]) is not None
@@ -145,8 +152,12 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
         return k
 
     move_i = 0
+    teasers = teaser_rows(rows)
     for k, (r, sp) in enumerate(zip(rows, spans)):
         kind = pick_shot(r, k, rows, history)
+        if k in teasers and kind == "host":
+            kind = "photo"                         # a cold-open teaser shows the item it names
+            r = dict(r, find=r.get("find") or teasers[k])
         if kind == "thumbnail":
             continue
         if kind == "headline" and r.get("url"):
@@ -169,6 +180,8 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
         n = max(1, int(round((t1 - t0) / cap + 0.3))) if (t1 - t0) > cap * 1.15 else 1
         if kind in csvplan.CARD_SHOTS and n > 1:   # a card keeps the first `cap` seconds, the rest is the host
             bounds = [t0, min(t1, t0 + cap)] + ([t1] if t1 > t0 + cap else [])
+        elif kind == "host":
+            bounds = host_bounds(t0, t1)
         else:
             bounds = [t0 + (t1 - t0) * i / n for i in range(n + 1)]
         for i in range(len(bounds) - 1):
@@ -176,6 +189,8 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
             # The rest of a long line shows what the words say (a Flow picture of it), not a still of the host: owner
             # 2026-11-23, "still image where it should be a video or Flow image of things that are in narration" (1:24).
             sk = kind if i == 0 else ("host" if kind == "host" else ("scene" if kind in csvplan.CARD_SHOTS else kind))
+            if kind == "host" and i % 2 == 1:
+                sk = "scene"        # a long host line: host ~4 s, then a picture of what he says, then back to him
             shot = {"t0": round(a, 3), "t1": round(b, 3), "kind": sk, "row": k, "move": MOVES[move_i % len(MOVES)]}
             move_i += 1
             if sk == "host" and history and history[-1] == "host":
@@ -232,7 +247,11 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
             if i == 0 and sk == "host" and r["title"]:
                 shot["banner"] = {"text": r["title"], "at": round(a + 0.15, 3)}
             if i == 0:
-                if r["note"] and sk not in ("tweet",):
+                if r["note"] and sk in ("photo", "clip") and shot.get("card") is not None:
+                    # several handwritten notes / speech bubbles beside the picture, each on its word (gap C1-C2)
+                    shot["card"]["notes"] = side_notes(r["note"], words, sp, a, b)
+                    sfx.extend({"t": n["at"], "name": "pop"} for n in shot["card"]["notes"])
+                elif r["note"] and sk not in ("tweet",):
                     shot["note"] = {"text": r["note"], "at": round(_when(words, sp["w0"], sp["w1"], r["note"], a, b, 0.3), 3),
                                     "red": "!" in r["note"] or r["note"].startswith("...")}
                 if r["name"] and sk in ("host", "split", "scene", "photo"):
@@ -265,6 +284,7 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
                 sfx.append({"t": a, "name": "whoosh"})
                 for it in shot.get("card", {}).get("items", []):
                     sfx.append({"t": it["at"], "name": "tick" if sk in ("folder", "timeline", "flow") else "pop"})
+                sfx.extend(act_sfx(shot.get("card")))
             shots.append(shot)
             history.append(sk)
     # merge slivers into the shot before (no flicker); cards keep their own time
@@ -282,8 +302,80 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
             merged.append(s)
     if merged:
         merged[0]["t0"] = 0.0
+    alternate_tones(merged)
     return {"size": list(size), "fps": fps, "duration": round(duration, 3), "title": title, "brand": brand, "shots": merged,
             "sfx": sorted(sfx, key=lambda e: e["t"]), "pictures": pictures, "rows": rows, "chapters": []}
+
+
+HOST_CUT_OVER = 5.5   # host lines up to this long stay whole (a cut would leave two slivers)
+PICTURE_STAY = 3.0
+
+
+def host_bounds(t0, t1):
+    """A long host line: him for HOST_STAY s, a picture of what he says for up to PICTURE_STAY s, him again, ... The last
+    piece takes any sliver (< MIN_SHOT) so nothing flickers."""
+    if t1 - t0 <= HOST_CUT_OVER:
+        return [t0, t1]
+    bounds, t, i = [t0], t0, 0
+    while t1 - t > 1e-6:
+        step = HOST_STAY if i % 2 == 0 else PICTURE_STAY
+        nxt = min(t1, t + step)
+        if t1 - nxt < MIN_SHOT:
+            nxt = t1
+        bounds.append(nxt)
+        t, i = nxt, i + 1
+    return bounds
+
+
+FIXED_TONE = {"number": "cream", "title": "red"}          # drawn the same every time; the next card works around them
+FLIP_TONE = {"cream": "dark", "dark": "cream", "navy": "cream", "red": "dark"}
+PICTURE_BG = ("photo", "clip", "scene", "scene2d", "next", "split", "pip", "host")
+
+
+def alternate_tones(shots):
+    """Cream and dark backgrounds take turns: a drawn card right after another drawn card on the same background flips to
+    the other one (reference: neighbouring graphics never look alike). Photos, clips and the host break the run."""
+    prev = None
+    n = 0
+    for s in shots:
+        if s["kind"] in PICTURE_BG or not s.get("tone") and s["kind"] not in FIXED_TONE:
+            prev = None
+            continue
+        tone = FIXED_TONE.get(s["kind"]) or s["tone"]
+        if prev is not None and tone == prev and s["kind"] not in FIXED_TONE:
+            s["tone"] = tone = FLIP_TONE.get(tone, "dark")
+            n += 1
+        prev = tone
+    return n
+
+
+def teaser_rows(rows):
+    """Cold-open lines (before the title card) that name a later item -> {row index: that item's find words}, so the teaser
+    shows the item's real photo, not the host (reference: the riot card and the burnt-wrist card come before the title).
+    Row 0 stays the host's hook. Only rows with no shot, picture or card of their own."""
+    title_i = next((i for i, r in enumerate(rows) if r.get("shot") == "title"), None)
+    if not title_i:
+        return {}
+    items = [(r.get("find") or r.get("name") or "", f"{r.get('find', '')} {r.get('name', '')}")
+             for r in rows[title_i:] if r.get("item") or r.get("shot") == "number"]
+    common = {_tok(w) for w in " ".join(r["line"] for r in rows[title_i:title_i + 1]).split()} | \
+             {_tok(w) for w in str(rows[title_i].get("title", "")).replace("|", " ").split()}
+    out = {}
+    for i in range(1, title_i):
+        r = rows[i]
+        if r.get("shot") not in ("", None) or r.get("visual") or r.get("rows") or r.get("place"):   # a host row stays the host
+            continue
+        said = {_tok(w).rstrip("s") for w in r["line"].split()}
+        best, hits = None, 0
+        for name, words_of in items:       # the item's find words and its name both count ("fitness band" ~ STEP-IT BAND)
+            keys = {_tok(w).rstrip("s") for w in words_of.split()} - {c.rstrip("s") for c in common} - STOP - {""}
+            keys = {k for k in keys if len(k) >= 4}
+            h = len(keys & said)
+            if h > hits:
+                best, hits = name, h
+        if best:
+            out[i] = best
+    return out
 
 
 def _items(r, words, sp, a, b, spread=0.75):
@@ -301,7 +393,53 @@ def _items(r, words, sp, a, b, spread=0.75):
         items[j]["at"] = max(items[j]["at"], items[j - 1]["at"] + 0.45)
     for it in items:
         it["at"] = min(it["at"], max(a, b - 0.8))
+        _time_acts(it.get("acts"), it["at"], words, sp, a, b)
     return items
+
+
+def _time_acts(acts, after, words, sp, a, b):
+    """Later changes on an item (red X, strike, tick, stamp, ring) land on their spoken word; without one, a beat after the
+    item. Never before the item is up, never in the last 0.3 s of the shot."""
+    for k, ac in enumerate(acts or []):
+        fallback = after + 1.0 + 0.6 * k
+        at = _when(words, sp["w0"], sp["w1"], ac["word"], a, b, -1.0) if ac.get("word") else fallback
+        if at < a:                       # the word was not said in this row
+            at = fallback
+        ac["at"] = round(min(max(at, after + 0.4), max(after + 0.4, b - 0.3)), 3)
+    return acts
+
+
+def side_notes(text, words, sp, a, b):
+    """'BRIGHTER; MORE COLORFUL@colorful; "WHAT THE F--?!"@heard' -> notes beside a photo / clip, in order, each on its
+    word (`@word`, else the note's own first word, else spread over the shot). A part in double quotes is a comic speech
+    bubble (what someone said or heard); the rest are handwritten notes. '!' or a leading '...' makes a note red."""
+    parts = [p.strip() for p in str(text or "").split(";") if p.strip()][:5]
+    out, last = [], a + 0.2
+    for j, p in enumerate(parts):
+        word = ""
+        m = re.search(r"@([^@\"“”]+)$", p)
+        if m:
+            word, p = m.group(1).strip(), p[:m.start()].strip()
+        bubble = bool(re.match(r'^["“].*["”]$', p))
+        body = p.strip('"“” ') if bubble else p
+        if not body:
+            continue
+        frac = 0.15 + 0.65 * j / max(1, len(parts))
+        at = _when(words, sp["w0"], sp["w1"], word or body, a, b, frac)
+        at = min(max(at, last + 0.5 if out else a + 0.3), max(a + 0.3, b - 0.5))
+        out.append({"text": body, "at": round(at, 3), "kind": "bubble" if bubble else "note",
+                    "red": (not bubble) and ("!" in body or body.startswith("..."))})
+        last = at
+    return out
+
+
+def act_sfx(card):
+    """A sound for every later change on a card: X / stamp thump, the lighter ones pop."""
+    out = []
+    for it in (card or {}).get("items", []) + [card or {}]:
+        for ac in it.get("acts") or []:
+            out.append({"t": ac["at"], "name": "stamp" if ac["do"] in ("x", "stamp") else "pop"})
+    return out
 
 
 def _card(kind, r, words, sp, a, b, pictures):
@@ -314,7 +452,8 @@ def _card(kind, r, words, sp, a, b, pictures):
     if kind == "next":
         return {"text": title}
     if kind == "photo":
-        return {"caption": r["rows"] or title, "header": ""}
+        cap, acts = csvplan.split_acts(r["rows"])
+        return {"caption": cap or title, "header": "", "acts": _time_acts(acts, a + 0.4, words, sp, a, b)}
     if kind == "map":
         place = r["place"]
         city = place.split(",")[0].strip() if "," in place else ""
@@ -378,8 +517,10 @@ def _card(kind, r, words, sp, a, b, pictures):
             extra = {"value": m.group(1), "num": csvplan.number_of(m.group(1)), "label": m.group(2)} if m else None
         return {"text": text, "spans": spans, "name": r["name"] or "user", "handle": title or "@user", "date": r["year"],
                 "extra": extra}
-    if kind in ("big", "flow", "timeline"):
+    if kind in ("big", "flow", "timeline", "calendar", "price", "tag", "ruler", "xlist"):
         return {"items": _items(r, words, sp, a, b), "header": title}
+    if kind == "meter":
+        return {"items": _items(r, words, sp, a, b), "header": title, "icon": icons.key_of(r["name"] or r.get("find") or "") or ""}
     if kind == "explain":
         items = _items(r, words, sp, a, b, 0.8)
         for it in items:

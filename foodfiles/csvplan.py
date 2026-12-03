@@ -60,10 +60,11 @@ from pathlib import Path
 
 SHOTS = ("host", "title", "number", "next", "photo", "scene", "map", "folder", "headline", "quote", "tweet", "big", "flow",
          "explain", "timeline", "page", "clip", "compare", "evidence", "symptoms", "states", "browser", "scale",
-         "beforeafter", "tally", "scene2d", "split", "pip", "thumbnail")
+         "beforeafter", "tally", "scene2d", "calendar", "price", "tag", "ruler", "meter", "xlist", "split", "pip",
+         "thumbnail")
 CARD_SHOTS = ("title", "number", "next", "photo", "map", "folder", "headline", "quote", "tweet", "big", "flow", "explain",
               "timeline", "page", "clip", "compare", "evidence", "symptoms", "states", "browser", "scale", "beforeafter", "tally",
-              "scene2d")
+              "scene2d", "calendar", "price", "tag", "ruler", "meter", "xlist")
 PICTURE_SHOTS = ("scene", "split", "pip")
 COLS = ("line", "shot", "item", "title", "name", "year", "place", "visual", "stamp", "note", "rows", "source", "find", "url")
 ALIASES = {"text": "line", "narration": "line", "sentence": "line", "voice": "line", "type": "shot", "layout": "shot",
@@ -79,7 +80,10 @@ SHOT_ALIASES = {"broll": "scene", "b-roll": "scene", "picture": "photo", "image"
                 "splitcompare": "compare", "bags": "evidence", "evidencebags": "evidence", "symptom": "symptoms",
                 "multistate": "states", "statesmap": "states", "faq": "browser", "website": "browser", "weight": "scale",
                 "dial": "scale", "before": "beforeafter", "before/after": "beforeafter", "count": "tally", "counter": "tally",
-                "cartoon": "scene2d", "mini": "scene2d", "miniscene": "scene2d", "flatscene": "scene2d", "flat": "scene2d"}
+                "cartoon": "scene2d", "mini": "scene2d", "miniscene": "scene2d", "flatscene": "scene2d", "flat": "scene2d",
+                "days": "calendar", "cal": "calendar", "equation": "price", "cost": "price", "pricetag": "tag",
+                "label": "tag", "range": "ruler", "numberline": "ruler", "ages": "ruler", "gauge": "meter", "limit": "meter",
+                "tube": "meter", "rules": "xlist", "list": "xlist", "checklist": "xlist", "banned": "xlist"}
 COLOURS = ("red", "green", "yellow", "white")
 
 
@@ -126,11 +130,31 @@ def script_of(rows):
     return " ".join(r["line"] for r in rows if r["line"] and r.get("shot") != "thumbnail")
 
 
+ACTIONS = ("x", "tick", "strike", "stamp", "circle")
+_ACT = re.compile(r"!(x|tick|strike|stamp|circle)(?![\w])(?:=([^@!;]*))?(?:@([^!;]*))?", re.I)
+
+
+def split_acts(text):
+    """'SUN 10 !x@ten' -> ('SUN 10', [{"do": "x", "text": "", "word": "ten"}]).
+
+    A change made later on an item already on screen, landing on a spoken word (reference: Steve Talks Food, Happy Meal
+    toys — the red X over SUN 10, FREE struck out for 10¢, a tick on a filled meter, a stamp on one card):
+      !x@word  a red X drawn over it        !strike=10¢@word  struck out, the new words stamped beside it
+      !tick@word  a green tick              !stamp=NOT THIS TIME@word  a rubber stamp on it
+      !circle@word  a red marker ring round it.  `@word` is optional (then it lands a beat after the item)."""
+    acts = []
+    for m in _ACT.finditer(str(text or "")):
+        acts.append({"do": m.group(1).lower(), "text": (m.group(2) or "").strip(), "word": (m.group(3) or "").strip()})
+    clean = re.sub(r"\s{2,}", " ", _ACT.sub("", str(text or ""))).strip()
+    return clean, acts
+
+
 def parse_rows(text):
-    """'A = 1; +B = 2 !red' -> [{"label","value","colour","join"}] (label = left of '=', value = right)."""
+    """'A = 1; +B = 2 !red; C !x@word' -> [{"label","value","colour","join","acts"}] (label = left of '=', value = right).
+    `acts` = later changes on that item (see split_acts)."""
     out = []
     for part in str(text or "").split(";"):
-        p = part.strip()
+        p, acts = split_acts(part.strip())
         if not p:
             continue
         colour = None
@@ -140,7 +164,8 @@ def parse_rows(text):
         join = p.startswith("+")
         p = p.lstrip("+").strip()
         label, eq, value = p.partition("=")
-        out.append({"label": label.strip(), "value": value.strip(), "colour": colour, "join": join, "eq": bool(eq)})
+        out.append({"label": label.strip(), "value": value.strip(), "colour": colour, "join": join, "eq": bool(eq),
+                    "acts": acts})
     return out
 
 

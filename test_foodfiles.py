@@ -92,7 +92,12 @@ class TestDirector(unittest.TestCase):
         self.assertEqual(m["card"]["header"], "2003 · Starke, Florida")
         host = [s for s in self.spec["shots"] if s["kind"] == "host"]
         self.assertTrue(any(s.get("note") for s in host))
-        self.assertTrue(any(s.get("punch") for s in host), "a long host line is cut into host + punch-in")
+        # a long host line: the host for ~4 s, then a picture of what he says (Happy Meal toys study: never > ~4 s of him)
+        long_row = next(s["row"] for s in self.spec["shots"] if "nobody ever wants" in self.spec["rows"][s["row"]]["line"])
+        pieces = [s for s in self.spec["shots"] if s["row"] == long_row]
+        self.assertEqual([p["kind"] for p in pieces][:2], ["host", "scene"])
+        self.assertTrue(all(p["t1"] - p["t0"] <= director.HOST_STAY * 1.2 for p in pieces if p["kind"] == "host"))
+        self.assertTrue(pieces[1].get("pic"))
 
     def test_captions_short_with_key(self):
         for s in self.spec["shots"]:
@@ -400,6 +405,246 @@ class TestCardFill(unittest.TestCase):
         spec = director.direct(rows, words, dur, size=(640, 360))
         nxt = next(s for s in spec["shots"] if s["kind"] == "next")
         self.assertEqual(nxt["card"]["icon"], "candy")
+
+
+class TestItemChanges(unittest.TestCase):
+    """Gap A (Happy Meal toys reference): an item already on screen changes on a spoken word - red X, strike + new
+    words, tick, stamp, ring - on every card kind that has items, and on a photo."""
+    CSV = '''line,shot,title,rows
+"It ran Saturday, but Sunday and Monday were canceled.",flow,THE 3-DAY PROMO,"SAT 9; SUN 10 !x@sunday; MON 11 !x@monday"
+"The toy was free, until the city made it cost ten cents, and it passed.",big,,"FREE = THE TOY !strike=10¢@cents !tick@passed"
+"The filed by line and the claim were stamped dismissed.",folder,THE LAWSUIT,"FILED BY = A MOM; CLAIM = TOYS LURE KIDS !stamp=DISMISSED@dismissed !circle"
+"Tim Burton was dropped for the next film.",photo,,"TIM BURTON !x@dropped"
+'''
+
+    def test_parse_keeps_label_and_colour(self):
+        it = csvplan.parse_rows("SUN 10 !red !x@sunday; FREE = TOY !strike=10¢@cents !tick")
+        self.assertEqual((it[0]["label"], it[0]["colour"]), ("SUN 10", "red"))
+        self.assertEqual(it[0]["acts"], [{"do": "x", "text": "", "word": "sunday"}])
+        self.assertEqual((it[1]["label"], it[1]["value"]), ("FREE", "TOY"))
+        self.assertEqual([(a["do"], a["text"], a["word"]) for a in it[1]["acts"]],
+                         [("strike", "10¢", "cents"), ("tick", "", "")])
+        self.assertEqual(csvplan.parse_rows("A = 1 !red")[0]["acts"], [])
+
+    def plan(self):
+        rows, problems = csvplan.read(self.CSV)
+        self.assertEqual(problems, [])
+        words, dur = fake_words(rows)
+        spec = director.direct(rows, words, dur, size=(960, 540))
+        spec["subscribe"] = False
+        return spec, words
+
+    def test_changes_land_on_their_word_after_the_item(self):
+        spec, words = self.plan()
+        first = {}
+        for s in spec["shots"]:
+            first.setdefault(s["row"], s)
+        said = {w["word"].strip(",.").lower(): w["start"] for w in words}
+        sun = first[0]["card"]["items"][1]
+        self.assertAlmostEqual(sun["acts"][0]["at"], max(sun["at"] + 0.4, said["sunday"] - 0.1), places=2)
+        free = first[1]["card"]["items"][0]
+        self.assertAlmostEqual(free["acts"][0]["at"], max(free["at"] + 0.4, said["cents"] - 0.1), places=2)
+        claim = first[2]["card"]["items"][1]
+        self.assertGreater(claim["acts"][1]["at"], claim["at"])          # no word: a beat after the item
+        self.assertEqual(first[3]["card"]["caption"], "TIM BURTON")
+        self.assertTrue(first[3]["card"]["acts"])
+        for s in first.values():
+            for it in s["card"].get("items", []) + [s["card"]]:
+                for ac in it.get("acts") or []:
+                    self.assertLessEqual(ac["at"], s["t1"])
+                    self.assertTrue(any(abs(e["t"] - ac["at"]) < 1e-6 for e in spec["sfx"]), ac)
+
+    def test_changes_draw_on_the_card(self):
+        spec, _ = self.plan()
+        with tempfile.TemporaryDirectory() as td:
+            pic = os.path.join(td, "p.png")
+            Image.new("RGB", (800, 600), (40, 90, 160)).save(pic)
+            spec["assets"] = {"pictures": {s["pic"]: pic for s in spec["shots"] if s.get("pic")}, "clips": {}, "fallback": pic}
+            dr = cards.FoodDrawer(spec, spec["assets"])
+            first = {}
+            for i, s in enumerate(spec["shots"]):
+                first.setdefault(s["row"], dict(s, i=i))
+            for s in first.values():
+                c = s["card"]
+                acts = [a for it in c.get("items", []) + [c] for a in it.get("acts") or []]
+                t_before = min(a["at"] for a in acts) - 0.05
+                t_after = min(s["t1"] - 0.01, max(a["at"] for a in acts) + 0.6)
+                import numpy as np
+                before = np.asarray(dr.frame(s, t_before)).astype(int)
+                after = np.asarray(dr.frame(s, t_after)).astype(int)
+                red = lambda a: ((a[..., 0] > 180) & (a[..., 1] < 80) & (a[..., 2] < 80)).sum()
+                self.assertGreater(red(after), red(before) + 200, f"{s['kind']}: no change drawn")
+            dr.close()
+
+
+class TestRhythm(unittest.TestCase):
+    """Gap E (Happy Meal toys reference): drawn cards alternate cream / dark, cold-open teasers show the item they name,
+    the checker reports long stretches with nothing new."""
+    CSV = '''line,shot,item,title,name,find,rows
+"From a doll that started a riot to a toy that burned a wrist.",,,,,,
+"In Singapore, a Hello Kitty doll started a riot.",,,,,,
+"And in Arkansas, a fitness band burned a kid's wrist.",,,,,,
+"These are the most controversial Happy Meal toys ever sold.",title,,MOST CONTROVERSIAL | HAPPY MEAL TOYS,,,
+"First, the fitness band.",number,1,2016,STEP-IT ACTIVITY BAND,Step-iT activity band,
+"It ran for three days.",calendar,,,,,"SAT 9; SUN 10; MON 11"
+"Then the rules changed.",xlist,,,,,"LINING UP; BUYING IN BULK"
+"And the price went up.",tag,,,,,"FREE = THE TOY"
+"Next, the Hello Kitty dolls.",number,2,2000,HELLO KITTY DOLLS,Hello Kitty doll McDonald's,
+'''
+
+    def plan(self):
+        rows, problems = csvplan.read(self.CSV)
+        self.assertEqual(problems, [])
+        words, dur = fake_words(rows)
+        return director.direct(rows, words, dur, size=(960, 540))
+
+    def test_teasers_show_their_item(self):
+        rows, _ = csvplan.read(self.CSV)
+        self.assertEqual(director.teaser_rows(rows), {1: "Hello Kitty doll McDonald's", 2: "Step-iT activity band"})
+        spec = self.plan()
+        first = {}
+        for s in spec["shots"]:
+            first.setdefault(s["row"], s)
+        self.assertEqual(first[0]["kind"], "host")                  # the hook stays the host
+        self.assertEqual((first[1]["kind"], first[2]["kind"]), ("photo", "photo"))
+        self.assertEqual(spec["pictures"][first[1]["pic"]]["find"], "Hello Kitty doll McDonald's")
+
+    def test_host_rhythm_leaves_teasers_alone(self):
+        from foodfiles import runner
+        rows, _ = csvplan.read(self.CSV)
+        rows = runner.host_rhythm([dict(r) for r in rows], log=lambda *a: None)
+        self.assertEqual([r["shot"] for r in rows[:3]], ["host", "", ""])
+
+    def test_neighbouring_cards_alternate(self):
+        spec = self.plan()
+        drawn = [s for s in spec["shots"] if s["kind"] in ("number", "calendar", "xlist", "tag")]
+        seq = [(s["kind"], s.get("tone")) for s in drawn]
+        self.assertEqual(seq[1:4], [("calendar", "dark"), ("xlist", "cream"), ("tag", "dark")])   # after the cream #1 card
+
+    def test_still_stretch_is_reported(self):
+        spec = {"duration": 30.0, "rows": [], "pictures": {}, "shots": [
+            {"t0": 0.0, "t1": 9.0, "kind": "flow", "row": 0, "card": {"items": [{"at": 0.4}, {"at": 1.0}]}},
+            {"t0": 9.0, "t1": 30.0, "kind": "host", "row": 0}]}
+        rep = check.check(spec, repair=False)
+        self.assertTrue(any("nothing new" in p for p in rep["problems"]))
+        self.assertGreater(rep["stats"]["longest_still"], 7.0)
+
+
+class TestSideNotes(unittest.TestCase):
+    """Gap C1-C2: several handwritten notes and comic speech bubbles beside a photo / clip, each on its word."""
+    CSV = '''line,shot,title,note,rows
+"Batman Forever was brighter, more colorful and much more kid friendly.",photo,,"BRIGHTER; MORE COLORFUL@colorful; KID-FRIENDLY@kid",FOREVER (1995)
+"Parents swore they heard it say what the heck, and I'll be damned.",clip,LISTEN FOR YOURSELF,"""WHAT THE F--?!""@heck; ""I'LL BE DAMNED""@damned",
+"Pretty harmless, right?",host,,...KINDA,
+'''
+
+    def plan(self):
+        rows, problems = csvplan.read(self.CSV)
+        self.assertEqual(problems, [])
+        words, dur = fake_words(rows)
+        spec = director.direct(rows, words, dur, size=(960, 540))
+        spec["subscribe"] = False
+        first = {}
+        for i, s in enumerate(spec["shots"]):
+            first.setdefault(s["row"], dict(s, i=i))
+        return spec, words, first
+
+    def test_notes_parse_and_time(self):
+        spec, words, first = self.plan()
+        notes = first[0]["card"]["notes"]
+        self.assertEqual([(n["text"], n["kind"]) for n in notes],
+                         [("BRIGHTER", "note"), ("MORE COLORFUL", "note"), ("KID-FRIENDLY", "note")])
+        said = {w["word"].strip(",.?").lower(): w["start"] for w in words}
+        self.assertAlmostEqual(notes[1]["at"], said["colorful"] - 0.1, places=2)
+        self.assertEqual([n["at"] for n in notes], sorted(n["at"] for n in notes))
+        bub = first[1]["card"]["notes"]
+        self.assertEqual([(n["text"], n["kind"]) for n in bub], [("WHAT THE F--?!", "bubble"), ("I'LL BE DAMNED", "bubble")])
+        self.assertAlmostEqual(bub[1]["at"], said["damned"] - 0.1, places=2)
+        self.assertNotIn("note", first[0])                     # no host-style corner note on top of them
+        self.assertEqual(first[2]["note"]["text"], "...KINDA")  # host rows keep the old single note
+        for n in notes + bub:
+            self.assertTrue(any(abs(e["t"] - n["at"]) < 1e-6 and e["name"] == "pop" for e in spec["sfx"]))
+
+    def test_checker_keeps_the_photo_until_its_notes(self):
+        spec, _, first = self.plan()
+        check.check(spec)            # its "still" repair cuts a card 3 s after its last change: notes count as changes
+        ph = next(s for s in spec["shots"] if s["row"] == 0)
+        self.assertGreater(ph["t1"], max(n["at"] for n in ph["card"]["notes"]) + 0.3)
+
+    def test_notes_draw_beside_the_picture(self):
+        import numpy as np
+        spec, _, first = self.plan()
+        with tempfile.TemporaryDirectory() as td:
+            pic = os.path.join(td, "p.png")
+            Image.new("RGB", (600, 800), (40, 90, 160)).save(pic)
+            spec["assets"] = {"pictures": {s["pic"]: pic for s in spec["shots"] if s.get("pic")}, "clips": {}, "fallback": pic}
+            dr = cards.FoodDrawer(spec, spec["assets"])
+            for k in (0, 1):
+                s = first[k]
+                ns = s["card"]["notes"]
+                before = np.asarray(dr.frame(s, ns[0]["at"] - 0.05)).astype(int)
+                after = np.asarray(dr.frame(s, min(s["t1"] - 0.01, ns[-1]["at"] + 0.7))).astype(int)
+                x0, y0, x1, y1 = (int(v) for v in dr._boxes["pic"])
+                diff = np.abs(after - before).max(axis=2) > 60
+                outside = diff.copy()
+                outside[max(0, y0):y1, max(0, x0):x1] = False
+                self.assertGreater(outside.sum(), 800, f"row {k}: nothing written beside the picture")
+            dr.close()
+
+
+class TestStoryCards(unittest.TestCase):
+    """Gap B1-B6 (Happy Meal toys reference): calendar, price, tag, ruler, meter, xlist - each builds, fills the frame,
+    draws without assets and takes gap-A changes on its items."""
+    CSV = '''line,shot,title,name,rows
+"It was only supposed to run for a three-day weekend, Saturday, Sunday and Monday.",calendar,AUGUST 2025 · JAPAN,,"SAT 9; SUN 10 !x@sunday; MON 11"
+"A Happy Set cost five hundred and ten yen, but the rarest cards sold for over a thousand dollars.",price,,,"bag = ¥510 | ≈ $3.40; ? = $1,000+ | THE RAREST CARDS"
+"The toy used to be free, until the city made it cost ten cents, and the money was donated.",tag,SAN FRANCISCO · 2011,,"FREE = THE TOY !strike=10¢@cents; DONATED TO CHARITY = heart"
+"Happy Meals were for kids aged one to ten, but the movie was rated PG-13.",ruler,WHO HAPPY MEALS WERE FOR,,"SCALE = 1-14; AGES 1-10 = 1-10; PG-13 = 13 !red"
+"A free toy only if the meal stays under six hundred calories, and this one came in at five ninety.",meter,THE LAW,burger,"LIMIT = 600; 590 = CALORIES !tick@ninety"
+"So the new rules banned lining up again and again, buying past the limit, and intimidating the staff.",xlist,THE NEW RULES,,"LINING UP AGAIN AND AGAIN; BUYING PAST THE LIMIT; INTIMIDATING THE STAFF"
+"The movie opened June nineteen, and by July four the letters came in.",,,,"JUNE 19 = MOVIE OPENS; > NOT EVEN 2 WEEKS LATER; JULY 4 = ANGRY LETTERS"
+'''
+
+    def plan(self):
+        rows, problems = csvplan.read(self.CSV)
+        self.assertEqual(problems, [])
+        words, dur = fake_words(rows)
+        spec = director.direct(rows, words, dur, size=(960, 540))
+        spec["subscribe"] = False
+        return spec
+
+    def firsts(self, spec):
+        first = {}
+        for i, s in enumerate(spec["shots"]):
+            first.setdefault(s["row"], dict(s, i=i))
+        return first
+
+    def test_kinds(self):
+        first = self.firsts(self.plan())
+        self.assertEqual([first[k]["kind"] for k in sorted(first)],
+                         ["calendar", "price", "tag", "ruler", "meter", "xlist", "calendar"])
+        self.assertEqual(first[4]["card"]["icon"], "burger")
+        self.assertEqual(csvplan.norm_shot("rules"), "xlist")
+
+    def test_draw_fill_and_changes(self):
+        import numpy as np
+        spec = self.plan()
+        spec["assets"] = {"pictures": {}, "clips": {}, "fallback": None}
+        dr = cards.FoodDrawer(spec, spec["assets"])
+        for s in self.firsts(spec).values():
+            for q in (0.0, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7):   # every stage of the build draws (meter fill crashed at 2 %)
+                dr.frame(s, s["t0"] + (s["t1"] - s["t0"]) * q)
+            fr = dr.frame(s, s["t0"] + (s["t1"] - s["t0"]) * 0.95)
+            share = cards.fill_share(fr, cards.background((960, 540), s.get("tone") or "dark"))
+            self.assertGreaterEqual(share, 0.40, f"{s['kind']} fills only {share:.0%}")
+            drawn = [it for it in s["card"]["items"] if it["label"].strip().lower() != "scale"]   # SCALE only sets the line
+            self.assertEqual(len(dr._boxes), len(drawn), f"{s['kind']}: every item has a box")
+        # the strike on the tag lands: red pixels appear after its word
+        s = self.firsts(spec)[2]
+        ac = s["card"]["items"][0]["acts"][0]
+        red = lambda im: ((np.asarray(im)[..., 0] > 180) & (np.asarray(im)[..., 1] < 80)).sum()
+        self.assertGreater(red(dr.frame(s, min(s["t1"] - 0.01, ac["at"] + 0.6))), red(dr.frame(s, ac["at"] - 0.05)) + 200)
+        dr.close()
 
 
 class TestPhase3Cards(unittest.TestCase):

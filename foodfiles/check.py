@@ -4,7 +4,7 @@ Rules (from the reference formula):
   hook      a title card in the first 30 s
   items     every #N item has a case (year / place / name / map), a number, and a fallout (lawsuit, recall, ban, death...)
   still     no card lasts longer than its builds can carry (last reveal + 3 s); longer -> the tail becomes the host
-  host      the host is on screen 25-55 % of the time
+  host      the host is on screen 20-50 % of the time (aim ~30 %, Happy Meal toys study)
   pace      median shot 2.5-6.5 s
   source    photo / headline / quote / tweet cards carry a source line
 """
@@ -20,6 +20,8 @@ FALLOUT = ("sued", "lawsuit", "settled", "recall", "banned", "ban", "fine", "fin
 def _last_reveal(s):
     c = s.get("card") or {}
     ats = [it.get("at", s["t0"]) for it in c.get("items", [])]
+    ats += [ac["at"] for it in c.get("items", []) + [c] for ac in it.get("acts") or []]   # changes on words
+    ats += [n["at"] for n in c.get("notes") or []]                                          # notes / bubbles beside a photo
     if s.get("stamp"):
         ats.append(s["stamp"]["at"])
     return max(ats) if ats else s["t0"] + 1.2
@@ -75,8 +77,8 @@ def check(spec, repair=True):
     total = max(0.1, spec["duration"])
     host_t = sum(s["t1"] - s["t0"] for s in shots if s["kind"] in ("host", "split"))
     share = host_t / total
-    if not 0.25 <= share <= 0.55 and total > 60:
-        problems.append(f"host on screen {share:.0%} of the time (aim for 35-40 %)")
+    if not 0.20 <= share <= 0.50 and total > 60:
+        problems.append(f"host on screen {share:.0%} of the time (aim for ~30 %)")
     lens = [s["t1"] - s["t0"] for s in shots]
     med = statistics.median(lens) if lens else 0
     if lens and not 2.5 <= med <= 6.5 and total > 60:
@@ -89,5 +91,20 @@ def check(spec, repair=True):
             r = rows[s["row"]] if s["row"] < len(rows) else {}
             if not r.get("source"):
                 problems.append(f"{s['kind']} at {s['t0']:.1f}s has no source line")
-    stats = {"shots": len(shots), "host_share": round(share, 3), "median_shot": round(med, 2), "items": len(item_starts)}
+    # nothing new for too long on a card or picture (reference: a new shot, item or change every <= 3 s)
+    longest = 0.0
+    for s in shots:
+        if s["kind"] in ("host", "split", "pip"):
+            continue                       # he is talking and his captions change
+        c = s.get("card") or {}
+        ev = [s["t0"], s["t1"]] + [it.get("at", s["t0"]) for it in c.get("items", [])]
+        ev += [ac["at"] for it in c.get("items", []) + [c] for ac in it.get("acts") or []]
+        ev += [n["at"] for n in c.get("notes") or []] + [x["at"] for x in (s.get("stamp"), s.get("note")) if x]
+        ev = sorted(e for e in ev if s["t0"] <= e <= s["t1"])
+        gap = max((b2 - a2 for a2, b2 in zip(ev, ev[1:])), default=0.0)
+        if gap > longest:
+            longest = gap
+        if gap > 5.0 and s["kind"] not in ("clip", "scene"):
+            problems.append(f"{s['kind']} at {s['t0']:.1f}s: {gap:.1f}s with nothing new (add an item, a change on a word or a note)")
+    stats = {"longest_still": round(longest, 2), "shots": len(shots), "host_share": round(share, 3), "median_shot": round(med, 2), "items": len(item_starts)}
     return {"ok": not problems, "problems": problems, "repaired": repaired, "stats": stats}

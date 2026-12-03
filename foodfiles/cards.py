@@ -219,7 +219,11 @@ class FoodDrawer(R.Drawer):
             base = background(self.size, tone).copy()
         # the whole card layer drifts in a touch, so long builds never sit still
         lay = Image.new("RGBA", self.size, (0, 0, 0, 0))
+        self._boxes, self._spots = {}, {}      # item boxes for later changes; spots = where a card wants new words
         getattr(self, "c_" + kind, self.c_unknown)(lay, shot, t, tl, f)
+        self.acts(lay, shot, t)
+        if (shot.get("card") or {}).get("notes") and "pic" in self._boxes:
+            self.side_notes(lay, shot, t)
         z = 1.0 + 0.025 * ease(f)
         if z > 1.001:
             W, H = self.size
@@ -371,7 +375,10 @@ class FoodDrawer(R.Drawer):
             _STATIC[k] = _rot(R.shadowed(fr, int(16 * u)), tilt)
         card = _STATIC[k]
         a = back(clamp(tl / 0.4))
-        R.paste_scaled(lay, card, W / 2, H * 0.47, (0.85 + 0.15 * a) * (1 + 0.04 * ease(f)), clamp(a))
+        sc = (0.85 + 0.15 * a) * (1 + 0.04 * ease(f))
+        R.paste_scaled(lay, card, W / 2, H * 0.47, sc, clamp(a))
+        hw, hh = card.width * sc * 0.44, card.height * sc * 0.44      # inside the frame and its shadow
+        self._boxes["pic"] = (W / 2 - hw, H * 0.47 - hh, W / 2 + hw, H * 0.47 + hh)
         cap = str(shot["card"].get("caption", "")).upper()
         if cap:
             r = ease_out(clamp((tl - 0.45) / 0.3))
@@ -399,6 +406,7 @@ class FoodDrawer(R.Drawer):
             a = clamp((t - it["at"]) / 0.35)
             if a <= 0:
                 continue
+            self._boxes[j] = (x0 + W * 0.06, H * 0.08, x0 + W / 2 - W * 0.06, H * 0.86)
             lab = it["label"].upper()
             d.text((x0 + W / 4, H * 0.16), lab, font=fit_font(d, lab, L.TITLE_FONT, 80 * u, W * 0.42),
                    fill=L.CREAM + (int(255 * a),), anchor="mm")
@@ -448,6 +456,7 @@ class FoodDrawer(R.Drawer):
                 _STATIC[k] = _rot(R.shadowed(bag, int(14 * u)), (-4, 3, -2)[j % 3])
             x = W / 2 + (j - (n - 1) / 2) * (bw + 50 * u)
             R.paste_scaled(lay, _STATIC[k], x, H * 0.56 - 80 * u * (1 - ease_out(a)), 0.9 + 0.1 * back(a), clamp(a * 1.4))
+            self._boxes[j] = (x - bw / 2, H * 0.56 - bh / 2, x + bw / 2, H * 0.56 + bh / 2)
 
     def c_symptoms(self, lay, shot, t, tl, f):
         """A person on the left, red-cross symptom pills appearing on the right."""
@@ -474,8 +483,10 @@ class FoodDrawer(R.Drawer):
             d.line((x - r * 0.45, y - r * 0.45, x + r * 0.45, y + r * 0.45), fill=(255, 255, 255, int(255 * a)), width=int(8 * u))
             d.line((x + r * 0.45, y - r * 0.45, x - r * 0.45, y + r * 0.45), fill=(255, 255, 255, int(255 * a)), width=int(8 * u))
             lab = it["label"].upper()
-            d.text((x + r * 1.6, y), lab, font=fit_font(d, lab, L.TITLE_FONT, 84 * u, W * 0.40), fill=L.CREAM + (int(255 * a),),
-                   anchor="lm")
+            ft = fit_font(d, lab, L.TITLE_FONT, 84 * u, W * 0.40)
+            d.text((x + r * 1.6, y), lab, font=ft, fill=L.CREAM + (int(255 * a),), anchor="lm")
+            bx = d.textbbox((x + r * 1.6, y), lab, font=ft, anchor="lm")
+            self._boxes[j] = (x - r, min(bx[1], y - r), bx[2], max(bx[3], y + r))
 
     def c_states(self, lay, shot, t, tl, f):
         """Several states / countries light up one after another, each with its label."""
@@ -748,6 +759,8 @@ class FoodDrawer(R.Drawer):
         a = back(clamp(tl / 0.35))
         cx, cy = W / 2, H * 0.47
         R.paste_scaled(lay, R.shadowed(box, int(16 * u)), cx, cy, 0.9 + 0.1 * a, clamp(a))
+        hs = (0.9 + 0.1 * a) / 2
+        self._boxes["pic"] = (cx - (cw + 2 * b) * hs, cy - (ch + 2 * b) * hs, cx + (cw + 2 * b) * hs, cy + (ch + 2 * b) * hs)
         strap = str((shot.get("card") or {}).get("strap") or "").upper()
         if strap:
             sa = ease_out(clamp((tl - 0.4) / 0.3))
@@ -813,7 +826,7 @@ class FoodDrawer(R.Drawer):
         y = cy - fh / 2 + 40 * u
         d.text((cx - fw / 2 + 36 * u, cy - fh / 2 - 16 * u), str(c.get("tab", "THE CASE")).upper(), font=font(L.TITLE_FONT, 36 * u),
                fill=(70, 50, 20, 255), anchor="lm")
-        for it in c.get("items", []):
+        for j, it in enumerate(c.get("items", [])):
             a = clamp((t - it["at"]) / 0.3)
             if a <= 0:
                 continue
@@ -825,6 +838,7 @@ class FoodDrawer(R.Drawer):
             shown = (val or lab)[:max(1, int(len(val or lab) * clamp((t - it["at"]) / 0.5)))]
             col = L.COLOURS.get(it.get("colour") or "", L.INK)
             d.text((x0, y), shown, font=ft, fill=col + (int(255 * a),), anchor="lt")
+            self._boxes[j] = d.textbbox((x0, y), val or lab, font=ft, anchor="lt")
             y += ft.size * 1.35
             d.line((x0, y - 12 * u, cx + fw / 2 - 60 * u, y - 12 * u), fill=(220, 214, 200, 255), width=int(2 * u))
 
@@ -974,6 +988,7 @@ class FoodDrawer(R.Drawer):
             di.text((img.width / 2, img.height / 2), txt, font=ft, fill=col + (255,), anchor="mm")
             ny = cy - (row_h * 0.12 if sub else 0)
             R.paste_scaled(lay, img, num_x, ny, 0.8 + 0.2 * back(a), a)
+            self._boxes[j] = d.textbbox((num_x, ny), big.upper(), font=ft, anchor="mm")
             if sub:
                 sa = clamp((t - it["at"] - 0.2) / 0.3)
                 sf = fit_font(d, sub.upper(), L.TITLE_FONT, row_h * 0.20, num_w)
@@ -1015,6 +1030,7 @@ class FoodDrawer(R.Drawer):
                         db.text((bw / 2, bh / 2 + (i - (len(ls) - 1) / 2) * ft.size * 1.05), l, font=ft, fill=txt_col,
                                 anchor="mm")
                 R.paste_scaled(lay, box, x + bw / 2, cy, 0.85 + 0.15 * back(a), a)
+                self._boxes[j] = (x, cy - bh / 2, x + bw, cy + bh / 2)
             if j < n - 1:
                 aa = clamp((t - items[j + 1]["at"] + 0.25) / 0.25)
                 if aa > 0:
@@ -1062,6 +1078,7 @@ class FoodDrawer(R.Drawer):
                     d.ellipse((x - size * 0.36, cy + size * 0.44, x + size * 0.36, cy + size * 0.54), fill=(0, 0, 0, sh_a))
                     bob = math.sin((t - st["at"]) * 2.2 + j) * 6 * u
                     R.paste_scaled(lay, im, x, cy + bob, 0.6 + 0.4 * back(a), clamp(a * 1.5))
+                self._boxes[j] = (x - size / 2, cy - size / 2, x + size / 2, cy + size / 2)
                 lab = st.get("label_text", "").upper()
                 if lab:
                     la = clamp((t - st["at"] - 0.2) / 0.3)
@@ -1108,11 +1125,415 @@ class FoodDrawer(R.Drawer):
             r = 24 * u * back(a)
             d.ellipse((x0 - r, y - r, x0 + r, y + r), fill=col + (255,), outline=ink + (255,), width=int(3 * u))
             date = it["label"].upper()
-            d.text((x0 - 50 * u, y), date, font=fit_font(d, date, L.TITLE_FONT, 92 * u, W * 0.20), fill=col + (int(255 * a),),
-                   anchor="rm")
+            dft = fit_font(d, date, L.TITLE_FONT, 92 * u, W * 0.20)
+            d.text((x0 - 50 * u, y), date, font=dft, fill=col + (int(255 * a),), anchor="rm")
             txt = it["value"].upper()
-            d.text((x0 + 60 * u + 30 * u * (1 - ease_out(a)), y), txt,
-                   font=fit_font(d, txt, L.TITLE_FONT, 86 * u, W * 0.64), fill=ink + (int(255 * a),), anchor="lm")
+            tft = fit_font(d, txt, L.TITLE_FONT, 86 * u, W * 0.64)
+            d.text((x0 + 60 * u + 30 * u * (1 - ease_out(a)), y), txt, font=tft, fill=ink + (int(255 * a),), anchor="lm")
+            b0 = d.textbbox((x0 - 50 * u, y), date, font=dft, anchor="rm")
+            b1 = d.textbbox((x0 + 60 * u, y), txt, font=tft, anchor="lm") if txt else b0
+            self._boxes[j] = (b0[0], min(b0[1], b1[1]), b1[2], max(b0[3], b1[3]))
+
+    # ---------------------------------------------------------------- story cards B1-B6 (Happy Meal toys reference)
+    def _ink(self, shot):
+        return (24, 20, 20) if shot.get("tone") == "cream" else L.CREAM
+
+    def _row_layout(self, widths, gap):
+        """Left x of each piece, centred as one row."""
+        total = sum(widths) + gap * max(0, len(widths) - 1)
+        xs, x = [], self.W / 2 - total / 2
+        for w in widths:
+            xs.append(x)
+            x += w + gap
+        return xs
+
+    def c_calendar(self, lay, shot, t, tl, f):
+        """Tear-off calendar pages drop in one by one (SAT 9 · SUN 10 · MON 11; JUNE 19 -> JULY 4). An item that starts with
+        '>' is an arrow between pages with its words on it ("> NOT EVEN 2 WEEKS LATER")."""
+        W, H, u = self.W, self.H, self.u
+        items = shot["card"].get("items", [])[:7]
+        n_pages = max(1, sum(1 for it in items if not it["label"].startswith(">")))
+        n_arr = len(items) - n_pages
+        gap = W * 0.025
+        pw = min(W * 0.26, (W * 0.86 - gap * max(0, len(items) - 1)) / (n_pages + 0.9 * n_arr))
+        ph = pw * 1.15
+        widths = [pw * 0.9 if it["label"].startswith(">") else pw for it in items]
+        xs = self._row_layout(widths, gap)
+        cy = H * 0.50
+        ink = self._ink(shot)
+        d = ImageDraw.Draw(lay)
+        for j, (it, x, w) in enumerate(zip(items, xs, widths)):
+            a = clamp((t - it["at"]) / 0.35)
+            if a <= 0:
+                continue
+            if it["label"].startswith(">"):
+                p = ease_out(a)
+                self.arrow(d, x + 10 * u, cy, x + 10 * u + (w - 20 * u) * p, cy, ink, int(9 * u))
+                txt = it["label"].lstrip("> ").strip().upper()
+                if txt:
+                    ft = fit_font(d, txt, L.TITLE_FONT, 40 * u, w * 1.1, lines=2)
+                    for i, line in enumerate(wrap(d, txt, ft, w * 1.1)):
+                        d.text((x + w / 2, cy + 40 * u + i * ft.size * 1.05), line, font=ft, fill=ink + (int(255 * a),), anchor="mt")
+                self._boxes[j] = (x, cy - 30 * u, x + w, cy + 30 * u)
+                continue
+            m = re.match(r"\s*([A-Za-z.]+)\s+(\d{1,4})\b", it["label"]) or re.match(r"\s*(\d{1,4})\s+([A-Za-z.]+)", it["label"])
+            top, num = (m.group(1), m.group(2)) if m and not m.group(1).isdigit() else ((m.group(2), m.group(1)) if m else ("", it["label"]))
+            col = L.COLOURS.get(it.get("colour") or "", L.RED)
+            k = ("calpage", top.upper(), num, int(pw), col)
+            if k not in _STATIC:
+                im = Image.new("RGBA", (int(pw), int(ph)), (0, 0, 0, 0))
+                di = ImageDraw.Draw(im)
+                r = 16 * u
+                di.rounded_rectangle((0, 0, pw - 1, ph - 1), radius=r, fill=(252, 250, 246, 255), outline=(24, 20, 20, 255), width=int(4 * u))
+                band = ph * 0.25
+                di.rounded_rectangle((0, 0, pw - 1, band), radius=r, fill=col + (255,), outline=(24, 20, 20, 255), width=int(4 * u))
+                di.rectangle((int(4 * u), band - r, pw - int(4 * u), band - 2 * u), fill=col + (255,))
+                for hx in (pw * 0.25, pw * 0.75):     # the binder rings
+                    di.ellipse((hx - 9 * u, -2 * u, hx + 9 * u, 16 * u), fill=(60, 50, 50, 255))
+                if top:
+                    di.text((pw / 2, band * 0.56), top.upper(), font=fit_font(di, top.upper(), L.TITLE_FONT, band * 0.62, pw * 0.86),
+                            fill=(255, 255, 255), anchor="mm")
+                di.text((pw / 2, band + (ph - band) * 0.50), str(num).upper(),
+                        font=fit_font(di, str(num).upper(), L.TITLE_FONT, (ph - band) * 0.66, pw * 0.86), fill=(24, 20, 20), anchor="mm")
+                di.line((pw * 0.08, ph - 14 * u, pw * 0.92, ph - 14 * u), fill=(220, 214, 200, 255), width=int(3 * u))
+                _STATIC[k] = _rot(R.shadowed(im, int(14 * u)), (-2.5, 1.8, -1.2, 2.2)[j % 4])
+            pg = _STATIC[k]
+            R.paste_scaled(lay, pg, x + w / 2, cy - 70 * u * (1 - ease_out(a)), 0.9 + 0.1 * back(a), clamp(a * 1.4))
+            self._boxes[j] = (x, cy - ph / 2, x + w, cy + ph / 2)
+            if it["value"]:
+                ca = clamp((t - it["at"] - 0.25) / 0.3)
+                v = it["value"].upper()
+                ft = fit_font(d, v, L.TITLE_FONT, 46 * u, w * 1.05, lines=2)
+                for i, line in enumerate(wrap(d, v, ft, w * 1.05)):
+                    d.text((x + w / 2, cy + ph / 2 + 26 * u + i * ft.size * 1.05), line, font=ft, fill=ink + (int(255 * ca),), anchor="mt")
+
+    def _mystery(self, size):
+        k = ("mystery", int(size))
+        if k not in _STATIC:
+            w, h = int(size * 0.72), int(size)
+            im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            di = ImageDraw.Draw(im)
+            di.rounded_rectangle((0, 0, w - 1, h - 1), radius=w * 0.08, fill=L.YELLOW + (255,), outline=(24, 20, 20, 255), width=max(2, w // 40))
+            di.rounded_rectangle((w * 0.09, h * 0.07, w * 0.91, h * 0.93), radius=w * 0.06, fill=(40, 90, 190, 255))
+            di.text((w / 2, h / 2), "?", font=font(L.TITLE_FONT, h * 0.55), fill=L.YELLOW, anchor="mm", stroke_width=max(2, w // 30),
+                    stroke_fill=(24, 20, 20))
+            _STATIC[k] = _rot(R.shadowed(im, max(4, w // 25)), 6)
+        return _STATIC[k]
+
+    def c_price(self, lay, shot, t, tl, f):
+        """A money equation in columns: the thing (icon, '?' mystery card or words), its price big under it, a second line
+        small ("bag = ¥510 | ≈ $3.40; ? = $1,000+ | THE RAREST CARDS"); arrows between, '+' for a joined item."""
+        W, H, u = self.W, self.H, self.u
+        items = shot["card"].get("items", [])[:3]
+        n = max(1, len(items))
+        sep = W * 0.10
+        cw = min(W * 0.36, (W * 0.88 - sep * (n - 1)) / n)
+        xs = self._row_layout([cw] * len(items), sep)
+        ink = self._ink(shot)
+        d = ImageDraw.Draw(lay)
+        isz = int(min(cw * 0.72, H * 0.36))
+        for j, (it, x) in enumerate(zip(items, xs)):
+            a = clamp((t - it["at"]) / 0.35)
+            if j > 0:
+                sa = clamp((t - it["at"] + 0.2) / 0.25)
+                if sa > 0:
+                    mx = x - sep / 2
+                    if it.get("join"):
+                        d.text((mx, H * 0.42), "+", font=font(L.TITLE_FONT, 120 * u), fill=ink + (int(255 * sa),), anchor="mm")
+                    else:
+                        self.arrow(d, mx - sep * 0.32, H * 0.42, mx - sep * 0.32 + sep * 0.64 * ease_out(sa), H * 0.42, L.YELLOW)
+            if a <= 0:
+                continue
+            cx = x + cw / 2
+            lab = it["label"].strip()
+            if lab == "?":
+                im = self._mystery(isz)
+            else:
+                im = icons.icon(icons.key_of(lab), isz) if icons.key_of(lab) else None
+            if im is not None:
+                bob = math.sin((t - it["at"]) * 2 + j) * 5 * u
+                R.paste_scaled(lay, im, cx, H * 0.38 + bob, 0.6 + 0.4 * back(a), clamp(a * 1.5))
+            elif lab:
+                ft = fit_font(d, lab.upper(), L.TITLE_FONT, 90 * u, cw * 0.95, lines=2)
+                for i, line in enumerate(wrap(d, lab.upper(), ft, cw * 0.95)):
+                    d.text((cx, H * 0.38 + (i - 0.5) * ft.size * 1.05), line, font=ft, fill=ink + (int(255 * a),), anchor="mm")
+            big, _, sub = it["value"].partition("|")
+            big, sub = big.strip().upper(), sub.strip().upper()
+            col = L.COLOURS.get(it.get("colour") or "", L.YELLOW if (j == n - 1 and n > 1) else ink)
+            pa = clamp((t - it["at"] - 0.15) / 0.3)
+            if big and pa > 0:
+                ft = fit_font(d, big, L.TITLE_FONT, 150 * u, cw * 0.98)
+                num = csv_num(big)
+                txt = R.fmt_count(big, num, clamp((t - it["at"] - 0.15) / 0.6)) if num is not None else big
+                d.text((cx, H * 0.70), txt, font=ft, fill=col + (int(255 * pa),), anchor="mm")
+                self._boxes[j] = d.textbbox((cx, H * 0.70), big, font=ft, anchor="mm")
+            if sub:
+                sa = clamp((t - it["at"] - 0.4) / 0.3)
+                ft = fit_font(d, sub, L.TITLE_FONT, 54 * u, cw * 0.98)
+                d.text((cx, H * 0.83), sub, font=ft, fill=ink + (int(220 * sa),), anchor="mm")
+
+    def c_tag(self, lay, shot, t, tl, f):
+        """Paper price tags on strings: the small line on top, the big word under it ("FREE = THE TOY", then
+        "!strike=10¢@cents" strikes it); a second tag follows an arrow (its small line may be an icon: "DONATED = heart")."""
+        W, H, u = self.W, self.H, self.u
+        items = shot["card"].get("items", [])[:3]
+        n = max(1, len(items))
+        sep = W * 0.07
+        tw = min(W * 0.62, (W * 0.86 - sep * (n - 1)) / n)
+        th = min(H * 0.62, tw * 0.66)
+        xs = self._row_layout([tw] * len(items), sep)
+        cy = H * 0.52
+        d = ImageDraw.Draw(lay)
+        ink = self._ink(shot)
+        for j, (it, x) in enumerate(zip(items, xs)):
+            a = clamp((t - it["at"]) / 0.35)
+            if j > 0:
+                aa = clamp((t - it["at"] + 0.25) / 0.25)
+                if aa > 0:
+                    self.arrow(d, x - sep * 0.85, cy, x - sep * 0.85 + sep * 0.7 * ease_out(aa), cy, L.YELLOW)
+            if a <= 0:
+                continue
+            big, small = it["label"].upper(), it["value"]
+            col = L.COLOURS.get(it.get("colour") or "", L.GREEN if j == 0 else L.RED)
+            k = ("tag", big, small, int(tw), int(th), col)
+            if k not in _STATIC:
+                im = Image.new("RGBA", (int(tw), int(th)), (0, 0, 0, 0))
+                di = ImageDraw.Draw(im)
+                notch = th * 0.30
+                poly = [(notch, 0), (tw - 1, 0), (tw - 1, th - 1), (notch, th - 1), (0, th / 2)]
+                di.polygon(poly, fill=(250, 244, 226, 255), outline=(24, 20, 20, 255))
+                di.line(poly + [poly[0]], fill=(24, 20, 20, 255), width=int(4 * u))
+                hr = th * 0.06
+                di.ellipse((notch * 0.55 - hr, th / 2 - hr, notch * 0.55 + hr, th / 2 + hr), fill=(0, 0, 0, 0), outline=(24, 20, 20, 255),
+                           width=int(3 * u))
+                inner = tw - notch - 40 * u
+                mx = notch + (tw - notch) / 2
+                ic = icons.icon(icons.key_of(small), int(th * 0.34)) if small and icons.key_of(small) else None
+                if ic is not None:
+                    im.alpha_composite(ic, (int(mx - ic.width / 2), int(th * 0.08)))
+                    top_h = th * 0.44
+                elif small:
+                    s = small.upper()
+                    di.text((mx, th * 0.20), s, font=fit_font(di, s, L.TITLE_FONT, th * 0.16, inner), fill=(24, 20, 20), anchor="mm")
+                    top_h = th * 0.30
+                else:
+                    top_h = th * 0.08
+                avail = (th - top_h) * 0.86
+                px = avail * 0.80
+                while True:                         # biggest size whose wrapped lines fit the tag both ways
+                    ft = font(L.TITLE_FONT, px)
+                    ls = wrap(di, big, ft, inner)
+                    if (len(ls) * ft.size * 1.04 <= avail and max(di.textlength(x, font=ft) for x in ls) <= inner) or px < 14:
+                        break
+                    px *= 0.92
+                y0 = top_h + (th - top_h) / 2 - (len(ls) - 1) * ft.size * 0.52
+                for i, line in enumerate(ls):
+                    di.text((mx, y0 + i * ft.size * 1.04), line, font=ft, fill=col, anchor="mm")
+                _STATIC[k] = (R.shadowed(im, int(14 * u)), (mx, top_h, inner))
+            img, (mx, top_h, inner) = _STATIC[k]
+            tilt = (-4, 3, -2)[j % 3] * (1 - 0.3 * math.sin(tl * 1.2))
+            rim = _rot(img, tilt) if abs(tilt) > 0.2 else img
+            ys = cy - 60 * u * (1 - ease_out(a))
+            R.paste_scaled(lay, rim, x + tw / 2, ys, 0.9 + 0.1 * back(a), clamp(a * 1.4))
+            # the big word's box, for a strike / X on it
+            cxw = x + mx
+            self._boxes[j] = (cxw - inner * 0.42, cy - th / 2 + top_h + 10 * u, cxw + inner * 0.42, cy + th / 2 - 20 * u)
+            self._spots[j] = (x + tw * 0.90, cy - th * 0.62)          # new words stamped over the tag's top-right corner
+
+    def c_ruler(self, lay, shot, t, tl, f):
+        """A number line (ages, years, ratings): a coloured range bar fills along it ("AGES 1-10 = 1-10"), a marker drops on
+        one number ("PG-13 = 13 !red"); "SCALE = 1-14" sets the line without drawing anything. Age ranges get little kids."""
+        W, H, u = self.W, self.H, self.u
+        items = shot["card"].get("items", [])[:5]
+        parsed = []
+        for it in items:
+            nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", it["value"] or it["label"])]
+            parsed.append((it, nums))
+        alln = [v for _, ns in parsed for v in ns] or [0, 10]
+        scale = next((ns for it, ns in parsed if it["label"].strip().lower() == "scale" and len(ns) >= 2), None)
+        lo, hi = (scale[0], scale[1]) if scale else (min(alln), max(alln) + 1)
+        if hi <= lo:
+            hi = lo + 1
+        ink = self._ink(shot)
+        d = ImageDraw.Draw(lay)
+        x0, x1 = W * 0.07, W * 0.93
+        y = H * 0.56
+        X = lambda v: x0 + (x1 - x0) * (v - lo) / (hi - lo)
+        la = ease_out(clamp(tl / 0.5))
+        d.line((x0, y, x0 + (x1 - x0) * la, y), fill=ink + (255,), width=int(6 * u))
+        span = hi - lo
+        step = 1 if span <= 20 else (5 if span <= 100 else 10 ** int(math.log10(span) - 1) * 2)
+        v = math.ceil(lo / step) * step
+        while v <= hi + 1e-6:
+            xv = X(v)
+            if xv <= x0 + (x1 - x0) * la + 1:
+                d.line((xv, y - 16 * u, xv, y + 16 * u), fill=ink + (255,), width=int(4 * u))
+                d.text((xv, y + 30 * u), f"{v:g}", font=font(L.TITLE_FONT, 44 * u), fill=ink + (255,), anchor="mt")
+            v += step
+        bar_n = 0
+        for j, (it, ns) in enumerate(parsed):
+            if it["label"].strip().lower() == "scale" or not ns:
+                continue
+            a = clamp((t - it["at"]) / 0.5)
+            if a <= 0:
+                continue
+            lab = it["label"].upper()
+            if len(ns) >= 2:                        # a range bar
+                col = L.COLOURS.get(it.get("colour") or "", (L.GREEN, L.YELLOW, L.BLUE)[bar_n % 3])
+                by = y - 60 * u - bar_n * 70 * u
+                xa, xb = X(ns[0]), X(ns[1])
+                xe = xa + (xb - xa) * ease_out(a)
+                d.rounded_rectangle((xa, by - 18 * u, max(xa + 2, xe), by + 18 * u), radius=18 * u, fill=col + (255,))
+                ft = fit_font(d, lab, L.TITLE_FONT, 60 * u, max(200 * u, xb - xa))
+                d.text(((xa + xb) / 2, by - 30 * u), lab, font=ft, fill=col + (int(255 * a),), anchor="mb")
+                self._boxes[j] = (xa, by - 30 * u - ft.size, xb, by + 18 * u)
+                if bar_n == 0 and re.search(r"\bage|kid|child", lab.lower()):
+                    kid = None
+                    for v2 in range(int(math.ceil(ns[0])), int(ns[1]) + 1, max(1, int(step))):
+                        ka = clamp((t - it["at"] - 0.3 - 0.05 * (v2 - ns[0])) / 0.3)
+                        if ka <= 0:
+                            continue
+                        size = int(min((x1 - x0) / (hi - lo) * 0.9, 100 * u + 9 * u * (v2 - ns[0])))
+                        kid = icons.icon("kid", size)
+                        if kid is not None:
+                            R.paste_scaled(lay, kid, X(v2), y + 110 * u + size / 2, 0.6 + 0.4 * back(ka), ka)
+                bar_n += 1
+            else:                                   # a marker dropping on one number
+                col = L.COLOURS.get(it.get("colour") or "", L.RED)
+                xv = X(ns[0])
+                ty = H * 0.20 + 40 * u * (1 - ease_out(a))
+                ft = font(L.TITLE_FONT, 70 * u)
+                tw = d.textlength(lab, font=ft) + 60 * u
+                px = min(W - tw / 2 - 10 * u, max(tw / 2 + 10 * u, xv))
+                d.rounded_rectangle((px - tw / 2, ty - 50 * u, px + tw / 2, ty + 50 * u), radius=10 * u, fill=(252, 250, 246, int(255 * a)),
+                                    outline=(24, 20, 20, int(255 * a)), width=int(4 * u))
+                d.text((px, ty), lab, font=ft, fill=(24, 20, 20, int(255 * a)), anchor="mm")
+                if a >= 0.6:
+                    self.arrow(d, xv, ty + 56 * u, xv, y - 26 * u, col, int(9 * u))
+                self._boxes[j] = (px - tw / 2, ty - 50 * u, px + tw / 2, ty + 50 * u)
+
+    LIMIT_WORDS = ("limit", "max", "maximum", "cap", "legal limit", "safe limit", "allowed")
+
+    def c_meter(self, lay, shot, t, tl, f):
+        """Tubes that fill to a number against a limit line ("LIMIT = 600; 590 = CALORIES"): green under the limit, red
+        over. 1-4 tubes ("SALT = 9; SUGAR = 14; FAT = 6"); the thing itself on the left (icon or the number, big)."""
+        W, H, u = self.W, self.H, self.u
+        c = shot["card"]
+        items = c.get("items", [])[:5]
+        limit, tubes = None, []
+        for j, it in enumerate(items):
+            lab = it["label"].strip().lower()
+            if lab in self.LIMIT_WORDS:
+                limit = (csv_num(it["value"]), it)
+                continue
+            num = csv_num(it["label"]) if csv_num(it["label"]) is not None else csv_num(it["value"])
+            cap = it["value"] if csv_num(it["label"]) is not None else it["label"]
+            if num is not None:
+                tubes.append((j, it, num, cap))
+        tubes = tubes[:4]
+        n = max(1, len(tubes))
+        top = max([x[2] for x in tubes] + [limit[0] if limit and limit[0] else 0] + [1])
+        vmax = top * 1.22
+        ink = self._ink(shot)
+        d = ImageDraw.Draw(lay)
+        y0, y1 = H * 0.20, H * 0.80
+        area_x0 = W * 0.42 if n <= 2 else W * 0.30
+        tw = min(170 * u, (W * 0.92 - area_x0) / (n * 1.7))
+        xs = [area_x0 + (W * 0.92 - area_x0) * (i + 0.5) / n for i in range(n)]
+        # the thing on the left
+        ic = icons.icon(c.get("icon"), int(H * 0.46)) if c.get("icon") else None
+        lx = area_x0 / 2 + W * 0.02
+        ea = back(clamp(tl / 0.4))
+        if ic is not None:
+            R.paste_scaled(lay, ic, lx, H * 0.50 + math.sin(tl * 2) * 5 * u, 0.7 + 0.3 * ea, clamp(ea))
+        elif tubes and n <= 2:
+            big = f"{tubes[0][2]:,.0f}"
+            ft = fit_font(d, big, L.TITLE_FONT, 260 * u, area_x0 * 0.86)
+            d.text((lx, H * 0.46), big, font=ft, fill=L.YELLOW + (int(255 * ea),) if shot.get("tone") != "cream" else L.RED + (int(255 * ea),),
+                   anchor="mm")
+            cap = str(tubes[0][3]).upper()
+            if cap:
+                d.text((lx, H * 0.46 + ft.size * 0.62), cap, font=fit_font(d, cap, L.TITLE_FONT, 60 * u, area_x0 * 0.86), fill=ink + (int(255 * ea),),
+                       anchor="mt")
+        Y = lambda v: y1 - (y1 - y0) * clamp(v / vmax)
+        for i, (j, it, num, cap) in enumerate(tubes):
+            x = xs[i]
+            ta = ease_out(clamp(tl / 0.4))
+            d.rounded_rectangle((x - tw / 2, y0, x + tw / 2, y1), radius=tw / 2, fill=(255, 255, 255, int(40 * ta)),
+                                outline=ink + (int(255 * ta),), width=int(6 * u))
+            fa = ease(clamp((t - it["at"]) / 0.8))
+            if fa > 0:
+                over = limit and limit[0] is not None and num > limit[0]
+                col = L.COLOURS.get(it.get("colour") or "", (L.RED if over else L.GREEN) if limit and limit[0] is not None else L.YELLOW)
+                yt = Y(num * fa)
+                pad = 10 * u
+                ftop, fbot = max(y0 + pad, yt), y1 - pad
+                if fbot - ftop > 2:                  # the first frames of the fill are thinner than its round ends
+                    d.rounded_rectangle((x - tw / 2 + pad, ftop, x + tw / 2 - pad, fbot), radius=min(tw / 2 - pad, (fbot - ftop) / 2),
+                                        fill=col + (255,))
+                val = R.fmt_count(f"{num:,.0f}", num, fa)
+                d.text((x, y0 - 14 * u), val, font=font(L.TITLE_FONT, 56 * u), fill=ink + (255,), anchor="mb")   # over the tube
+            capu = str(cap).upper()
+            if capu:
+                d.text((x, y1 + 22 * u), capu, font=fit_font(d, capu, L.TITLE_FONT, 50 * u, max(tw * 1.6, 200 * u)), fill=ink + (int(255 * ta),),
+                       anchor="mt")
+            self._boxes[j] = (x - tw / 2, y0, x + tw / 2, y1)
+        if limit and limit[0] is not None:
+            la = clamp((t - limit[1]["at"]) / 0.4)
+            if la > 0:
+                ly = Y(limit[0])
+                xa, xb = xs[0] - tw * 0.9, xs[-1] + tw * 0.9
+                xe = xa + (xb - xa) * ease_out(la)
+                xx = xa
+                while xx < xe:                       # dashed red line
+                    d.line((xx, ly, min(xe, xx + 26 * u), ly), fill=L.RED + (255,), width=int(7 * u))
+                    xx += 40 * u
+                txt = f"{limit[0]:,.0f}"
+                lab = str(limit[1]["label"]).upper()
+                pill(d, (xa - 14 * u, ly), f"{lab} {txt}", font(L.TITLE_FONT, 46 * u), L.WHITE, L.RED + (int(255 * la),), anchor="rm",
+                     radius=0.2)
+                self._boxes[items.index(limit[1])] = (xa - 140 * u, ly - 36 * u, xb, ly + 36 * u)
+
+    def c_xlist(self, lay, shot, t, tl, f):
+        """White rows slide in, each with a red X box ("THE NEW RULES: LINING UP AGAIN; BUYING PAST THE LIMIT"); a row
+        with !green gets a green tick instead (allowed / still fine)."""
+        W, H, u = self.W, self.H, self.u
+        items = shot["card"].get("items", [])[:5]
+        n = max(1, len(items))
+        gap = 34 * u
+        rh = min(200 * u if n <= 2 else 150 * u, (H * 0.66 - gap * (n - 1)) / n)
+        rw = W * 0.80
+        x0 = (W - rw) / 2
+        ytop = H * 0.56 - (n * rh + (n - 1) * gap) / 2
+        d = ImageDraw.Draw(lay)
+        for j, it in enumerate(items):
+            a = clamp((t - it["at"]) / 0.3)
+            if a <= 0:
+                continue
+            y = ytop + j * (rh + gap)
+            dx = -120 * u * (1 - ease_out(a))
+            k = ("xrow", it["label"], it.get("colour"), int(rw), int(rh))
+            if k not in _STATIC:
+                im = Image.new("RGBA", (int(rw), int(rh)), (0, 0, 0, 0))
+                di = ImageDraw.Draw(im)
+                di.rounded_rectangle((0, 0, rw - 1, rh - 1), radius=12 * u, fill=(252, 250, 246, 255), outline=(24, 20, 20, 255), width=int(4 * u))
+                s = rh * 0.66
+                bx, by = rh * 0.17, rh * 0.17
+                ok = it.get("colour") == "green"
+                di.rounded_rectangle((bx, by, bx + s, by + s), radius=8 * u, fill=(L.GREEN if ok else L.RED) + (255,))
+                if ok:
+                    di.line(((bx + s * 0.22, by + s * 0.52), (bx + s * 0.42, by + s * 0.74), (bx + s * 0.80, by + s * 0.26)),
+                            fill=(255, 255, 255, 255), width=int(s * 0.13), joint="curve")
+                else:
+                    for p0, p1 in (((0.25, 0.25), (0.75, 0.75)), ((0.75, 0.25), (0.25, 0.75))):
+                        di.line((bx + s * p0[0], by + s * p0[1], bx + s * p1[0], by + s * p1[1]), fill=(255, 255, 255, 255), width=int(s * 0.13))
+                lab = it["label"].upper() + (f"  {it['value'].upper()}" if it["value"] else "")
+                tx = bx + s + rh * 0.30
+                di.text((tx, rh / 2), lab, font=fit_font(di, lab, L.TITLE_FONT, rh * 0.52, rw - tx - 30 * u), fill=(24, 20, 20), anchor="lm")
+                _STATIC[k] = R.shadowed(im, int(12 * u))
+            img = _STATIC[k]
+            R.paste_scaled(lay, img, x0 + rw / 2 + dx, y + rh / 2, 1.0, clamp(a * 1.4))
+            self._boxes[j] = (x0, y, x0 + rw, y + rh)
 
     # ---------------------------------------------------------------- overlays
     def captions(self, base, shot, t):
@@ -1197,9 +1618,185 @@ class FoodDrawer(R.Drawer):
         scale = 1.0 + 1.2 * (1 - ease_out(a))
         shake = (math.sin((t - s["at"]) * 60) * 6 * u * max(0.0, 1 - (t - s["at"]) / 0.3)) if a >= 1 else 0
         spot = {"host": (0.74, 0.30), "split": (0.74, 0.30), "explain": (0.5, 0.86), "flow": (0.5, 0.84), "photo": (0.76, 0.70),
-                "map": (0.80, 0.70)}.get(shot["kind"], (0.72, 0.72))
+                "map": (0.80, 0.70), "big": (0.84, 0.88), "calendar": (0.80, 0.88), "price": (0.5, 0.94), "xlist": (0.80, 0.90),
+                "meter": (0.84, 0.88), "ruler": (0.80, 0.90)}.get(shot["kind"], (0.72, 0.72))
         x, y = s.get("xy") or (W * spot[0], H * spot[1])
         R.paste_scaled(base, im, x + shake, y, scale, clamp(a * 1.4))
+
+    # ---------------------------------------------------------------- later changes on items (gap A)
+    def acts(self, lay, shot, t):
+        """Draw every change that has landed: on each item's box (registered by its card while drawing it)."""
+        c = shot.get("card") or {}
+        pairs = [(j, it.get("acts")) for j, it in enumerate(c.get("items") or [])] + [("pic", c.get("acts"))]
+        boxes = getattr(self, "_boxes", {})
+        for key, acts in pairs:
+            if not acts or key not in boxes:
+                continue
+            for ac in acts:
+                if t >= ac.get("at", 1e9):
+                    self.act(lay, boxes[key], ac, t - ac["at"], getattr(self, "_spots", {}).get(key))
+
+    def act(self, lay, box, ac, dt, spot=None):
+        W, H, u = self.W, self.H, self.u
+        x0, y0, x1, y1 = box
+        bw, bh = max(1.0, x1 - x0), max(1.0, y1 - y0)
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        d = ImageDraw.Draw(lay)
+        do = ac["do"]
+
+        def stroke(p0, p1, p, col, w):
+            if p <= 0:
+                return
+            e = (p0[0] + (p1[0] - p0[0]) * p, p0[1] + (p1[1] - p0[1]) * p)
+            d.line((p0, e), fill=(255, 255, 255, 235), width=int(w + 8 * u))
+            d.line((p0, e), fill=col + (255,), width=int(w))
+            for q in (p0, e):            # round ends
+                r = w / 2
+                d.ellipse((q[0] - r, q[1] - r, q[0] + r, q[1] + r), fill=col + (255,))
+
+        if do == "x":
+            p = clamp(dt / 0.3)
+            ix, iy = bw * 0.06, bh * 0.06
+            w = max(10 * u, min(26 * u, min(bw, bh) * 0.09))
+            stroke((x0 + ix, y0 + iy), (x1 - ix, y1 - iy), clamp(p * 2), L.RED, w)
+            stroke((x1 - ix, y0 + iy), (x0 + ix, y1 - iy), clamp(p * 2 - 1), L.RED, w)
+        elif do == "strike":
+            p = ease_out(clamp(dt / 0.25))
+            w = max(8 * u, min(18 * u, bh * 0.12))
+            stroke((x0 - 12 * u, cy), (x1 + 12 * u, cy - bh * 0.06), p, L.RED, w)
+            txt = ac.get("text", "").upper()
+            if txt:
+                a = clamp((dt - 0.2) / 0.25)
+                if a > 0:
+                    px = max(56 * u, min(190 * u, bh * 0.75))
+                    k = ("strike_new", txt, int(px))
+                    if k not in _STATIC:
+                        ft = font(L.TITLE_FONT, px)
+                        tw = ImageDraw.Draw(Image.new("RGBA", (1, 1))).textlength(txt, font=ft)
+                        im = Image.new("RGBA", (int(tw + px), int(px * 1.6)), (0, 0, 0, 0))
+                        ImageDraw.Draw(im).text((im.width / 2, im.height / 2), txt, font=ft, fill=L.RED + (255,), anchor="mm",
+                                                stroke_width=max(2, int(px / 14)), stroke_fill=(255, 255, 255, 255))
+                        _STATIC[k] = _rot(im, 8)
+                    im = _STATIC[k]
+                    tx = min(W - im.width / 2 - 10 * u, x1 - im.width * 0.15)      # above the struck words' right end
+                    ty = max(im.height / 2, y0 - im.height * 0.30)
+                    if spot:
+                        tx, ty = spot
+                    R.paste_scaled(lay, im, tx, ty, 1.0 + 0.8 * (1 - ease_out(a)), clamp(a * 1.5))
+        elif do == "tick":
+            a = back(clamp(dt / 0.3))
+            r = max(34 * u, min(70 * u, bh * 0.35))
+            tx = min(W - r - 10 * u, x1 + r * 1.2)
+            k = ("tick", int(r))
+            if k not in _STATIC:
+                im = Image.new("RGBA", (int(2 * r + 8), int(2 * r + 8)), (0, 0, 0, 0))
+                di = ImageDraw.Draw(im)
+                c0 = im.width / 2
+                di.ellipse((4, 4, im.width - 4, im.height - 4), fill=L.GREEN + (255,), outline=(255, 255, 255, 255), width=int(4 * u))
+                di.line(((c0 - r * 0.45, c0 + r * 0.02), (c0 - r * 0.1, c0 + r * 0.38), (c0 + r * 0.5, c0 - r * 0.38)),
+                        fill=(255, 255, 255, 255), width=int(r * 0.2), joint="curve")
+                _STATIC[k] = im
+            R.paste_scaled(lay, _STATIC[k], tx, cy, 0.4 + 0.6 * a, clamp(a * 1.6))
+        elif do == "stamp":
+            a = clamp(dt / 0.18)
+            px = int(max(70 * u, min(110 * u, bh * 0.30)))      # never smaller than a readable stamp, even on a thin row
+            im = stamp_image((ac.get("text") or "NO").upper(), px)
+            scale = min(1.0, W * 0.5 / im.width) * (1.0 + 1.2 * (1 - ease_out(a)))
+            shake = math.sin(dt * 60) * 6 * u * max(0.0, 1 - dt / 0.3) if a >= 1 else 0
+            sw = im.width * min(1.0, W * 0.5 / im.width)
+            beside = x1 + sw / 2 + 20 * u          # a thin text row: stamp beside the words, so they stay readable
+            sx = beside if (bh < px * 2 and beside + sw / 2 < W - 10 * u) else min(W - sw / 2 - 10 * u, max(cx, x0 + sw * 0.55))
+            R.paste_scaled(lay, im, sx + shake, cy + (bh * 0.1 if bh < px * 2 else 0), scale, clamp(a * 1.4))
+        elif do == "circle":
+            p = ease_out(clamp(dt / 0.45))
+            rx, ry = bw / 2 + 26 * u, bh / 2 + 22 * u
+            n = 48
+            pts = []
+            for i in range(int(n * 1.12 * p) + 1):     # a marker ring: a little more than once round, slightly wobbly
+                ang = -2.4 + 2 * math.pi * i / n
+                wob = 1 + 0.04 * math.sin(i * 0.9)
+                pts.append((cx + rx * wob * math.cos(ang), cy + ry * wob * math.sin(ang)))
+            if len(pts) > 1:
+                d.line(pts, fill=L.RED + (255,), width=int(9 * u), joint="curve")
+
+    # ---------------------------------------------------------------- notes + bubbles beside a picture (gap C1-C2)
+    def side_notes(self, lay, shot, t):
+        """Handwritten notes and comic speech bubbles beside the photo / clip, written or popped on their words, stacked
+        down the side with more room (then the other side), leaning a little onto the picture's edge."""
+        W, H, u = self.W, self.H, self.u
+        x0, y0, x1, y1 = self._boxes["pic"]
+        notes = shot["card"]["notes"]
+        right_first = (W - x1) >= x0 - W * 0.05      # the reference writes on the right unless that side is clearly tighter
+        cols = {True: {"y": max(H * 0.10, y0 - 10 * u)}, False: {"y": max(H * 0.10, y0 + 40 * u)}}
+        side = right_first
+        for j, n in enumerate(notes):
+            colw = max(W * 0.22, min(W * 0.30, (W - x1) if side else x0) - 30 * u)
+            im = self._note_img(n, colw, t, side)
+            if cols[side]["y"] + im.height > H * 0.88 and cols[not side]["y"] + im.height <= H * 0.88:
+                side = not side
+                colw = max(W * 0.22, min(W * 0.30, (W - x1) if side else x0) - 30 * u)
+                im = self._note_img(n, colw, t, side)
+            y = cols[side]["y"]
+            cols[side]["y"] = y + im.height + 18 * u
+            a = clamp((t - n["at"]) / 0.3)
+            if a <= 0:
+                continue
+            # lean onto the picture's edge: a bubble overlaps it a little, a note sits just off it
+            over = 0.22 if n["kind"] == "bubble" else 0.0
+            cx = (x1 - im.width * over + im.width / 2 + 10 * u) if side else (x0 + im.width * over - im.width / 2 - 10 * u)
+            cx = min(W - im.width / 2 - 8 * u, max(im.width / 2 + 8 * u, cx))
+            sc = (0.55 + 0.45 * back(a)) if n["kind"] == "bubble" else 1.0
+            R.paste_scaled(lay, im, cx, y + im.height / 2, sc, clamp(a * 1.6))
+
+    def _note_img(self, n, colw, t, tail_left=True):
+        u = self.u
+        text = n["text"].upper()
+        d0 = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+        if n["kind"] == "bubble":
+            k = ("bubble", text, int(colw), tail_left)
+            if k not in _STATIC:
+                ft = fit_font(d0, text, L.TITLE_FONT, 58 * u, colw - 50 * u, lines=3)
+                lines = wrap(d0, text, ft, colw - 50 * u)
+                tw = max(d0.textlength(l, font=ft) for l in lines)
+                bw, bh = int(tw + 56 * u), int(ft.size * 1.12 * len(lines) + 40 * u)
+                tail = int(34 * u)
+                im = Image.new("RGBA", (bw + tail, bh + tail), (0, 0, 0, 0))
+                di = ImageDraw.Draw(im)
+                ox = tail                                   # the tail points left-down, toward the picture
+                di.polygon([(ox + 18 * u, bh - 22 * u), (2, bh + tail - 4), (ox + 64 * u, bh - 6 * u)], fill=(24, 20, 20, 255))
+                di.rounded_rectangle((ox, 0, ox + bw - 1, bh - 1), radius=18 * u, fill=(255, 255, 255, 255), outline=(24, 20, 20, 255),
+                                     width=int(5 * u))
+                di.polygon([(ox + 22 * u, bh - 26 * u), (9, bh + tail - 14), (ox + 58 * u, bh - 10 * u)], fill=(255, 255, 255, 255))
+                if not tail_left:                           # on the picture's left: the tail points right
+                    im = im.transpose(Image.FLIP_LEFT_RIGHT)
+                    di = ImageDraw.Draw(im)
+                    ox = 0
+                for i, l in enumerate(lines):
+                    di.text((ox + bw / 2, 20 * u + ft.size * 1.12 * (i + 0.5)), l, font=ft, fill=(24, 20, 20), anchor="mm")
+                _STATIC[k] = _rot(R.shadowed(im, int(10 * u)), 3 if tail_left else -3)
+            return _STATIC[k]
+        prog = clamp((t - n["at"]) / 0.5)
+        k = ("snote", text, int(colw), n.get("red"), round(prog, 2))
+        if k in _STATIC:
+            return _STATIC[k]
+        ft = fit_font(d0, text, L.HAND_FONT, 64 * u, colw - 20 * u, lines=2)
+        lines = wrap(d0, text, ft, colw - 20 * u)
+        tw = max(d0.textlength(l, font=ft) for l in lines)           # as wide as the words, so it sits close to the picture
+        img = Image.new("RGBA", (int(tw + 40 * u), int(ft.size * 1.2 * len(lines) + 30 * u)), (0, 0, 0, 0))
+        di = ImageDraw.Draw(img)
+        col = L.RED if n.get("red") else L.YELLOW
+        shown = int(sum(len(l) for l in lines) * prog)
+        for i, l in enumerate(lines):
+            part = l[:max(0, shown)]
+            shown -= len(l)
+            y = 12 * u + i * ft.size * 1.2
+            for dx, dy in ((3, 3), (-1, 1)):
+                di.text((img.width / 2 + dx * u, y + dy * u), part, font=ft, fill=(0, 0, 0, 200), anchor="mt")
+            di.text((img.width / 2, y), part, font=ft, fill=col + (255,), anchor="mt")
+        img = _rot(img, (-6, 5, -3, 7)[len(text) % 4])
+        if prog >= 1:
+            _STATIC[k] = img
+        return img
 
     def source(self, base, text, tl):
         u = self.u

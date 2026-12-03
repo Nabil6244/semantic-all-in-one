@@ -10,7 +10,8 @@ real photo of it. Use `url` for real pages (recall notices, news articles) and `
 Never ask Flow to fake a real person or a real event.
 
 shot (leave empty to let the app decide):
-  host      the host talking (about 35-40 % of the time; never more than 2 host rows in a row)
+  host      the host talking (about 30 % of the time; never more than 2 host rows in a row; a long host line is cut
+            into ~4 s of him, a picture of what he says, then him again)
   title     the title card, right after the cold-open teaser: title = "THE DEADLIEST | CANDY | EVER SOLD"
   number    the first row of every item: item = 1..10, title = small line above ("THE CANDY AISLE CLASSIC"),
             name = the product ("WONKA EVERLASTING GOBSTOPPER"), year = "2003"
@@ -47,6 +48,18 @@ shot (leave empty to let the app decide):
   scale     the thing on a scale, the dial swings: find = a real photo of it (or name = an icon), rows = "A LOT HEAVIER"
   beforeafter two photos with a wipe: find = "THEN SEARCH | NOW SEARCH", rows = "BEFORE; AFTER"
   tally     icons count up one by one: rows = "kid x 4 = KIDS HOSPITALIZED" (up to 12)
+  calendar  tear-off calendar pages, one per day/date: title = "AUGUST 2025 · JAPAN", rows = "SAT 9; SUN 10; MON 11";
+            "JUNE 19 = MOVIE OPENS; > NOT EVEN 2 WEEKS LATER; JULY 4 = ANGRY LETTERS" ("> ..." = an arrow with words)
+  price     a money equation: rows = "bag = ¥510 | ≈ $3.40; ? = $1,000+ | THE RAREST CARDS" (left of "=" an icon, "?" for a
+            mystery card, or words; right: the price | a small second line; "+" in front of an item = a plus, not an arrow)
+  tag       paper price tags: rows = "FREE = THE TOY !strike=10¢@cents; DONATED TO CHARITY = heart" (big word = small line or
+            icon)
+  ruler     a number line (ages, years, ratings): rows = "SCALE = 1-14; AGES 1-10 = 1-10; PG-13 = 13 !red" (a range = a
+            coloured bar, one number = a marker dropping on it; age ranges get little kids)
+  meter     tubes filling against a limit: name = the icon ("burger"), rows = "LIMIT = 600; 590 = CALORIES !tick@ninety";
+            or 2-4 tubes "SALT = 9; SUGAR = 14; FAT = 6"
+  xlist     2-5 rules or bans with a red X each: title = "THE NEW RULES", rows = "LINING UP AGAIN; BUYING PAST THE LIMIT"
+            (a row with !green gets a tick)
   split     host on the left, a picture on the right: visual = the prompt
   pip       a full picture with a round host cam: visual = the prompt
 
@@ -54,6 +67,9 @@ Other columns on any row:
   stamp   a red rubber stamp at that word ("ALLEGEDLY EXPLODED", "RECALLED", "NO ONE JAILED") - about one per item
   title   on a host row: a red banner across the top ("BUT IT STILL WASN'T ENOUGH") - for turns in the story
   note    a handwritten side note on a host row ("DOESN'T LAST FOREVER", "...KINDA") - 1-3 per item
+          on a photo / clip row: 1-4 notes beside the picture, each on a word: "BRIGHTER; MORE COLORFUL@colorful";
+          a part in double quotes is a comic speech bubble of what someone said or heard:
+          """WHAT THE F--?!""@heard; ""I'LL BE DAMNED""@damned" (in the CSV the quotes are doubled)
   name    on a host row: a person's name bar "WILLIAM HARDAKER | candy stall owner, Bradford"
   source  only for quote / tweet / typed rows ("Source: FDA recall notice, 2023"); real photos, pages and clips credit
           themselves
@@ -61,15 +77,29 @@ Other columns on any row:
   url     on page / headline rows: the real page
   visual  write {host} where the host himself is in the picture
 
+Changes on the words (in `rows`, after an item; on a photo row after its caption): something already on screen
+changes when a word is said, so one card can carry 2-3 sentences instead of cutting away.
+  !x@word            a red X drawn over that item         "SAT 9; SUN 10 !x@sunday; MON 11 !x@monday"
+  !strike=NEW@word   struck out, NEW stamped beside it    "FREE = THE TOY !strike=10¢@cents"
+  !tick@word         a green tick                         "590 = CALORIES !tick@under"
+  !stamp=TEXT@word   a rubber stamp on that item          "LITTLE KIDS !stamp=NOT THIS TIME@kids"
+  !circle@word       a red marker ring round it           "CLAIM = TOYS LURE KIDS !circle@lure"
+  photo rows too:    rows = "TIM BURTON !x@dropped"
+  `word` is one word said in that row's line; without @word the change lands a beat after the item. Use 1-2 per item
+  where the story turns (canceled, banned, recalled, replaced, approved) - not on every row.
+
 Variety: use each card type where the story calls for it (a lawsuit -> folder, two sides -> compare, symptoms ->
-symptoms, several places -> states, people hurt -> tally, a company's own words -> browser or page) and never the same
+symptoms, several places -> states, people hurt -> tally, a company's own words -> browser or page, days or dates
+close together -> calendar, prices -> price or tag, ages / ratings -> ruler, a limit -> meter, rules or bans -> xlist) and never the same
 card type twice in a row.
 
 Host opening (retention): the FIRST row is shot=host (the host says the hook to camera; the hook's card goes on the
-next row). In the first minute the host is on camera at least every ~50 words, and the row right after every number
+next row). Cold-open teaser rows (before the title) that name a later item - leave their shot empty - show that
+item's real photo; or give them the item's card yourself (a tag, a calendar, a meter). In the first minute the host is on camera at least every ~50 words, and the row right after every number
 row is a host row. (The app enforces this too.)
 
-Rhythm: a new row (shot) every 4-5 seconds of speech (10-14 words). Every item: number -> 2-4 cards/pictures around the
+Rhythm: a new row (shot) every 3-4 seconds of speech (8-12 words); something new on screen at least every 3 s (a
+card item, a change on a word, a note or bubble counts). Every item: number -> 2-4 cards/pictures around the
 case -> host lines with notes -> a stamp on the fallout -> next. End with one thumbnail row:
   "",thumbnail,,"DEADLIEST | CANDY",,,,"{host} looking shocked, holding up a jawbreaker",,,,
 

@@ -297,10 +297,11 @@ def host_rhythm(rows, log=print):
             else:
                 log("food files: the first line keeps its card (no place to cut it for the host)")
     said, last_host, fixed = 0, 0, 0
+    teasers = director.teaser_rows(rows)      # cold-open lines that name an item show its photo, not the host
     for i, r in enumerate(rows):
         n = len(r["line"].split())
         free = r.get("shot") in ("", "scene") and not r.get("item") and not (r.get("shot") == "" and any(
-            r.get(c) for c in ("title", "rows", "stamp", "place")))
+            r.get(c) for c in ("title", "rows", "stamp", "place"))) and i not in teasers
         after_item = i > 0 and bool(rows[i - 1].get("item"))
         if r.get("shot") == "host":
             last_host = said
