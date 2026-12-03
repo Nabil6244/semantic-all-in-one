@@ -61,6 +61,9 @@ def main():
     say(ready=device, model=kind)
     for i, piece in enumerate(job["pieces"]):
         text = piece["text"]
+        if os.path.isfile(piece["out"]) and os.path.getsize(piece["out"]) > 1000:   # another worker already spoke it
+            say(done=i, seconds=0.0)
+            continue
         best = None
         for _attempt in range(3):               # a piece that comes out far too long or empty is made again
             try:

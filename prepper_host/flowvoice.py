@@ -7,6 +7,7 @@ leaves that line on the Edge voice.
 """
 import hashlib
 import json
+import time
 import re
 import subprocess
 from pathlib import Path
@@ -194,6 +195,26 @@ def voice_sample(meta, clip_paths, seconds=20.0):
     return dest
 
 
+def clone_workers(n_lines: int) -> int:
+    """How many Chatterbox workers to run at once: each holds the model (~1-2 GB), so by memory; never more than lines.
+    FLOW_CLONE_WORKERS overrides."""
+    import os
+    try:
+        forced = int(os.environ.get("FLOW_CLONE_WORKERS", "0"))
+    except ValueError:
+        forced = 0
+    if forced > 0:
+        return max(1, min(forced, n_lines))
+    try:
+        gb = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2 ** 30
+    except (ValueError, OSError, AttributeError):
+        gb = 8
+    # Measured 2026-12-03 on a 16 GB Mac: 3 workers pushed 24 GB into swap, filled the disk and made ~1 line in 3 min
+    # (one worker makes ~5 lines in 90 s). The model uses far more unified memory than its RSS shows: one worker below 32 GB.
+    n = 3 if gb >= 60 else (2 if gb >= 30 else 1)
+    return max(1, min(n, n_lines // 4 or 1))
+
+
 def clone_lines(texts, sample, log=print, cancel=None):
     """{text: wav} spoken in the sample's voice by Chatterbox (one model load for all of them), cached per line."""
     import os
@@ -209,26 +230,45 @@ def clone_lines(texts, sample, log=print, cancel=None):
     todo = [{"text": t, "out": str(w)} for t, w in out.items() if not (w.is_file() and w.stat().st_size > 1000)]
     if todo:
         log(f"prepper host: speaking {len(todo)} line(s) in his Flow voice (voice clone)")
-        job = CACHE / f"clone_job_{tag}.json"
-        job.write_text(json.dumps({"ref": str(sample), "device": "", "pieces": todo}))
-        proc = subprocess.Popen([str(cb.env_python()), str(cb.worker_path()), str(job)], stdout=subprocess.PIPE,
-                                stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
-                                errors="replace", env=cb._child_env())
-        err = ""
-        try:
+        # Several workers at once (owner, 2026-12-03: "cloning ultra fast"): one worker speaks one line at a time and
+        # leaves the Apple GPU half idle; the lines are dealt out round-robin, each worker loads the model once.
+        n = clone_workers(len(todo))
+        procs = []
+        for k in range(n):
+            job = CACHE / f"clone_job_{tag}_{k}.json"
+            job.write_text(json.dumps({"ref": str(sample), "device": "", "pieces": todo[k::n]}))
+            procs.append(subprocess.Popen([str(cb.env_python()), str(cb.worker_path()), str(job)], stdout=subprocess.PIPE,
+                                          stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
+                                          errors="replace", env=cb._child_env()))
+        if n > 1:
+            log(f"prepper host: {n} voice-clone workers in parallel")
+        errs = []
+        import threading
+
+        def _read(proc):
             for line in proc.stdout:
-                if cancel and cancel():
-                    raise RuntimeError("stopped")
                 try:
                     ev = json.loads(line)
                 except ValueError:
                     continue
-                err = ev.get("error", err)
-            proc.wait()
+                if ev.get("error"):
+                    errs.append(ev["error"])
+        readers = [threading.Thread(target=_read, args=(q,), daemon=True) for q in procs]
+        for t in readers:
+            t.start()
+        try:
+            while any(q.poll() is None for q in procs):
+                if cancel and cancel():
+                    raise RuntimeError("stopped")
+                time.sleep(0.5)
+            for t in readers:
+                t.join(timeout=5)
         finally:
-            if proc.poll() is None:
-                proc.kill()
-                proc.wait()
+            for q in procs:
+                if q.poll() is None:
+                    q.kill()
+                    q.wait()
+        err = errs[-1] if errs else ""
         bad = [t for t, w in out.items() if not (w.is_file() and w.stat().st_size > 1000)]
         if bad:
             log(f"prepper host: the voice clone missed {len(bad)} line(s){': ' + err if err else ''}; those use the Edge voice")
