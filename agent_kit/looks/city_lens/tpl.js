@@ -10,14 +10,15 @@ import { P } from '/agent_kit/looks/city_lens/palette.js';
 import { makeCity } from '/agent_kit/looks/city_lens/city3d.js';
 
 let SRC = 'Imagery: Esri, Maxar, Earthstar Geographics';
-let PL = {}, RINGS = {}, LINES = {}, RES = {}, STACK = [], CLOSE = {};
+let PL = {}, RINGS = {}, LINES = {}, RES = {}, STACK = [], CLOSE = {}, CITY = '', CITY_LINE = '';
 /** The video's own places: PL {name: [lon, lat]}, RINGS/LINES/RES {key: [[lon, lat], ...]}, STACK [{label, color}],
  *  CLOSE {place: satellite name} (a close-up satellite to use when a tilted map focuses on that place). */
-export function setData(d) { ({ PL = PL, RINGS = RINGS, LINES = LINES, RES = RES, STACK = STACK, CLOSE = CLOSE } = d); if (d.SRC) SRC = d.SRC; }
+export function setData(d) { ({ PL = PL, RINGS = RINGS, LINES = LINES, RES = RES, STACK = STACK, CLOSE = CLOSE } = d); if (d.SRC) SRC = d.SRC; if (d.CITY) CITY = d.CITY; if (d.CITY_LINE) CITY_LINE = d.CITY_LINE; }
 let DUR = 5;
 const W = (w, f) => Math.min(w ? K.when(w, f) : f, Math.max(0.3, DUR - 0.9));   // a reveal never misses its scene
 const big = (v, unit, k, o = {}) => C.bigNumber(v, unit, k, o);
-const ICONS = { house: 'M-34 26 H34 V-12 L0 -38 L-34 -12 Z', car: 'M-38 14 H38 V-4 L24 -22 H-24 L-38 -4 Z', city: 'M-34 30 V-10 H-14 V-34 H8 V-20 H34 V30 Z', person: 'M-14 34 V0 H14 V34 M0 -10 a14 14 0 1 0 0.1 0', dollar: 'M-30 -30 H30 V30 H-30 Z M0 -22 V22', tree: 'M0 -36 L28 10 H-28 Z M-5 10 H5 V34 H-5 Z', water: 'M0 -36 C18 -8 28 6 28 16 A28 28 0 0 1 -28 16 C-28 6 -18 -8 0 -36 Z' };
+const ICONS = { house: 'M-34 26 H34 V-12 L0 -38 L-34 -12 Z', car: 'M-38 14 H38 V-4 L24 -22 H-24 L-38 -4 Z', city: 'M-34 30 V-10 H-14 V-34 H8 V-20 H34 V30 Z', person: 'M-14 34 V0 H14 V34 M0 -10 a14 14 0 1 0 0.1 0', dollar: 'M-30 -30 H30 V30 H-30 Z M0 -22 V22', tree: 'M0 -36 L28 10 H-28 Z M-5 10 H5 V34 H-5 Z', light: 'M0 -38 a22 22 0 0 1 14 40 V14 H-14 V2 a22 22 0 0 1 14 -40 Z M-10 22 H10 V32 H-10 Z', water: 'M0 -36 C18 -8 28 6 28 16 A28 28 0 0 1 -28 16 C-28 6 -18 -8 0 -36 Z' };
+const ROAD = (l) => /^(i\d|road|hwy|fwy|bridge)/.test(l);
 const nightOr = (bg) => (bg === 'paper' ? C.paperGround() : bg === 'none' ? '' : C.nightGround());
 const ink = (bg) => (bg === 'paper' ? P.ink : '#fff');
 const cache = {};
@@ -56,8 +57,8 @@ const TPL = {
     draw(t, a, { pj, pt }, D) {
       let g = C.sat(a.map || 'metro', { lit: a.lit });
       (a.zones || []).forEach((z, i) => { g += C.zone(C.geoSmooth(pj, RES[z] || z, true), K.prog(t, W(a.zw, 0.4) + i * 0.4, 0.6), { c: a.zc || P.blue, op: 0.55 }); });
-      (a.lines || []).forEach((l, i) => { const c = l === 'i10' ? P.red : l === 'channel' ? P.blue : P.blue;
-        g += l === 'i10' ? C.glowLine(C.geoSmooth(pj, LINES[l]), K.prog(t, W(a.lw, 0.3) + i * 0.3, 1.2), { c, w: 9 }) : C.river(C.geoSmooth(pj, LINES[l]), K.prog(t, W(a.lw, 0.3) + i * 0.3, 1.4, K.linear), { w: 10, c }); });
+      (a.lines || []).forEach((l, i) => { const c = ROAD(l) ? P.red : P.blue;
+        g += ROAD(l) ? C.glowLine(C.geoSmooth(pj, LINES[l]), K.prog(t, W(a.lw, 0.3) + i * 0.3, 1.2), { c, w: 9 }) : C.river(C.geoSmooth(pj, LINES[l]), K.prog(t, W(a.lw, 0.3) + i * 0.3, 1.4, K.linear), { w: 10, c }); });
       (a.rings || []).forEach((r, i) => { g += C.glowLoop(C.geoSmooth(pj, RINGS[r], true), K.prog(t, W(a.rw && a.rw[i], 0.3 + i * 0.9), 1.1), { c: r === 'bw8' ? P.yellow : P.orange, w: r === 'gp' ? 9 : 6 }); });
       (a.dots ? [a.dots] : []).forEach(([n, r, cnt, col]) => { const [x, y] = pt(n); g += C.dots(C.scatter(x, y, r, r * 0.7, cnt, 3), K.prog(t, W(a.dw, 0.6), 1.6, K.linear), { c: col === 'g' ? P.green : col === 'o' ? P.orange : P.red, size: 14 }); });
       (a.pins || []).forEach((n, i) => { const [x, y] = pt(n); const at = W(String(Array.isArray(n) ? '' : n).split(' ')[0].toLowerCase(), 0.5 + i * 0.6);
@@ -78,7 +79,7 @@ const TPL = {
     draw(t, a) {
       let tg = '';
       if (a.dim) tg += `<rect width="1920" height="1080" fill="#000" opacity="${0.35 * K.prog(t, 0, 0.8)}"/>`;
-      if (a.year) tg += C.yearTag(a.year, a.label || '', a.line || 'Houston, Texas', K.prog(t, W(a.lw, 0.3), 0.5), { x: 96, y: 800 });
+      if (a.year) tg += C.yearTag(a.year, a.label || '', a.line || CITY_LINE || CITY, K.prog(t, W(a.lw, 0.3), 0.5), { x: 96, y: 800 });
       else if (a.label) tg += C.text(96, 900, a.label, { size: 74, font: 'CL Serif', italic: true, color: '#fff', op: K.prog(t, W(a.lw, 0.3), 0.5) });
       if (a.chip) tg += C.chip(100, a.year ? 930 : 930, a.chip, { bg: a.cbg === 'red' ? P.red : a.cbg === 'green' ? P.green : P.orange, fg: a.cbg === 'red' ? '#fff' : P.chip, size: 30, k: K.prog(t, W(a.cw, 1.0), 0.3) });
       (a.chips || []).forEach((c, i) => { tg += C.chip(96, 110 + i * 62, c, { size: 30, k: K.prog(t, W(a.cws && a.cws[i], 0.6 + i * 0.7), 0.3) }); });
@@ -145,7 +146,7 @@ const TPL = {
     draw(t, a) {
       let g = C.nightGround() + C.text(160, 170, a.title, { size: 56, font: 'CL Serif', italic: true, color: '#fff', op: K.prog(t, 0, 0.4) });
       a.rows.forEach(([name, ok, note], i) => {
-        const y = 280 + i * 90, at = W(name.split(' ')[0].toLowerCase(), 0.3 + i * 0.35), k = K.prog(t, at, 0.4), hou = name === 'Houston';
+        const y = 280 + i * 90, at = W(name.split(' ')[0].toLowerCase(), 0.3 + i * 0.35), k = K.prog(t, at, 0.4), hou = name === (a.hiName || CITY);
         if (hou) g += `<rect x="140" y="${y - 52}" width="${1640 * k}" height="74" fill="${P.orange}" opacity=".2"/>`;
         g += C.text(180, y, name, { size: 44, color: hou ? P.orange : '#fff', op: k, weight: hou ? 800 : 600 });
         g += ok ? `<path d="M1300 ${y - 16} l16 18 l32 -36" fill="none" stroke="${P.green}" stroke-width="7" stroke-linecap="round" opacity="${k}"/>`
@@ -267,7 +268,7 @@ const TPL = {
       let g = C.defs() + C.sat(m, { lit: a.lit });
       (a.zones || []).forEach((z, i) => { g += C.zone(C.geoSmooth(pj, RES[z] || z, true), K.prog(t, W(a.zw, 0.4) + i * 0.4, 0.6), { c: a.zc || P.blue, op: 0.55 }); });
       (a.rings || []).forEach((r, i) => { g += C.glowLoop(C.geoSmooth(pj, RINGS[r], true), K.prog(t, W(a.rw && a.rw[i], 0.2 + i * 0.7), 1.0), { c: r === 'bw8' ? P.yellow : P.orange, w: 7 }); });
-      (a.lines || []).forEach((l, i) => { g += C.glowLine(C.geoSmooth(pj, LINES[l]), K.prog(t, W(a.lw, 0.3) + i * 0.3, 1.2), { c: l === 'i10' ? P.red : P.blue, w: 9 }); });
+      (a.lines || []).forEach((l, i) => { g += C.glowLine(C.geoSmooth(pj, LINES[l]), K.prog(t, W(a.lw, 0.3) + i * 0.3, 1.2), { c: ROAD(l) ? P.red : P.blue, w: 9 }); });
       if (a.loop) { const [x, y] = pt(a.loop); g += C.glowLoop(C.blob(x, y, a.lr || 150, (a.lr || 150) * 0.75, 3), K.prog(t, W(a.loopw, 0.3), 1.0), { c: P.orange, w: 7 }); }
       if (a.dots) { const [n, r, cnt, col] = a.dots; const [x, y] = pt(n); g += C.dots(C.scatter(x, y, r, r * 0.7, cnt, 5), K.prog(t, W(a.dw, 0.8), 1.4, K.linear), { c: col === 'g' ? P.green : col === 'o' ? P.orange : P.red, size: 16 }); }
       (a.pins || []).forEach((n, i) => { const [x, y] = pt(n); g += C.hotspot(x, y, 30, K.prog(t, W(String(n).split(' ')[0].toLowerCase(), 0.5 + i * 0.6), 0.4), { c: P.orange }); });
@@ -307,7 +308,7 @@ const TPL = {
       const pt = (n) => C.lonlat(pj, ...PL[n]);
       // the dark street map (satellite tool, style=dark) under the lines when the video has one: every street faintly drawn
       let g = a.ground ? `<rect width="1920" height="1080" fill="${P.night}"/><image href="/@scene/${a.ground}_sat.jpg" width="1920" height="1080" preserveAspectRatio="xMidYMid slice" style="filter:sepia(.35) hue-rotate(185deg) saturate(1.6) brightness(1.05)"/>` : C.nightGround();
-      Object.keys(LINES).forEach((l, i) => { if (a.lines && !a.lines.includes(l)) return; const isRoad = /^i\d|hwy|fwy|road/.test(l); g += C.route(C.geoSmooth(pj, LINES[l]), K.prog(t, W(a.lw, 0.2) + i * 0.15, 1.2, K.linear), { c: isRoad ? P.yellow : P.blue, w: isRoad ? 4 : 5 }); });
+      Object.keys(LINES).forEach((l, i) => { if (a.lines && !a.lines.includes(l)) return; const isRoad = ROAD(l); g += C.route(C.geoSmooth(pj, LINES[l]), K.prog(t, W(a.lw, 0.2) + i * 0.15, 1.2, K.linear), { c: isRoad ? P.yellow : P.blue, w: isRoad ? 4 : 5 }); });
       (a.rings || Object.keys(RINGS)).forEach((r, i) => { g += C.route(C.geoSmooth(pj, RINGS[r], true), K.prog(t, W(a.rw && a.rw[i], 0.4 + i * 0.5), 1.3, K.linear), { c: i === (a.hiRing ?? 0) ? P.orange : P.yellow, w: i === (a.hiRing ?? 0) ? 6 : 3 }); });
       (a.places || []).forEach((n, i) => { const [x, y] = pt(n); const k = K.prog(t, W(String(n).split(' ')[0].toLowerCase(), 0.6 + i * 0.4), 0.4);
         g += C.pop(`<circle cx="${x}" cy="${y}" r="7" fill="#fff"/>`, k, x, y) + C.placeLabel(x + 16, y + 10, n, k, { size: 32 }); });

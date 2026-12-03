@@ -132,7 +132,12 @@ def _respell(words: list, script_text: str) -> float:
 
 def _get(url: str, **kw):
     import requests
-    r = requests.get(url, timeout=(15, 60), headers={"User-Agent": UA, **kw.pop("headers", {})}, **kw)
+    headers = {"User-Agent": UA, **kw.pop("headers", {})}
+    for wait in (0, 6, 20):          # Wikipedia / Commons answer a burst with 429: wait, then ask again
+        time.sleep(wait)
+        r = requests.get(url, timeout=(15, 60), headers=headers, **kw)
+        if r.status_code != 429:
+            break
     r.raise_for_status()
     return r
 
