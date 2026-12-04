@@ -3,7 +3,7 @@ project always comes out the same without touching the app-wide switches:
 
 - Hybrid Map graphics + sound design, drawn in the Doc Style look; graphics come from the CSV `gfx` column (charts, maps, lessons)
 - no Smart Text word pop-ups (they flashed single words; the CSV graphics carry the text)
-- the normal sound effects kept under the Hybrid sound design, at high intensity, with scene ambience
+- one sound layer: the Hybrid sound design (the normal effects are not stacked under it), with continuous scene ambience
 - the background music a little above the Music Director's level (the narration and music are levelled first: audio_level.py)
 - Urdu (or any language) narration: the CSV's `on_screen_en` column gives the English on-screen text (english_overlay.py)
 
@@ -23,9 +23,8 @@ RECIPE = {
     "normal_hybrid_style": True,
     "doc_style": True,
     "smart_text_effects": False,
-    "hybrid_keep_sfx": True,
     "normal_hybrid_fill": False,
-    "smart_sound_effects_intensity": "high",
+    "smart_sound_effects_intensity": "medium",
     "music_boost_db": 6.0,
 }
 

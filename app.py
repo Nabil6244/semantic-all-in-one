@@ -16567,17 +16567,12 @@ class VideoGeneratorApp(ctk.CTk):
                     except Exception as exc:
                         print(f"[SMART] Sound density limit skipped ({exc})")
 
-                _sfx_before_hybrid = sfx_for_mix
-                if config.get("hybrid_style"):
-                    sfx_for_mix = []   # Hybrid Map's sound design replaces the generic effects (mixed in video_generator.render_video); ambience stays
-                if config.get("hybrid_style") and self._settings.get("hybrid_keep_sfx"):
-                    sfx_for_mix = _sfx_before_hybrid   # settings.json "hybrid_keep_sfx": the normal effects play too, under the Hybrid sound design
-                    print(f"[SMART] Keeping {len(sfx_for_mix)} normal sound effect(s) with the Hybrid sound design.")
-                from ui import pk_section as _pk
-
-                if config.get("hybrid_style") and _pk.is_active(self) and not self._settings.get("hybrid_keep_sfx"):
-                    sfx_for_mix = _sfx_before_hybrid   # PK: the normal effects play too, under the Hybrid sound design (ui/pk_section.py)
-                    print(f"[SMART] PK: keeping {len(sfx_for_mix)} normal sound effect(s) with the Hybrid sound design.")
+                if config.get("hybrid_style") and sfx_for_mix:
+                    # One sound layer in every video: Hybrid Map's sound design replaces the generic effects (mixed in
+                    # video_generator.render_video); ambience stays. Both together (PK and the old "hybrid_keep_sfx" setting)
+                    # put an effect every ~3 s under a whole video (owner, 2026-12-04), so they are never stacked any more.
+                    print(f"[SMART] One sound layer: the Hybrid sound design replaces {len(sfx_for_mix)} normal sound effect(s).")
+                    sfx_for_mix = []
                 needs_audio_mix = bool(sfx_for_mix) or bool(ambience_for_mix)
                 if needs_audio_mix:
                     mixed = work_dir / "narration_with_sfx.wav"
@@ -16646,6 +16641,9 @@ class VideoGeneratorApp(ctk.CTk):
 
                     _gw, _gh = (int(x) for x in str(config.get("resolution") or "1920x1080").split("x"))
                     _gtl = editorial_timeline_for_render(editorial_plan, graphics=bool(smart_cfg.graphics), map_niche=bool(smart_cfg.map_niche))
+                    _vis_rows = {str(r.get("scene_number") or "").strip(): r for r in config["rows"]}   # each scene's picture kind, for the face-safe text rule
+                    for _a in aligned:
+                        _a.setdefault("_visual", {k: (_vis_rows.get(str(_a.get("scene_number") or "").strip()) or {}).get(k) for k in ("asset_type", "prompt")})
                     _gfx_prepared = _gfx_prepare(whisper_words, float(audio_end), aligned, _display, _gfx_from_timeline(_gtl) if _gtl else [],
                                                  width=_gw, height=_gh, captions=bool(config["captions"]),
                                                  caption_style=config.get("caption_style", "classic"))

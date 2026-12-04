@@ -62,5 +62,32 @@ class Events(unittest.TestCase):
         self.assertEqual(len(ev), 1)
 
 
+class SoundSpacingTest(unittest.TestCase):
+    """A sound on every graphic was one every ~3 s under a whole video (PK render 2026-12-04)."""
+
+    def test_events_are_at_least_the_gap_apart_and_titles_win(self):
+        import normal_hybrid_style as nhs
+
+        def ev(t, sound):
+            return {"id": f"e{t}", "type": "map_template", "t_in": t, "t_out": t + 2,
+                    "template": {"id": "x", "sfx": [{"at": 0.0, "sound": sound}], "items": []}}
+
+        events = [ev(t, "ui_click") for t in range(0, 60, 3)] + [ev(10.0, "deep_thud")]
+        kept = nhs.space_events(events)
+        times = sorted(nhs._event_time(e) for e in kept)
+        self.assertTrue(all(b - a >= nhs.SOUND_GAP_S for a, b in zip(times, times[1:])))
+        self.assertIn(10.0, times)          # the chapter hit is kept over the clicks around it
+        self.assertLess(len(kept), len(events) / 2)
+
+    def test_a_template_keeps_only_its_first_sound(self):
+        import normal_hybrid_style as nhs
+
+        ev = {"id": "c", "type": "map_template", "t_in": 5.0, "t_out": 9.0,
+              "template": {"id": "card", "sfx": [{"at": 0.1, "sound": "deep_thud"}, {"at": 0.6, "sound": "ui_click"}], "items": []}}
+        kept = nhs.space_events([ev])
+        self.assertEqual(len(kept[0]["template"]["sfx"]), 1)
+
+
+
 if __name__ == "__main__":
     unittest.main()

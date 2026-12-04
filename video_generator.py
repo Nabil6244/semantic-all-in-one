@@ -710,12 +710,20 @@ def arrange_images(images_dir: Path):
     if not images_dir.is_dir():
         sys.exit(f"ERROR: images dir not found: {images_dir}")
 
+    # Folders starting with "_" or "." are backups/working folders (_replaced, _old ...), never picture drops.
     subfolders = sorted(
-        [p for p in images_dir.iterdir() if p.is_dir() and not p.name.startswith(".")],
+        [p for p in images_dir.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))],
         key=_natural_key,
     )
     if not subfolders:
         print("[0/4] No subfolders in images dir — skipping arrange.")
+        return
+    # A folder that already holds scene files (001.mp4 ...) or an asset manifest belongs to a made project:
+    # numbering subfolder files 001, 002 ... there would write over real scenes, so leave everything as it is.
+    if (images_dir / ".asset_manifest.json").is_file() or any(
+            p.is_file() and p.suffix.lower() in MEDIA_EXTS and p.stem.isdigit() for p in images_dir.iterdir()):
+        print(f"[0/4] {images_dir} already has scene files — not renumbering the "
+              f"{len(subfolders)} subfolder(s); scene files are left untouched.")
         return
 
     # Collect (src, ext) in folder order, then file order within each folder
@@ -786,6 +794,32 @@ def build_scene_media_index(images_dir: Path) -> dict:
             if ext in by_ext:
                 out[stem] = by_ext[ext]
                 break
+    # The asset manifest names the file each scene really uses: when a scene has both a leftover
+    # still and its clip on disk, the manifest's file wins over the image-first order.
+    for stem, path in _manifest_scene_files(images_dir).items():
+        if stem in out:
+            out[stem] = path
+    return out
+
+
+def _manifest_scene_files(images_dir: Path) -> dict:
+    """stem -> file the asset manifest records for that scene, only when it sits in images_dir."""
+    path = Path(images_dir) / ".asset_manifest.json"
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    out = {}
+    root = Path(images_dir).resolve()
+    for rec in (data.values() if isinstance(data, dict) else ()):
+        lp = rec.get("local_path") if isinstance(rec, dict) else None
+        if not lp:
+            continue
+        p = Path(lp)
+        if p.suffix.lower() in MEDIA_EXTS and p.is_file() and p.parent.resolve() == root:
+            out[p.stem] = p
     return out
 
 
@@ -809,6 +843,11 @@ def find_image_for_scene(images_dir: Path, scene_number: str, ext_cache: dict = 
                 return hit
         return None
 
+    rec_path = manifest_scene_record(images_dir, scene_number).get("local_path")
+    if rec_path:
+        p = Path(rec_path)
+        if p.stem in candidates and p.is_file() and p.parent.resolve() == Path(images_dir).resolve():
+            return p
     for c in candidates:
         for e in _SCENE_SEARCH_EXTS:
             p = images_dir / f"{c}{e}"

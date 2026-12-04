@@ -486,5 +486,43 @@ class EveryAutomaticTemplateDraws(unittest.TestCase):
                                       "chapter_words"} | set(rules.TEXT_STYLES))
 
 
+class FaceSafeText(unittest.TestCase):
+    def _ev(self, tid, t0, t1):
+        ev, _ = G.event_for(tid, {"text": "IMAGINE THIS"}, event_id="e", t_in=t0, t_out=t1)
+        return ev
+
+    def test_centre_text_moves_off_host_face(self):
+        rows = [{"asset_type": "local_video", "prompt": "host intro clip part 1 (lip-synced to the voiceover)"}, {"asset_type": "stock_video", "prompt": "city"}]
+        evs = [self._ev("text_slam", 0.3, 2.8), self._ev("text_slam", 3.3, 5.0)]
+        self.assertEqual(planner.keep_text_off_faces(evs, rows, [(0.0, 3.0), (3.0, 6.0)]), 1)
+        self.assertEqual(evs[0]["template"]["id"], "name_bar")             # the small lower-left bar, same words and timing
+        self.assertEqual(evs[0]["slots"], {"label": "IMAGINE THIS"})
+        self.assertEqual((evs[0]["t_in"], evs[0]["t_out"]), (0.3, 2.8))
+        self.assertLess(evs[0]["template"]["shade"]["at"][0], 0.35)           # its soft backing is lower-left, not a dark patch on the face
+        self.assertGreater(evs[0]["template"]["shade"]["at"][1], 0.6)
+        self.assertEqual(evs[1]["template"]["id"], "text_slam")            # footage scene: unchanged
+        self.assertEqual(evs[1]["template"]["items"][0]["at"][1], 0.5)
+
+    def test_aligned_rows_use_visual_from_csv(self):
+        # what a render really passes: timing + narration only, the CSV's picture kind under "_visual"
+        rows = [{"scene_number": "1", "script_segment": "x", "start_time": 0, "end_time": 3,
+                 "_visual": {"asset_type": "local_video", "prompt": "host intro clip part 1 (lip-synced to the voiceover)"}}]
+        evs = [self._ev("text_slam", 0.3, 2.8)]
+        self.assertEqual(planner.keep_text_off_faces(evs, rows, [(0.0, 3.0)]), 1)
+        self.assertFalse(planner.is_talking_head({"scene_number": "1", "script_segment": "x"}))
+
+    def test_centre_backing_never_left_on_face(self):
+        rows = [{"asset_type": "host"}]
+        ev = {"id": "q", "t_in": 0.2, "t_out": 2.5, "slots": {}, "template": {"id": "x", "family": "card", "items": [{"p": "box", "at": [0.1, 0.9]}],
+              "shade": {"at": [0.5, 0.5], "rx": 0.44, "ry": 0.34, "a": 0.4}}}
+        planner.keep_text_off_faces([ev], rows, [(0.0, 3.0)])
+        self.assertEqual(ev["template"]["shade"]["at"][1], planner.FACE_SAFE_Y)
+
+    def test_footage_and_cards_are_not_talking_heads(self):
+        self.assertFalse(planner.is_talking_head({"asset_type": "local_video", "prompt": "person card: Ayub Khan"}))
+        self.assertFalse(planner.is_talking_head({"asset_type": "stock_video", "prompt": "news anchor"}))
+        self.assertTrue(planner.is_talking_head({"asset_type": "talking_head"}))
+
+
 if __name__ == "__main__":
     unittest.main()

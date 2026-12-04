@@ -328,7 +328,19 @@ class TestSfxCatalog(unittest.TestCase):
         # Sparse transitions — not on every scene boundary.
         self.assertLessEqual(len(transitions), 3)
         transition_events = [e for e in events if e.get("type") == "scene_transition"]
-        self.assertEqual(len(transition_events), len([t for t in transitions if t.get("sfx", True)]))
+        from smart_editing import SOFT_TRANSITIONS
+        loud = [t for t in transitions if t.get("sfx", True)
+                and not (t.get("style") is not None and str(t["style"]).lower() in SOFT_TRANSITIONS)]
+        self.assertEqual(len(transition_events), len(loud))   # a fade or dissolve stays silent
+
+    def test_soft_transitions_make_no_sound(self) -> None:
+        settings = SmartEditingSettings(text_effects=False, sound_effects=True, intensity="medium")
+        catalog = get_sfx_catalog(root=self.root, force_reload=True)
+        aligned = [{"scene_number": str(n), "start_time": n * 4.0, "end_time": n * 4.0 + 4.0, "script_segment": "x"} for n in range(1, 5)]
+        trans = [{"scene_number": "2", "style": "fade"}, {"scene_number": "3", "style": "dissolve"}, {"scene_number": "4", "style": "wipe"}]
+        events = plan_sfx_events(aligned, [], settings, catalog=catalog, scene_transitions=trans)
+        self.assertNotIn("2", {e.get("scene_number") for e in events if e.get("type") == "scene_transition"})
+        self.assertNotIn("3", {e.get("scene_number") for e in events if e.get("type") == "scene_transition"})
         beat_events = [e for e in events if e.get("type") == "scene_beat"]
         self.assertGreaterEqual(len(beat_events), 0)
 
@@ -463,7 +475,8 @@ class TestDefaults(unittest.TestCase):
 
 
 class TestSceneAmbience(unittest.TestCase):
-    def test_merge_ambience_beds_does_not_span_visual_scenes(self) -> None:
+    def test_merge_joins_same_file_neighbours_into_one_continuous_bed(self) -> None:
+        """One bed per scene restarted the file at every cut: a new 'whoosh' every 3 s (PK render 2026-12-04)."""
         from smart_editing import _merge_ambience_beds
 
         beds = [
@@ -472,12 +485,12 @@ class TestSceneAmbience(unittest.TestCase):
             {"scene_number": "3", "profile": "city", "file": "c.wav", "start": 6.0, "end": 9.0, "duration": 3.0},
         ]
         merged = _merge_ambience_beds(beds)
-        self.assertEqual(len(merged), 3)
-        self.assertEqual([b["scene_number"] for b in merged], ["1", "2", "3"])
-        self.assertAlmostEqual(merged[0]["end"], 3.0)
-        self.assertAlmostEqual(merged[1]["start"], 3.0)
-        self.assertEqual(merged[0]["profile"], merged[1]["profile"])
-        self.assertEqual(merged[0]["file"], merged[1]["file"])
+        self.assertEqual(len(merged), 2)
+        self.assertEqual([b["scene_number"] for b in merged], ["1", "3"])
+        self.assertAlmostEqual(merged[0]["start"], 0.0)
+        self.assertAlmostEqual(merged[0]["end"], 6.0)
+        self.assertAlmostEqual(merged[0]["duration"], 6.0)
+        self.assertAlmostEqual(merged[1]["start"], 6.0)   # a change of sound still lands on the cut
 
     def test_merge_keeps_different_profiles_separate(self) -> None:
         from smart_editing import _merge_ambience_beds
@@ -516,16 +529,12 @@ class TestSceneAmbience(unittest.TestCase):
             },
         ]
         out = _merge_ambience_beds(beds)
-        self.assertEqual(len(out), 2)
-        self.assertAlmostEqual(out[0]["end"], visual_t)
-        self.assertAlmostEqual(out[1]["start"], visual_t)
+        self.assertEqual(len(out), 1)   # the same file across the cut plays on without restarting
+        self.assertAlmostEqual(out[0]["start"], 27.58)
+        self.assertAlmostEqual(out[0]["end"], 41.92)
         self.assertEqual(out[0]["scene_number"], "4")
-        self.assertEqual(out[1]["scene_number"], "5")
-        _annotate_ambience_boundary_fades(out)
-        self.assertEqual(out[0]["fade_out"], 0.0)
-        self.assertEqual(out[1]["fade_in"], 0.0)
 
-    def test_beds_contained_in_exactly_one_visual_scene(self) -> None:
+    def test_same_file_beds_become_one_bed_over_their_scenes(self) -> None:
         from smart_editing import _merge_ambience_beds, _annotate_ambience_boundary_fades
 
         windows = {
@@ -546,15 +555,10 @@ class TestSceneAmbience(unittest.TestCase):
         ]
         out = _merge_ambience_beds(beds)
         _annotate_ambience_boundary_fades(out)
-        self.assertEqual(len(out), 3)
-        for bed in out:
-            sn = str(bed["scene_number"])
-            self.assertNotIn("-", sn)
-            vs, ve = windows[sn]
-            self.assertAlmostEqual(bed["start"], vs)
-            self.assertAlmostEqual(bed["end"], ve)
-            self.assertGreaterEqual(bed["start"], vs - 1e-9)
-            self.assertLessEqual(bed["end"], ve + 1e-9)
+        self.assertEqual(len(out), 1)
+        self.assertAlmostEqual(out[0]["start"], 27.58)
+        self.assertAlmostEqual(out[0]["end"], 52.12)
+        self.assertEqual(out[0].get("merged_scenes"), 3)
 
     def test_heuristic_ambience_profiles(self) -> None:
         from smart_editing import _heuristic_ambience_profile
@@ -844,8 +848,8 @@ class TestSceneAmbience(unittest.TestCase):
             },
         ]
         _annotate_ambience_boundary_fades(beds)
-        self.assertAlmostEqual(beds[0]["fade_out"], 0.10)
-        self.assertEqual(beds[1]["fade_in"], 0.0)
+        self.assertAlmostEqual(beds[0]["fade_out"], 0.45)   # a change of ambience eases over, no jolt
+        self.assertAlmostEqual(beds[1]["fade_in"], 0.45)
 
     def test_annotate_same_profile_boundary_hard_abut(self) -> None:
         from smart_editing import _annotate_ambience_boundary_fades
@@ -994,11 +998,11 @@ class TestSceneAmbience(unittest.TestCase):
                 )
             )
 
-            probe = boundary + 0.05
+            probe = boundary + 0.5   # after the 0.45 s ease-in
             rms_a = _rms_at(solo_a, probe)
             rms_b = _rms_at(solo_b, probe)
             rms_mix = _rms_at(mixed, probe)
-            rms_a_before = _rms_at(solo_a, boundary - 0.03)
+            rms_a_before = _rms_at(solo_a, boundary - 0.6)
 
             self.assertGreater(rms_b, 500.0, "incoming bed should be audible after boundary")
             self.assertLess(rms_a, 80.0, "outgoing bed must be silent shortly after boundary")

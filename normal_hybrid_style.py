@@ -8,7 +8,7 @@ Hybrid Map template's treatment, using what the Hybrid pipeline already has and 
             a place appears only as the label the narration itself calls for.
   sound     Hybrid Map's sound design (pakmap/audio_plan.py restraint rules, pakmap/sounds.py vocabulary, pakmap/audio_mix.py
             mixer: narration first, effects ducked under it, no two effects stacked) driven by the graphics that are really on
-            screen and by the stronger scene transitions. It replaces the Normal Video's own effects for this render (never
+            screen and by the stronger scene transitions, at most one every SOUND_GAP_S. It replaces the Normal Video's own effects for this render (never
             both, so nothing plays twice); ambience beds and background music are the Normal Video's own and are untouched.
 
     sound_events(specs, scene_cuts)                  -> [event]            what makes a sound, and when
@@ -83,6 +83,51 @@ def sound_events(specs: Sequence[Any], scene_cuts: Sequence[Tuple[float, str]] =
     return events
 
 
+SOUND_GAP_S = 7.0          # one effect at most every 7 s across the whole video (a sound on every graphic was one every ~3-4 s)
+NORMAL_SFX_BOOST = 3.0     # +9.5 dB on the effects of a Normal/PK video: they are its only sound layer (the normal SFX are replaced), so
+                           # at pakMap's level (~22 dB under the voice) they were inaudible; now ~12 dB under it. pakMap/Hybrid Map unchanged.
+# which events win when two are closer than SOUND_GAP_S: chapter/title hits, then numbers, charts and strong cuts, then small clicks
+SOUND_RANK = {"deep_thud": 3, "counter_ticks": 2, "bubble_pluck": 2, "draw_zap": 2, "fast_whoosh": 2, "soft_transition": 2}
+
+
+def _event_time(ev: dict) -> float:
+    sfx = ((ev.get("template") or {}).get("sfx") or [{}])
+    return float(ev.get("t_in") or 0.0) + float((sfx[0] or {}).get("at") or 0.0)
+
+
+def _event_rank(ev: dict) -> int:
+    sfx = ((ev.get("template") or {}).get("sfx") or [{}])
+    return SOUND_RANK.get(str((sfx[0] or {}).get("sound") or ""), 1)
+
+
+def space_events(events: Sequence[dict], gap: float = SOUND_GAP_S) -> List[dict]:
+    """Keep the sound events at least `gap` seconds apart: the higher-ranked first, then the earlier. A gfx-core template that
+    carries several sounds (one per piece coming in) keeps only its first, so a card never rattles."""
+    prepared: List[dict] = []
+    for e in events:
+        ev = dict(e)
+        tpl = dict(ev.get("template") or {})
+        if "sfx" not in tpl:   # a template's sounds come from the pieces it draws (gfx_templates.sfx_cues): keep the first one only
+            try:
+                from gfx_templates import sfx_cues
+                cues = sfx_cues(ev)
+            except Exception:
+                cues = []
+            tpl["sfx"] = [{"at": cues[0][0], "sound": cues[0][1]}] if cues else []
+        elif len(tpl.get("sfx") or []) > 1:
+            tpl["sfx"] = list(tpl["sfx"])[:1]
+        ev["template"] = tpl
+        prepared.append(ev)   # a silent template still goes to the planner; it never blocks a sound
+    kept: List[dict] = []
+    silent = [e for e in prepared if not (e["template"].get("sfx"))]
+    for ev in sorted((e for e in prepared if e["template"].get("sfx")), key=lambda e: (-_event_rank(e), _event_time(e))):
+        t = _event_time(ev)
+        if any(abs(t - _event_time(k)) < gap for k in kept):
+            continue
+        kept.append(ev)
+    return sorted(kept + silent, key=_event_time)
+
+
 def plan_sound(specs: Sequence[Any], scene_cuts: Sequence[Tuple[float, str]], duration: float, catalog: Any = None,
                template_events: Sequence[dict] = ()):
     """The pakMap sound planner on those events (its spacing / repeat / density rules apply), library files found; no audio is read."""
@@ -90,7 +135,8 @@ def plan_sound(specs: Sequence[Any], scene_cuts: Sequence[Tuple[float, str]], du
     from pakmap.audio_plan import plan_audio
 
     # gfx-core template graphics (normal_gfx) carry their own sounds: gfx_templates.sfx_cues reads what each template draws and when its pieces come in
-    spec = {"duration": float(duration), "events": sound_events(specs, scene_cuts) + [dict(e) for e in template_events], "camera": {}}
+    events = space_events(sound_events(specs, scene_cuts) + [dict(e) for e in template_events])
+    spec = {"duration": float(duration), "events": events, "camera": {}}
     return resolve_assets(plan_audio(spec, {}, enabled=True, duration=float(duration)), catalog)
 
 
@@ -110,7 +156,14 @@ def _finisher(narration: str, out_path: "str | Path", duration: float, log: Call
                 return None
             for sid, what in sorted(plan.missing.items()):
                 log(f"[HYBRID STYLE] sound {sid} skipped: {what}")
-            mix = mix_pakmap_audio(plan, narration, out_path, duration=duration)
+            import pakmap.audio_mix as _am
+
+            prev_gain = _am.SFX_GAIN
+            _am.SFX_GAIN = prev_gain * NORMAL_SFX_BOOST     # this is the only sound layer here: at pakMap's level it sat ~22 dB under the voice
+            try:
+                mix = mix_pakmap_audio(plan, narration, out_path, duration=duration)
+            finally:
+                _am.SFX_GAIN = prev_gain
             log(f"[HYBRID STYLE] Hybrid Map sound design: {len(plan.cues)} effect(s), {len(plan.dropped)} dropped for restraint, "
                 f"ducked under the narration.")
             return str(mix.path) if mix.changed else None

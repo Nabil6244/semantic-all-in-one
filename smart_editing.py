@@ -1261,7 +1261,11 @@ def apply_zoom_blur_whooshes(
 # two sounds in seconds, maximum sounds per minute). Applied to the complete
 # list at mix time — planned SFX *and* the zoom-blur whooshes added there —
 # so "Low" really is sparse (a 1:38 video on Low had 30 sounds before).
-SFX_DENSITY = {"low": (6.0, 6), "medium": (3.5, 12), "high": (2.0, 20)}
+# (min gap s, max per 60 s). A sound every 2-3 s across a long video is a constant disturbance (owner, PK render 2026-12-04):
+# even "high" leaves at least 6 s between effects, at most 9 a minute.
+SFX_DENSITY = {"low": (14.0, 3), "medium": (10.0, 5), "high": (6.0, 9)}
+# Transitions that are meant to be invisible stay silent: only a strong cut (zoom blur, wipe, slide, flash, dip) earns a whoosh.
+SOFT_TRANSITIONS = frozenset({"fade", "dissolve", "crossfade", "cross_dissolve", "cut", "hard_cut", "none", ""})
 
 
 def _sfx_priority(ev: dict) -> int:
@@ -1653,7 +1657,7 @@ def _display_window_by_scene(
     return out
 
 
-def _smooth_ambience_profiles(profiles: Sequence[dict], *, min_run: int = 3) -> List[dict]:
+def _smooth_ambience_profiles(profiles: Sequence[dict], *, min_run: int = 5) -> List[dict]:
     """Absorb very short profile runs so beds can merge into continuous segments."""
     if len(profiles) < min_run:
         return [dict(p) for p in profiles]
@@ -1676,17 +1680,32 @@ def _smooth_ambience_profiles(profiles: Sequence[dict], *, min_run: int = 3) -> 
     return raw
 
 
-def _merge_ambience_beds(beds: Sequence[dict]) -> List[dict]:
-    """Return one bed per visual scene — never span multiple scene boundaries.
+_AMBIENCE_JOIN_GAP_S = 0.15
 
-    Same profile/file may still be selected for adjacent scenes, but each bed
-    keeps its own start/end so ambience ends/starts with the visual cut.
+
+def _merge_ambience_beds(beds: Sequence[dict]) -> List[dict]:
+    """Join back-to-back beds that play the same file into one continuous bed.
+
+    One bed per scene restarted its file from second 0 at every cut, so a 3 s scene rhythm became an audible
+    restart ("whoosh") every 3 s for the whole video (PK render 2026-12-04, 442 scenes). Neighbours with the same
+    file now play as one bed (the first one's volume); a change of sound still lands on the visual cut.
     """
-    return [dict(b) for b in beds]
+    out: List[dict] = []
+    for b in sorted((dict(x) for x in beds), key=lambda x: float(x.get("start") or 0.0)):
+        prev = out[-1] if out else None
+        if (prev is not None and b.get("file") and b.get("file") == prev.get("file")
+                and abs(float(b.get("start") or 0.0) - float(prev.get("end") or 0.0)) <= _AMBIENCE_JOIN_GAP_S):
+            prev["end"] = max(float(prev.get("end") or 0.0), float(b.get("end") or 0.0))
+            prev["duration"] = round(float(prev["end"]) - float(prev.get("start") or 0.0), 3)
+            prev["merged_scenes"] = int(prev.get("merged_scenes") or 1) + 1
+            continue
+        out.append(b)
+    return out
 
 
 _PROFILE_BOUNDARY_GAP_S = 0.05
 _PROFILE_BOUNDARY_FADE_OUT_S = 0.10
+_PROFILE_CHANGE_FADE_S = 0.45   # a change of ambience eases over instead of switching with a jolt
 
 
 def _annotate_ambience_boundary_fades(beds: List[dict]) -> None:
@@ -1710,8 +1729,9 @@ def _annotate_ambience_boundary_fades(beds: List[dict]) -> None:
             nxt["fade_in"] = 0.0
             continue
         dur = float(cur.get("duration") or 0.5)
-        cur["fade_out"] = min(_PROFILE_BOUNDARY_FADE_OUT_S, max(0.04, dur / 12.0))
-        nxt["fade_in"] = 0.0
+        ndur = float(nxt.get("duration") or 0.5)
+        cur["fade_out"] = min(_PROFILE_CHANGE_FADE_S, max(0.04, dur / 6.0))
+        nxt["fade_in"] = min(_PROFILE_CHANGE_FADE_S, max(0.04, ndur / 6.0))
 
 
 def _pick_ambience_entry(
@@ -1796,13 +1816,18 @@ def _resolve_ambience_beds(
         duration = max(0.5, end - start)
         tags = _AMBIENCE_PROFILES.get(profile, ("room",))
         request = SfxRequest("scene_ambience", "ambience", tags, settings.ambience_intensity(), 30.0)
-        entry = _pick_ambience_entry(
-            catalog,
-            profile,
-            settings,
-            scene_number=sn,
-            avoid_ids=recent_ids,
-        )
+        # The same kind of place keeps the same bed: a new file at every cut was a new sound every 3 s (they now join into one bed).
+        prev_bed = beds[-1] if beds else None
+        entry = (next((e for e in catalog.entries if e.id == prev_bed.get("sfx_id")), None)
+                 if prev_bed and prev_bed.get("profile") == profile else None)
+        if entry is None:
+            entry = _pick_ambience_entry(
+                catalog,
+                profile,
+                settings,
+                scene_number=sn,
+                avoid_ids=recent_ids,
+            )
         if entry is None:
             entry = _pick_sfx_entry(catalog, request, avoid_ids=recent_ids)
         if entry is None:
@@ -2048,12 +2073,17 @@ def plan_sfx_events(
         for item in (scene_transitions or [])
         if str(item.get("style") or "") == "zoom_blur"
     }
+    soft_scenes = {
+        str(item.get("scene_number") or "")
+        for item in (scene_transitions or [])
+        if item.get("style") is not None and str(item.get("style")).strip().lower() in SOFT_TRANSITIONS
+    }
     for i, row in enumerate(aligned_rows):
         if i == 0:
             continue
         sn = str(row.get("scene_number") or "")
-        if sn not in sfx_scenes:
-            continue
+        if sn not in sfx_scenes or sn in soft_scenes:
+            continue   # a fade or dissolve is meant to pass unnoticed: no whoosh on it
         start = float(row["start_time"])
         duration = float(row["end_time"]) - start
         if duration < 0.8:

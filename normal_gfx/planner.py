@@ -250,4 +250,70 @@ def plan_graphics(words: Sequence[Tuple[str, float, float]], total: float, rows:
             continue
         kept.append(e)
     plan.events = kept
+    moved = keep_text_off_faces(plan.events, rows, display_timeline)
+    if moved:
+        plan.notes.append(f"{moved} centred text graphic(s) moved to the lower third: they were over a talking-head clip's face")
     return plan
+
+
+_TALKING_HEAD = re.compile(r"\b(host|presenter|anchor|talking|lip.?sync(?:ed)?|speaker|selfie|vlog|to camera|piece to camera|interview)\b", re.I)
+_HOST_TYPES = {"host", "host_clip", "host_video", "talking_head"}
+FACE_SAFE_Y = 0.80       # where centred text goes on a talking head: the lower third, under the chin
+FACE_SAFE_SCALE = 0.72   # and smaller, so a two-line headline still fits under the face
+FACE_SAFE_TEMPLATE = "name_bar"   # a centred text look on a talking head becomes this small lower-left bar (owner, 2026-12-04)
+
+
+def is_talking_head(row: dict) -> bool:
+    """A scene whose picture is a person talking to camera (the host clip): its middle is the face.
+    Aligned rows carry only timing and narration; app.py puts the CSV row's asset_type and prompt under "_visual"."""
+    row = {**(row.get("_visual") or {}), **{k: v for k, v in row.items() if v not in (None, "")}}
+    kind = str(row.get("asset_type") or "").strip().lower()
+    if kind in _HOST_TYPES:
+        return True
+    if kind not in ("local_video", "video", "youtube_video", "flow_video", "manual"):
+        return False
+    blob = " ".join(str(row.get(k) or "") for k in ("prompt", "visual", "visual_description", "notes"))
+    return bool(_TALKING_HEAD.search(blob))
+
+
+def keep_text_off_faces(events: List[Dict[str, Any]], rows: Sequence[dict], display_timeline: Sequence[Tuple[float, float]]) -> int:
+    """In place: nothing big is drawn over a talking head's face. A centred text look (text_slam, text_word_pop ...) on a talking-head
+    scene becomes the small lower-left name bar with the same words and timing (owner's choice, 2026-12-04); any other graphic keeps its
+    corner and lower-third parts, and its text items in the middle band move down to the lower third and shrink.
+    Returns how many graphics were changed."""
+    heads = [(float(a), float(b)) for (a, b), r in zip(display_timeline or [], rows or []) if is_talking_head(r or {})]
+    if not heads:
+        return 0
+    moved = 0
+    for e in events:
+        t0, t1 = float(e["t_in"]), float(e["t_out"])
+        if not any(min(t1, b) - max(t0, a) > 0.25 * max(0.01, t1 - t0) for a, b in heads):
+            continue
+        tpl = e.get("template") or {}
+        words = str((e.get("slots") or {}).get("text") or "").strip()
+        if tpl.get("family") == "text" and words:
+            bar, _hold = G.event_for(FACE_SAFE_TEMPLATE, {"label": words.upper()}, event_id=e["id"], t_in=t0, t_out=t1)
+            bar["template"] = G._footage_backing(bar["template"])     # the same soft lower-left backing as a CSV name bar, never at the centre
+            for k in ("template", "slots"):
+                e[k] = bar[k]
+            e.pop("cues", None)
+            e["face_safe"] = True
+            moved += 1
+            continue
+        items, changed = [], False
+        for it in tpl.get("items") or []:
+            at = it.get("at") if isinstance(it, dict) else None
+            if (isinstance(at, (list, tuple)) and len(at) == 2 and 0.3 <= float(at[1]) <= 0.7 and ("text" in it or it.get("p") == "text")):
+                it = dict(it, at=[at[0], FACE_SAFE_Y], size=round(float(it.get("size", 100)) * FACE_SAFE_SCALE))
+                changed = True
+            items.append(it)
+        shade = tpl.get("shade")
+        if changed or (isinstance(shade, dict) and 0.3 <= float((shade.get("at") or [0.5, 0.5])[1]) <= 0.7):
+            new = dict(tpl, items=items, dim=min(float(tpl.get("dim", 0) or 0), 0.2))
+            if isinstance(shade, dict):       # the soft dark backing goes with the text: a backing left at the centre is a dark patch on the face
+                at = shade.get("at") or [0.5, 0.5]
+                new["shade"] = dict(shade, at=[at[0], FACE_SAFE_Y], ry=min(float(shade.get("ry", 0.26)), 0.13))
+            e["template"] = new
+            e["face_safe"] = True
+            moved += 1
+    return moved
