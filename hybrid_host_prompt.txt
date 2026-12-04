@@ -9,9 +9,9 @@ HOST ROWS (new row type, only in this version):
   - row = host, beat = the beat those words are in, text = the words, copied EXACTLY from the script
     (whole sentences, same spelling and punctuation). Leave every other cell empty.
   - Put each host row right after its beat row.
-  - One host row = one appearance on camera = ONE Flow clip: one short sentence of at most 18 words.
-    Never a longer sentence: two clips joined back to back make his pose jump. (If the sentence is longer, only its
-    first 18 words or so are said on camera and the narrator voice reads the rest.)
+  - One host row = one appearance on camera = ONE 5-second Flow clip: one short sentence of at most 12 words,
+    so he says all of it inside 5 seconds. Never a longer sentence: two clips joined back to back make his pose jump.
+    (If the sentence is longer, only its first 12 words or so are said on camera and the narrator voice reads the rest.)
 
 WHERE THE HOST SPEAKS:
 1. Always the OPENING: the first sentence or two of the script (the hook).

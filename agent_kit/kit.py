@@ -498,7 +498,7 @@ def audit_stills(project: str, names: str = "", at: float = 0.85) -> str:
                          "(reveal details on words, not the whole picture)")
         early.unlink(missing_ok=True)
         shots.append((name, sc.get("tpl", ""), dst))
-    if str(plan.get("look", "")).strip() == "geo_brief":       # the same picture again, whatever its code looks like
+    if str(plan.get("look", "")).strip() in ("geo_brief", "small_print"):   # the same picture again, whatever its code looks like
         import numpy as np
         thumbs = [(n, np.asarray(Image.open(fp).convert("L").resize((48, 27)), dtype=float)) for n, _, fp in shots]
         for i, (n1, a1) in enumerate(thumbs):

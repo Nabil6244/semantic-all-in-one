@@ -286,14 +286,15 @@ def _write(y, path):
         w.writeframes(pcm.tobytes())
 
 
-def build(rows, clips, edge_voice, log=print, cloned=None, tight=False, spare=None):
+def build(rows, clips, edge_voice, log=print, cloned=None, tight=False, spare=None, whole=False):
     """rows from split_rows, clips {row index: mp4} -> {"path","duration","words","said": {row: (clip, clip_at)}}.
 
     tight (Food Files: fast, no dead air): trailing breaths trimmed, 0.05 s between lines, and long pauses inside a line cut
     to 0.14 s. Inside a Flow clip each cut is listed in "cuts" {row: [(voice time, seconds skipped)]} so the picture can
-    jump the same amount there (a jump cut) and his lips stay in sync."""
+    jump the same amount there (a jump cut) and his lips stay in sync.
+    whole (Hybrid host): a clip is already cut to its window, so its sound is used whole, never trimmed again."""
     sig = hashlib.sha1(json.dumps([[r["line"], clips.get(k, ""), str((cloned or {}).get(r["line"], ""))] for k, r in enumerate(rows)]
-                                  + [edge_voice] + (["tight", sorted((k, sorted(v)) for k, v in (spare or {}).items())] if tight else [])
+                                  + [edge_voice] + (["whole"] if whole else []) + (["tight", sorted((k, sorted(v)) for k, v in (spare or {}).items())] if tight else [])
                                   ).encode()).hexdigest()[:16]
     out = CACHE / f"flowvoice_{sig}.wav"
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -306,7 +307,7 @@ def build(rows, clips, edge_voice, log=print, cloned=None, tight=False, spare=No
         if clip:
             try:
                 y = _read(clip)
-                a, b = span(y)
+                a, b = (0.0, len(y) / SR) if whole else span(y)
                 seg = _level(y[int(a * SR): int(b * SR)])
                 if tight:   # only real dead air: shorter pauses inside a clip stay (each cut is a jump cut on screen)
                     keep_ix = (spare or {}).get(k, ())

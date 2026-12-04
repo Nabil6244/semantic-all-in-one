@@ -233,3 +233,35 @@ def test_one_clip_per_appearance_never_two_joined():
     said = [r for r in rows if r["say"]]
     assert len(said) == 1 and len(said[0]["line"].split()) <= host.HOST_MAX_WORDS
     assert " ".join(r["line"] for r in rows).split() == (long + " The rest is narration.").split()
+
+
+def test_host_line_fits_a_5s_clip():
+    """A 5 s host clip (owner, 2026-12-04): a CSV host line longer than HOST_MAX_WORDS is said only up to the limit on
+    camera; the narrator voice reads the rest, so no word is lost."""
+    assert host.HOST_MAX_WORDS <= 12 and host.HOST_CLIP_S == 5.0
+    long = "Appalachian Ohio was never the flat farmland most people picture when they hear the name of the state."
+    rows = host.script_rows(long + " The rest is narration.", host.Said([long]))
+    said = [r for r in rows if r["say"]]
+    assert len(said) == 1 and len(said[0]["line"].split()) <= host.HOST_MAX_WORDS
+    assert " ".join(r["line"] for r in rows).split() == (long + " The rest is narration.").split()
+    assert "5 seconds" in host.clip_prompt({"who": "man", "voice": "Algenib"}, "Hello.")
+
+
+def test_clip_window_is_5s_and_never_cuts_his_words():
+    assert host._clip_window(0.5, 3.0, 8.0) == (0.35, 5.35)          # short line: a whole 5 s window
+    assert host._clip_window(0.4, 6.1, 8.0) == (0.25, 6.3)           # still talking at 5 s: up to his last word
+    assert host._clip_window(3.5, 7.9, 8.0) == (3.0, 8.0)            # never past the clip's end
+    assert host._clip_window(0.0, 2.0, 4.0) == (0.0, 4.0)            # a clip shorter than 5 s is used whole
+
+
+def test_build_whole_keeps_the_clip_sound_untrimmed(tmp_path, monkeypatch):
+    import numpy as np
+    from prepper_host import flowvoice as fv
+    y = np.zeros(fv.SR * 5, dtype=np.float32)
+    y[fv.SR: fv.SR * 2] = 0.3 * np.sin(np.arange(fv.SR) / 5.0)       # speech only between 1 s and 2 s
+    clip = tmp_path / "c.wav"
+    fv._write(y, clip)
+    monkeypatch.setattr(fv, "CACHE", tmp_path)
+    monkeypatch.setattr(fv, "_read", lambda p: y)
+    vo = fv.build([{"line": "Hello there.", "say": True}], {0: str(clip)}, "en-US-AndrewNeural", whole=True)
+    assert abs(vo["duration"] - (5.0 + fv.pv.GAP)) < 0.05

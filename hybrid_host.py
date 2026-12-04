@@ -33,13 +33,19 @@ from typing import Any, Callable, Dict, List, Optional
 VOICES = (("Algenib", "man"), ("Charon", "man"), ("Achird", "man"), ("Orus", "man"), ("Fenrir", "man"),
           ("Kore", "woman"), ("Aoede", "woman"), ("Leda", "woman"), ("Zephyr", "woman"), ("Sulafat", "woman"))
 EDGE_FALLBACK = {"man": "en-US-AndrewNeural", "woman": "en-US-AvaNeural"}
-HOST_MAX_WORDS = 18        # the most the host says in one appearance: ONE Flow clip (at most 18 words)
+HOST_MAX_WORDS = 12        # the most the host says in one appearance: ONE ~5 s Flow clip (at most 12 words)
+# A 5 s host clip (owner, 2026-12-04): his line is short enough to be said inside 5 s, and the clip goes into the video as
+# one whole 5 s window from where he starts talking (longer only if he is still talking), so no word of it is cut off.
+HOST_CLIP_S = 5.0
+HOST_LEAD_S = 0.15
+# Flow makes the host clip itself 5 s long: Omni 1.2 Flash has a Length slider (Veo is always 8 s). 5 s = 5 credits.
+HOST_FLOW_CLIP = {"seconds": 5, "model": "Omni 1.2 Flash"}
 # One clip per appearance (owner, 2026-12-03): two Flow clips joined back to back jump (his pose and hands change at
 # the join). Whatever is left of a longer host line is read by the narrator voice over the map / footage.
 CLIPS_PER_APPEARANCE = 1
 CHAPTER_WORDS = 650        # no headings: a new chapter (and a host appearance) about every 4-5 minutes of speech
 LAST_CHAPTER_MIN = 250     # ...but never one this close to the end
-CREDITS_PER_CLIP = 10
+CREDITS_PER_CLIP = 5
 MIN_MOVE_S = 0.8          # a camera move shorter than this is not worth making
 SETUP_DIR = "hybrid_host"
 HOST_ID_SUFFIX = "_host"
@@ -306,7 +312,7 @@ def _one_clip(sentences) -> List[str]:
         if out and n + w > HOST_MAX_WORDS:
             break
         if not out and w > HOST_MAX_WORDS:
-            return fv.chunks(t)[:CLIPS_PER_APPEARANCE]
+            return fv.chunks(t, HOST_MAX_WORDS)[:CLIPS_PER_APPEARANCE]
         out.append(t)
         n += w
     return [" ".join(out)] if out else []
@@ -357,9 +363,9 @@ def clip_prompt(meta, line: str) -> str:
     # with a setting the reference IS the set picture (set_picture): the same room in every clip, so "exactly as in the
     # picture" holds for the background too. No camera gear is ever named (owner, 2026-12-02: "on a tripod" put a tripod in shot).
     look = f"The {who} from the reference picture, exactly as in the picture: the same face, hair, clothes and background. "
-    return (f"Photorealistic video, 8 seconds long, static medium shot, the camera perfectly still. {look}{he} looks straight into the camera "
-            f"and says, clearly, at a calm natural pace, like a documentary presenter: \"{line}\" Then {he.lower()} stops "
-            f"talking and stays quiet. {he} speaks in the attached voice, {meta['voice']}. Small natural hand gestures. "
+    return (f"Photorealistic video, static medium shot, the camera perfectly still. {look}{he} looks straight into the camera "
+            f"and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"{line}\" "
+            f"Then {he.lower()} stops talking, keeps looking into the camera and stays quiet. {he} speaks in the attached voice, {meta['voice']}. Small natural hand gestures. "
             "No cameras, tripods, microphones, lights on stands or any film equipment in the picture. "
             "No music, quiet room tone. No text, no subtitles, no logos.")
 
@@ -435,12 +441,13 @@ def make_voice(script: str, setup, out_wav, *, log: Callable[[str], None] = prin
                 set_ref = set_picture(setup, fs, log=log, cancel=cancel) if meta.get("setting") else None
                 if meta.get("setting") and not set_ref:
                     log("[HYBRID] Host: no set picture yet; his clips use his own picture's background this time")
-                fs.clips(todo, refs=[set_ref] if set_ref else refs(setup), cancel=cancel, voice=fv.flow_voice(meta))
+                fs.clips(todo, refs=[set_ref] if set_ref else refs(setup), cancel=cancel, voice=fv.flow_voice(meta),
+                         clip=HOST_FLOW_CLIP)
         except Exception as e:  # noqa: BLE001 - a missing clip leaves its line to the narrator voice, without the host
             log(f"[HYBRID] Host: Flow trouble ({type(e).__name__}: {e}); lines without a clip are read without the host")
     clips = {k: flow.have(clip_key(meta, r["line"]), "mp4") for k, r in enumerate(rows) if r["say"]}
     clips = {k: v for k, v in clips.items() if v}
-    for k in list(clips):                    # only his words: no room-noise tail on screen or in the voice
+    for k in list(clips):                    # one 5 s window from where he starts talking: every word of his line is in it
         try:
             clips[k] = _speech_clip(clips[k], meta["dir"])
         except Exception as e:  # noqa: BLE001
@@ -456,7 +463,7 @@ def make_voice(script: str, setup, out_wav, *, log: Callable[[str], None] = prin
             log(f"[HYBRID] Host: the voice clone is not available ({e}); the other lines use an Edge voice")
     elif clips:
         log("[HYBRID] Host: too little host speech to copy his voice yet; the other lines use an Edge voice")
-    vo = fv.build(rows, clips, EDGE_FALLBACK[meta["who"]], log=log, cloned=cloned)
+    vo = fv.build(rows, clips, EDGE_FALLBACK[meta["who"]], log=log, cloned=cloned, whole=True)
     Path(out_wav).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(vo["path"], out_wav)
     groups: Dict[int, Dict[str, Any]] = {}
@@ -469,9 +476,8 @@ def make_voice(script: str, setup, out_wav, *, log: Callable[[str], None] = prin
             broken.add(g)
             continue
         clip, a, t = vo["said"][k]
-        y = fv._read(clip)
-        a2, b2 = fv.speech_span(y)
-        piece = [clip, round(a2, 3), round((b2 - a2) + pv.GAP, 3)]
+        y = fv._read(clip)                # the whole window, as in the voice (build(whole=True))
+        piece = [clip, 0.0, round(len(y) / fv.SR + pv.GAP, 3)]
         grp = groups.setdefault(g, {"t0": t, "pieces": [], "text": ""})
         grp["pieces"].append(piece)
         grp["text"] = (grp["text"] + " " + r["line"]).strip()
@@ -520,12 +526,25 @@ def _speech_bounds(clip):
     return round(start, 3), round(min(len(y) / sr, end + 0.12), 3)
 
 
+def _clip_window(a: float, b: float, length: float) -> tuple:
+    """(start, end) of the piece used in the video: from just before he starts talking, HOST_CLIP_S long, or to his last
+    word if he talks longer; never past the clip's end."""
+    start = max(0.0, a - HOST_LEAD_S)
+    end = max(start + HOST_CLIP_S, b + 0.2)
+    if end > length:
+        end = length
+        start = max(0.0, min(start, end - HOST_CLIP_S))
+    return round(start, 3), round(end, 3)
+
+
 def _speech_clip(clip, folder) -> str:
-    """The clip cut to his words (picture and sound), kept beside the host's other files."""
-    out = Path(folder) / f"{Path(clip).stem}_said.mp4"
+    """The clip's 5 s window around his words (picture and sound), kept beside the host's other files."""
+    out = Path(folder) / f"{Path(clip).stem}_5s.mp4"
     if out.is_file() and out.stat().st_size > 0:
         return str(out)
+    from prepper_host import flowvoice as fv
     a, b = _speech_bounds(clip)
+    a, b = _clip_window(a, b, len(fv._read(clip)) / fv.SR)
     tmp = out.with_name(out.stem + ".part.mp4")
     cmd = ["ffmpeg", "-nostdin", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", str(clip), "-t", f"{b - a:.3f}", "-c:v", "libx264",
            "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", str(tmp)]

@@ -20,8 +20,12 @@ import { attachReferenceImages, attachVoice, clearBlockingOverlay, closePicker }
 
 export const AGENT_VIDEO_MAX = 4;          // clips per message (one Flow agent request)
 
-export function agentVideoMessage(prompts) {
-  return `Make ${prompts.length} separate videos, one for each numbered prompt below. Each one is its own 8-second video in 720p `
+// clip: { seconds, model } asks for that length and Flow model (Hybrid host, owner 2026-12-04: Omni 1.2 Flash has a Length
+// slider, so a 5 s clip; Veo is always 8 s). Without it, the 8-second clips as before.
+export function agentVideoMessage(prompts, clip = null) {
+  const secs = Number(clip?.seconds) > 0 ? Math.round(Number(clip.seconds)) : 8;
+  const model = clip?.model ? ` made with the ${clip.model} model, Length set to ${secs} seconds,` : "";
+  return `Make ${prompts.length} separate videos, one for each numbered prompt below. Each one is its own ${secs}-second video${model} in 720p `
     + `(not 360p), 16:9, a video and not an image. Use the attached reference pictures for the man in every video and the attached `
     + `voice for his speech. Do not ask me anything, just make them.\n\n`
     + prompts.map((p, i) => `${i + 1}. ${String(p || "").replace(/\s+/g, " ").trim()}`).join("\n\n");
@@ -43,7 +47,7 @@ export function countRefusals(text) {
 const pageText = (page) => page.evaluate(() => document.body.innerText).catch(() => "");
 
 export async function generateAgentVideos(page, {
-  prompts, referenceImages = [], voice = null, outputDir, names = null, shouldStop = null,
+  prompts, referenceImages = [], voice = null, clip = null, outputDir, names = null, shouldStop = null,
   timeoutMs = 20 * 60 * 1000, log = () => {},
 } = {}) {
   const diag = { ts: null, stage: "start", outcome: "unknown", count: prompts.length, startedAt: Date.now() };
@@ -72,7 +76,7 @@ export async function generateAgentVideos(page, {
     const editor = page.locator('div.ProseMirror[aria-label="What do you want to create?"], div.ProseMirror').first();
     await editor.waitFor({ state: "visible", timeout: 20000 });
     await editor.click();
-    await page.keyboard.insertText(agentVideoMessage(prompts));
+    await page.keyboard.insertText(agentVideoMessage(prompts, clip));
     if (shouldStop?.()) throw Object.assign(new Error("Stopped before the agent request was sent"), { notSent: true });
     const textBefore = await pageText(page);
     const creditsBefore = noCreditReplies(textBefore);

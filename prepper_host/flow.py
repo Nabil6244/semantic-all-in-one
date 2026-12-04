@@ -420,7 +420,7 @@ class Session:
                     break
         return {k: have(k) for k in jobs if have(k)}
 
-    def _agent_clips(self, todo, vid, accounts, refs, voice, timeout, attempt):
+    def _agent_clips(self, todo, vid, accounts, refs, voice, timeout, attempt, clip=None):
         """All clips through Flow's agent, up to 4 per message (live test 2026-11-23: 2 clips in ~50 s, faces and voice right).
         The agent's clips come back in any order, so each one is matched to its line by what he says in it."""
         accounts, shown = balanced_accounts(len(todo), fallback=accounts,
@@ -433,6 +433,8 @@ class Session:
         run.mkdir(parents=True, exist_ok=True)
         st = {**vid, "mediaKind": "video", "imageCount": 1, "autoDownload": True, "outputDir": str(run),
               "folder": "prepper_host", "generationMode": "ui", "agentVideoBatch": True}
+        if clip:                          # {"seconds", "model"}: e.g. Hybrid host's 5 s Omni clips
+            st["agentClip"] = dict(clip)
         if refs:
             st["referenceImages"] = list(refs)
         if voice and voice.get("name"):
@@ -461,7 +463,7 @@ class Session:
 
     
 
-    def clips(self, jobs, refs=None, cancel=None, tries=2, timeout=1500, voice=None):
+    def clips(self, jobs, refs=None, cancel=None, tries=2, timeout=1500, voice=None, clip=None):
         """jobs: {key: prompt} -> {key: mp4 path}. One Flow video per job (uses credits); Ingredients mode with refs."""
         _img, vid, accounts, _mode = _settings()
         LIB.mkdir(parents=True, exist_ok=True)
@@ -478,7 +480,7 @@ class Session:
             chosen, _ = balanced_accounts(len(todo), fallback=accounts, skip=getattr(self, "_stalled", set()) | no_agent)
             lacks = any(c.startswith(x) for c in chosen for x in no_agent)
             if CLIP_AGENT and os.environ.get("FLOW_CLIP_AGENT", "1") != "0" and not lacks:
-                self._agent_clips(todo, vid, accounts, refs, voice, timeout, attempt)
+                self._agent_clips(todo, vid, accounts, refs, voice, timeout, attempt, clip=clip)
                 if getattr(self, "_no_credits", None):      # their clips were not made: one more try on other accounts
                     self._no_credits = set()
                     switched = True

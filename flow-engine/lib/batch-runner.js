@@ -417,7 +417,8 @@ export async function runBatchSlice({
       let err = null;
       try {
         res = await withAccountLock(owner || life.label, () => d.generateAgentVideos(page, {
-          prompts: part, referenceImages: refs, voice: settingsLocal.voice || null, outputDir: outDir, names, shouldStop,
+          prompts: part, referenceImages: refs, voice: settingsLocal.voice || null, clip: settingsLocal.agentClip || null,
+          outputDir: outDir, names, shouldStop,
           log: (m) => emit("status", { message: m }),
         }));
       } catch (e) { err = e; }
