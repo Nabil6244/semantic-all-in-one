@@ -1432,12 +1432,48 @@ def look(path: str, frames: int = 8, times: str = "", at: float | None = None, d
 
 # ---- join -------------------------------------------------------------------------------------------------------
 
+# sounds the owner banned (a woman's moan hidden in an 'impact', ...): their md5s, one per line. A banned file is
+# never played, even if the library is refilled or a copy turns up under another name.
+BLOCKED_SFX = Path.home() / ".videogen" / "sfx_removed" / "BLOCKED_MD5.txt"
+_MD5: dict = {}
+
+
+def _excluded_ids() -> set:
+    """smart_editing.EXCLUDED_SFX_IDS (the app's by-ear ban list), read from its source so the kit stays light."""
+    try:
+        src = (REPO / "smart_editing.py").read_text(encoding="utf-8")
+        m = re.search(r"EXCLUDED_SFX_IDS\s*=\s*frozenset\(\{([^}]*)\}", src)
+        return set(re.findall(r'"([^"]+)"', m.group(1))) if m else set()
+    except OSError:
+        return set()
+
+
+def _sfx_blocked(f: Path) -> bool:
+    if f.stem in _excluded_ids():
+        return True
+    try:
+        bad = {x.strip() for x in BLOCKED_SFX.read_text().split() if x.strip()}
+    except OSError:
+        return False
+    if not bad:
+        return False
+    if f not in _MD5:
+        import hashlib
+        try:
+            _MD5[f] = hashlib.md5(f.read_bytes()).hexdigest()
+        except OSError:
+            _MD5[f] = ""
+    return _MD5[f] in bad
+
+
 def _sfx_file(name: str, i: int) -> Path:
     p = Path(name).expanduser()
     if p.suffix and p.exists():
+        if _sfx_blocked(p.resolve()):
+            raise ValueError(f"sound effect {p.name} is banned (see {BLOCKED_SFX})")
         return p.resolve()
     d = SFX_ROOT / name
-    files = sorted(d.glob("*.*")) if d.is_dir() else []
+    files = [f for f in sorted(d.glob("*.*")) if f.suffix != ".json" and not _sfx_blocked(f)] if d.is_dir() else []
     if not files:
         cats = sorted(x.name for x in SFX_ROOT.iterdir() if x.is_dir()) if SFX_ROOT.exists() else []
         raise ValueError(f"no sound effect '{name}'; give a file path or one of: {', '.join(cats)}")
@@ -1507,7 +1543,7 @@ def _profile_sfx(prof: dict, name: str, i: int):
             cat = "tick"
     c = prof["sfx"][cat]
     f = SFX_ROOT / c["files"][i % len(c["files"])]
-    if not f.exists():
+    if not f.exists() or _sfx_blocked(f):
         return None
     return f, max(-30.0, min(12.0, float(c["rms"]) - _rms_db(f, 6))), float(c.get("len", 1.0))
 

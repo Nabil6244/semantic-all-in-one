@@ -396,8 +396,9 @@ class SfxRequest:
 
 
 # Sounds never used, whatever library is installed (rejected by ear).
-# whoosh_010 opens with a pitched, vowel-like "ahh" that sounds like a voice under the narration.
-EXCLUDED_SFX_IDS = frozenset({"transition_02", "whoosh_010"})
+# whoosh_010 opens with a pitched, vowel-like "ahh" that sounds like a voice under the narration (owner: a woman's moan;
+# NEVER use it). impact_08 has the same vowel-like start. agent_kit/kit.py reads this list too.
+EXCLUDED_SFX_IDS = frozenset({"transition_02", "whoosh_010", "impact_08"})
 
 
 class SfxCatalog:
