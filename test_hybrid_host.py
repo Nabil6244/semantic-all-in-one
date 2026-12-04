@@ -265,3 +265,11 @@ def test_build_whole_keeps_the_clip_sound_untrimmed(tmp_path, monkeypatch):
     monkeypatch.setattr(fv, "_read", lambda p: y)
     vo = fv.build([{"line": "Hello there.", "say": True}], {0: str(clip)}, "en-US-AndrewNeural", whole=True)
     assert abs(vo["duration"] - (5.0 + fv.pv.GAP)) < 0.05
+
+
+def test_flow_makes_the_host_clip_5s_long():
+    """Omni 1.2 Flash has a Length slider (owner, 2026-12-04): the host clips are asked for as 5 s clips."""
+    assert host.HOST_FLOW_CLIP == {"seconds": 5, "model": "Omni 1.2 Flash"}
+    import inspect
+    from prepper_host import flow
+    assert "clip" in inspect.signature(flow.Session.clips).parameters

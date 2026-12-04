@@ -38,14 +38,15 @@ HOST_MAX_WORDS = 12        # the most the host says in one appearance: ONE ~5 s 
 # one whole 5 s window from where he starts talking (longer only if he is still talking), so no word of it is cut off.
 HOST_CLIP_S = 5.0
 HOST_LEAD_S = 0.15
-# Flow makes the host clip itself 5 s long: Omni 1.2 Flash has a Length slider (Veo is always 8 s). 5 s = 5 credits.
+# Flow makes the host clip itself 5 s long: Omni 1.2 Flash has a Length slider (Veo is always 8 s). 5 s at 720p = 15 credits
+# (Veo 8 s was 10); the owner chose it for its quality (2026-12-04).
 HOST_FLOW_CLIP = {"seconds": 5, "model": "Omni 1.2 Flash"}
 # One clip per appearance (owner, 2026-12-03): two Flow clips joined back to back jump (his pose and hands change at
 # the join). Whatever is left of a longer host line is read by the narrator voice over the map / footage.
 CLIPS_PER_APPEARANCE = 1
 CHAPTER_WORDS = 650        # no headings: a new chapter (and a host appearance) about every 4-5 minutes of speech
 LAST_CHAPTER_MIN = 250     # ...but never one this close to the end
-CREDITS_PER_CLIP = 5
+CREDITS_PER_CLIP = 15       # one 5 s Omni 1.2 Flash clip at 720p (owner, 2026-12-04)
 MIN_MOVE_S = 0.8          # a camera move shorter than this is not worth making
 SETUP_DIR = "hybrid_host"
 HOST_ID_SUFFIX = "_host"
