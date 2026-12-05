@@ -35,6 +35,7 @@ TALKING = {"Flow voice, fewest clips: ~15, most at the start (recommended)": "bu
 SOUND = {"Voice + effects + soft music": "music", "Voice + effects": "fx", "Voice only": "voice"}
 RESOLUTIONS = {"1080p final": False, "720p fast preview": True}
 HOSTS = {"Theo (food host, mustard sweatshirt)": "theo"}
+GENDERS = {"Man": "man", "Woman": "woman"}   # the uploaded host's gender: she/he in the prompts and the Flow voice
 _ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -86,7 +87,7 @@ def copy_prompt(app: Any, kind: str = "csv") -> None:
 
 
 def upload_host(app: Any, *, hosts: Optional[dict] = None, var: Any = None, menu: Any = None, who: Optional[str] = None,
-                set_text: Optional[str] = None) -> None:
+                set_text: Optional[str] = None, gender_var: Any = None, importer: Any = None) -> None:
     """Upload host: the owner's own picture becomes a new host (portrait). Nothing else starts: on the next Generate Flow
     makes the set picture, poses and clips with this picture as the face reference. Shared with the Skin Care page."""
     from tkinter import filedialog, messagebox
@@ -101,11 +102,16 @@ def upload_host(app: Any, *, hosts: Optional[dict] = None, var: Any = None, menu
     name = ctk.CTkInputDialog(title="Host name", text="The host's name (shown in the Host list):").get_input()
     if name is None or not name.strip():
         return
+    if who is None and gender_var is None:
+        gender_var = getattr(app, "_ff_gender_var", None)
+    if who is None and gender_var is not None:
+        who = GENDERS.get(gender_var.get(), "man")
     if who is None:
         who = "woman" if messagebox.askyesno("Host", f"Is {name.strip()} a woman?\n(Yes = woman, No = man: sets she/he and the Flow voice)") else "man"
     try:
-        from foodfiles import host as _h
-
+        if importer is None:
+            from foodfiles import host as importer
+        _h = importer
         key = _h.import_picture(path, name, who=who, set_text=set_text)
         label = _h.load(key).get("name") or key.title()
     except Exception as exc:  # noqa: BLE001
@@ -183,6 +189,8 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     app._ff_host_menu = ctk.CTkOptionMenu(out, values=list(HOSTS), variable=app._ff_host_var, width=240)
     app._ff_host_menu.grid(row=0, column=1, padx=(0, 16), sticky="w")
     make_button(out, "Upload host", lambda: upload_host(app), size="sm", width=120).grid(row=0, column=2, sticky="w")
+    app._ff_gender_var = ctk.StringVar(value="Man")
+    ctk.CTkSegmentedButton(out, values=list(GENDERS), variable=app._ff_gender_var).grid(row=0, column=3, padx=(8, 0), sticky="w")
     _label(out, "Host on screen", 1)
     ctk.CTkOptionMenu(out, values=list(TALKING), variable=app._ff_talk_var, width=380).grid(row=1, column=1, pady=(8, 0), sticky="w")
     _label(out, "Sound", 2)

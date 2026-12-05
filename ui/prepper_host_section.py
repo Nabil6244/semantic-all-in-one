@@ -55,7 +55,7 @@ def _load_hosts() -> None:
         from prepper_host import host as _h
         for n in _h.names():
             if n not in HOSTS.values():
-                HOSTS[n.title()] = n
+                HOSTS[_h.load(n).get("name") or n.title()] = n
     except Exception:  # noqa: BLE001
         pass
 
@@ -75,6 +75,40 @@ def _runner():
 
 def _label(parent, text, row, col=0):
     ctk.CTkLabel(parent, text=text, font=ctk.CTkFont(size=12), text_color=T.MUTED).grid(row=row, column=col, padx=(0, 8), sticky="w")
+
+
+def copy_prompt(app: Any, kind: str = "csv") -> None:
+    """Put prepper_host/csv_prompt.txt (or script_prompt.txt) on the clipboard, to paste into any AI chat with the script/topic
+    (owner, 2026-12-05: the same buttons as Food Files)."""
+    from tkinter import messagebox
+
+    base = Path(getattr(sys, "_MEIPASS", _ROOT)) if getattr(sys, "frozen", False) else _ROOT
+    p = base / "prepper_host" / f"{kind}_prompt.txt"
+    try:
+        text = p.read_text(encoding="utf-8")
+        app.clipboard_clear()
+        app.clipboard_append(text)
+        app.update()   # keeps the clipboard after the click on macOS
+    except Exception as exc:  # noqa: BLE001
+        messagebox.showerror("Could not copy", f"{p.name}: {type(exc).__name__}: {exc}")
+        return
+    what = "CSV prompt" if kind == "csv" else "script prompt"
+    tip = "your script" if kind == "csv" else "your topic"
+    app._append_log(f"{TAG} {what} copied ({len(text):,} characters): paste it into your AI chat with {tip}\n")
+    try:
+        messagebox.showinfo("Copied", f"The {what} is on the clipboard. Paste it into your AI chat with {tip}.")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def upload_host(app: Any) -> None:
+    """Upload host: the owner's own picture becomes a new Prepper Host host (portrait = Flow's face reference), with the
+    Man / Woman choice beside the button (she/he in the clip prompts, the Flow voice). Nothing starts until Generate."""
+    from prepper_host import host as _h
+    from .foodfiles_section import upload_host as _upload
+
+    _upload(app, hosts=HOSTS, var=app._ph_host_var, menu=getattr(app, "_ph_host_menu", None),
+            gender_var=app._ph_gender_var, importer=_h, set_text=_h.DALE["set"])
 
 
 def build(app: Any, parent: Any, *, row: int = 9) -> None:
@@ -110,7 +144,9 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     vrow = ctk.CTkFrame(body, fg_color="transparent")
     vrow.grid(row=1, column=0, sticky="w", pady=(8, 0))
     _label(vrow, "Free voice", 0)
-    ctk.CTkOptionMenu(vrow, values=list(VOICES), variable=app._ph_edge_var, width=180).grid(row=0, column=1)
+    ctk.CTkOptionMenu(vrow, values=list(VOICES), variable=app._ph_edge_var, width=180).grid(row=0, column=1, padx=(0, 16))
+    make_button(vrow, "Copy the CSV prompt", lambda: copy_prompt(app, "csv"), size="sm", width=150).grid(row=0, column=2, padx=(0, 10))
+    make_button(vrow, "Copy the script prompt", lambda: copy_prompt(app, "script"), size="sm", width=160).grid(row=0, column=3)
     ctk.CTkLabel(body, text="Every CSV line is one shot: host, split, pip, broll, product, compare, data, checklist, bars, big or "
                             "chapter (empty = the director picks). Numbers become cards that build as they are said; named "
                             "products become photo cards.",
@@ -120,7 +156,11 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     out = ctk.CTkFrame(body, fg_color="transparent")
     out.grid(row=0, column=0, sticky="w")
     _label(out, "Host", 0)
-    ctk.CTkOptionMenu(out, values=list(HOSTS), variable=app._ph_host_var, width=240).grid(row=0, column=1, padx=(0, 16), sticky="w")
+    app._ph_host_menu = ctk.CTkOptionMenu(out, values=list(HOSTS), variable=app._ph_host_var, width=240)
+    app._ph_host_menu.grid(row=0, column=1, padx=(0, 16), sticky="w")
+    make_button(out, "Upload host", lambda: upload_host(app), size="sm", width=120).grid(row=0, column=2, sticky="w")
+    app._ph_gender_var = ctk.StringVar(value="Man")
+    ctk.CTkSegmentedButton(out, values=["Man", "Woman"], variable=app._ph_gender_var).grid(row=0, column=3, padx=(8, 0), sticky="w")
     _label(out, "Host on screen", 1)
     ctk.CTkOptionMenu(out, values=list(TALKING), variable=app._ph_talk_var, width=380).grid(row=1, column=1, pady=(8, 0), sticky="w")
     _label(out, "Sound", 2)

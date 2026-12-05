@@ -10,7 +10,9 @@ RULES
 - `line` is the narration, word for word, in order. All lines together ARE the voiceover. First person, calm, plain words,
   short sentences, real prices and quantities. One or two sentences per row (about 4-9 seconds spoken).
 - `shot` (leave empty to let the director pick):
-    host       the host talking to camera (open with 1-2 of these, and use one every ~10 rows)
+    host       the host talking to camera (open with 1-2 of these, and use one every ~10 rows). Each host, split or
+               pip row is ONE 5-second talking clip: keep its line to 12 words or fewer (whole short sentences);
+               anything longer is read in his voice over b-roll after the clip, not on camera.
     split      host on the left, the `visual` picture on the right
     pip        the `visual` picture full screen with a round host cam top right
     broll      the `visual` picture full screen (a slow camera move is added)

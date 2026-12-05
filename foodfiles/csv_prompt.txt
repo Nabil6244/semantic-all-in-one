@@ -10,8 +10,9 @@ real photo of it. Use `url` for real pages (recall notices, news articles) and `
 Never ask Flow to fake a real person or a real event.
 
 shot (leave empty to let the app decide):
-  host      the host talking (about 30 % of the time; never more than 2 host rows in a row; a long host line is cut
-            into ~4 s of him, a picture of what he says, then him again)
+  host      the host talking (about 30 % of the time; never more than 2 host rows in a row). Each host row is ONE
+            5-second talking clip: keep its line to 12 words or fewer (whole short sentences). Anything longer is
+            read in his voice over a picture after the clip, not on camera.
   title     the title card, right after the cold-open teaser: title = "THE DEADLIEST | CANDY | EVER SOLD"
   number    the first row of every item: item = 1..10, title = small line above ("THE CANDY AISLE CLASSIC"),
             name = the product ("WONKA EVERLASTING GOBSTOPPER"), year = "2003"

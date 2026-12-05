@@ -61,7 +61,9 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     rows2 = fv.split_rows(rows, spec)
     prev_n = None
     for r in rows2:                       # pieces after the first keep only the words (cards stay on the first piece)
-        if r.get("say") and r.get("n") == prev_n:
+        if r.get("n") == prev_n and not r.get("say"):     # the rest of a host line after his one 5 s clip: words only
+            r.update({c: "" for c in EXTRA_COLS})
+        elif r.get("say") and r.get("n") == prev_n:
             r.update({c: "" for c in EXTRA_COLS})
             r["shot"] = "host"
         elif r.get("say") and r.get("shot") == "split" and not r.get("visual"):
@@ -78,7 +80,7 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     if missing and use_flow and not (cancel and cancel()):
         try:
             with flow.Session(log=log) as fs:
-                fs.clips(missing, refs=_host.refs(meta), cancel=cancel, voice=fv.flow_voice(meta))
+                fs.clips(missing, refs=_host.refs(meta), cancel=cancel, voice=fv.flow_voice(meta), clip=fv.ONE_CLIP)   # one 5 s Omni clip per line
         except Exception as e:  # noqa: BLE001 - a missing clip leaves its line on the Edge voice
             log(f"food files: Flow trouble ({type(e).__name__}: {e}); those lines keep the Edge voice")
     clips = {k: flow.have(fv.clip_key(meta, r["line"]), "mp4") for k, r in enumerate(rows2) if r.get("say")}

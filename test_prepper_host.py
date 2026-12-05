@@ -342,3 +342,52 @@ def test_accounts_without_credits_are_not_picked_for_clips(tmp_path, monkeypatch
     flow.remember_no_credit({"aaaa"})
     assert flow.balanced_accounts(1, path=accs)[0] == ["bbbb-2"]
     assert flow.no_credit_accounts(now=time.time() + 25 * 3600) == set()     # tried again after a day
+
+
+def test_host_line_is_one_5s_clip_and_the_rest_is_broll():
+    """Owner 2026-12-05: every host video like the Hybrid host, ONE 5 s Omni clip per host line (at most 12 words, whole
+    sentences while they fit); the rest of a longer line is a b-roll row in his copied voice, never a second clip."""
+    from prepper_host import flowvoice as fv
+    assert fv.ONE_CLIP == {"seconds": 5, "model": "Omni 1.2 Flash"} and fv.CLIP_WORDS == 12
+    line = "Rice keeps for years. Beans keep almost as long. But the oil in your pantry goes bad in months, and nobody checks it."
+    rows = [{"line": line, "shot": "host", "chapter": "1", "title": "T", "rows": "", "product": "", "visual": ""}]
+    spec = {"shots": [{"row": 0, "kind": "host"}]}
+    out = fv.split_rows(rows, spec)
+    assert [r.get("say") for r in out] == [True, False]
+    assert out[0]["line"] == "Rice keeps for years. Beans keep almost as long." and out[0]["shot"] == "host" and out[0]["chapter"] == "1"
+    assert out[1]["shot"] == "broll" and out[1]["line"].startswith("But the oil") and out[1]["chapter"] == ""
+    assert " ".join(r["line"] for r in out) == line                 # no word lost or repeated
+    long1 = "Here is the single most important thing about storing water for a long emergency at home."
+    head, rest = fv.first_clip(long1)
+    assert len(head.split()) <= 12 and rest and f"{head} {rest}" == long1
+    assert "5 seconds long" in fv.clip_prompt({"name": "dale"}, "Hello.") and "8 seconds" not in fv.clip_prompt({"name": "dale"}, "Hello.")
+    old = fv.split_rows(rows, spec, one_clip=False)                 # the old way stays available
+    assert all(r["say"] for r in old) and len(old) >= 2
+
+
+def test_prepper_and_food_files_ask_flow_for_the_5s_clip():
+    from pathlib import Path
+    for f in ("prepper_host/runner.py", "foodfiles/runner.py"):
+        assert "clip=fv.ONE_CLIP" in Path(f).read_text(encoding="utf-8"), f
+
+
+def test_uploaded_host_picture_with_gender(tmp_path, monkeypatch):
+    """Upload host on Prepper Host: the owner's picture becomes the portrait; Woman gives she / a female Flow voice."""
+    from PIL import Image
+    from prepper_host import host as H, flowvoice as fv
+    monkeypatch.setattr(H, "HOSTS", tmp_path / "hosts")
+    pic = tmp_path / "me.jpg"
+    Image.new("RGB", (40, 60), (200, 150, 120)).save(pic)
+    key = H.import_picture(pic, "Sara Khan", who="woman")
+    meta = H.load(key)
+    assert meta["portrait"] and meta["who"] == "woman" and meta["voice"] == "Aoede" and meta["name"] == "Sara Khan"
+    assert "The woman from the reference pictures" in fv.clip_prompt(meta, "Hi.") and "She looks" in fv.clip_prompt(meta, "Hi.")
+    man = H.load(H.import_picture(pic, "Sara Khan", who="man"))      # a taken name gets a number
+    assert man["name"] == "Sara Khan 2" and man["who"] == "man" and "He looks" in fv.clip_prompt(man, "Hi.")
+
+
+def test_both_pages_have_upload_and_gender():
+    src = (ROOT / "ui" / "prepper_host_section.py").read_text(encoding="utf-8")
+    assert '"Upload host"' in src and '["Man", "Woman"]' in src and "gender_var=app._ph_gender_var" in src
+    ff = (ROOT / "ui" / "foodfiles_section.py").read_text(encoding="utf-8")
+    assert '"Upload host"' in ff and "_ff_gender_var" in ff and "GENDERS" in ff

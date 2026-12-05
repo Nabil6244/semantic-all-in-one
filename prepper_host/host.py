@@ -24,7 +24,7 @@ DALE = {
             "canned food, stacked water jugs and a hanging oil lantern, warm tungsten light"),
 }
 # words that mean the host is in the picture
-HOST_WORDS = ("{host}", "dale", " he ", " him ", " his ", "host", "man ")
+HOST_WORDS = ("{host}", "dale", " he ", " him ", " his ", " she ", " her ", "host", "man ")
 
 
 SHIPPED = Path(__file__).resolve().parent / "hosts"   # the packs that ship with the app (Dale)
@@ -70,6 +70,36 @@ def load(name="dale"):
     meta["set_image"] = str(d / "set.png") if (d / "set.png").is_file() else None
     meta["talk_clips"] = [str(p) for p in sorted(d.glob("talk_*.mp4"))]
     return meta
+
+
+def import_picture(src, name, who="man", look="", set_text=None, voice=None):
+    """A host from the owner's own picture (Upload host): it becomes the pack's portrait, Flow's face reference for every
+    picture and clip. who = "man" / "woman" (she/he in the prompts, the Flow voice). A taken name gets a number, because
+    Flow keeps pictures by host name. Returns the new pack folder name."""
+    import re
+    from PIL import Image, ImageOps
+    title = re.sub(r"\s+", " ", str(name or "").strip()) or "Host"
+    base = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_") or "host"
+    key, n = base, 1
+    while (HOSTS / key).exists() or (SHIPPED / key).exists() or key == "dale":
+        n += 1
+        key = f"{base}_{n}"
+    if n > 1:
+        title = f"{title} {n}"
+    im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+    d = HOSTS / key
+    d.mkdir(parents=True, exist_ok=True)
+    im.save(d / "portrait.png", "PNG")
+    woman = who == "woman"
+    noun = "woman" if woman else "man"
+    meta = {"name": title, "who": noun, "tagline": "",
+            "look": look.strip() or (f"{title}, the {noun} in the reference picture: the same face, hair, skin tone, age and "
+                                     f"clothes as in that picture"),
+            "set": set_text or DALE["set"], "voice": voice or ("Aoede" if woman else "Algenib"),
+            "voice_performance": f"calm, warm, plain-spoken {noun}, unhurried, a little dry humour",
+            "uploaded": True}
+    (d / "host.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    return key
 
 
 def refs(meta):

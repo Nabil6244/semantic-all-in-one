@@ -18,6 +18,13 @@ from prepper_host import director, voice as pv
 
 SAY_KINDS = ("host", "split", "pip")
 MAX_WORDS = 18
+# One 5 s clip per host line (owner, 2026-12-05: "make all host videos like Hybrid Map, one 5 s clip"): Flow makes it with
+# Omni 1.2 Flash, whose Length slider gives 5 s (Veo is always 8 s); 5 s at 720p = 15 credits. The host says at most
+# CLIP_WORDS words in it. Two clips joined back to back jump (his pose and hands change), so a longer host line is never cut
+# into several clips: the rest of it is read in his copied voice over b-roll.
+ONE_CLIP = {"seconds": 5, "model": "Omni 1.2 Flash"}
+CLIP_WORDS = 12
+CREDITS_PER_CLIP = 15
 CLIP_PAUSE = 0.42   # tight mode: a pause inside a Flow clip longer than this is cut (and jump-cut on screen)
 SR = 24000
 TARGET_RMS_DB = -20.0
@@ -55,9 +62,30 @@ def chunks(line, max_words=MAX_WORDS):
     return merged
 
 
-def split_rows(rows, spec):
-    """Rows for the second pass: every row keeps the shot pass 1 gave it, host lines are cut into clip-sized pieces
-    (r["say"] = True). Cards, products and chapters stay on the first piece."""
+def first_clip(line, max_words=CLIP_WORDS):
+    """(what the host says in his one clip, the rest): whole sentences while they fit max_words; a first sentence longer
+    than that is cut at a comma near the end of the clip."""
+    sents = pv.sentences(line) or [line]
+    said, n = [], 0
+    for x in sents:
+        w = len(x.split())
+        if said and n + w > max_words:
+            break
+        if not said and w > max_words:
+            head = chunks(x, max_words)[0]
+            rest = " ".join(line.split()[len(head.split()):])
+            return head, rest
+        said.append(x)
+        n += w
+    head = " ".join(said)
+    return head, " ".join(line.split()[len(head.split()):])
+
+
+def split_rows(rows, spec, one_clip=True):
+    """Rows for the second pass: every row keeps the shot pass 1 gave it, host lines get their clip (r["say"] = True).
+    one_clip (the default): the host says the first CLIP_WORDS words in ONE 5 s clip and the rest of his line becomes a b-roll
+    row read in his copied voice. one_clip=False: the old way, the line cut into MAX_WORDS pieces, one clip each.
+    Cards, products and chapters stay on the first piece."""
     first = {}
     for s in spec["shots"]:
         first.setdefault(s.get("row"), s["kind"])
@@ -66,6 +94,12 @@ def split_rows(rows, spec):
         kind = first.get(k, r.get("shot") or "broll")
         if kind not in SAY_KINDS:
             out.append(dict(r, shot=r.get("shot") or kind))
+            continue
+        if one_clip:
+            head, rest = first_clip(r["line"])
+            out.append(dict(r, line=head, shot=kind, say=True))
+            if rest:
+                out.append(dict(r, line=rest, shot="broll", say=False, chapter="", title="", rows="", product=""))
             continue
         for i, c in enumerate(chunks(r["line"])):
             nr = dict(r, line=c, shot=kind if i == 0 or kind != "host" else "split", say=True)
@@ -87,8 +121,9 @@ def flow_voice(meta):
 def clip_prompt(meta, line):
     who = meta.get("who") or "man"                       # "woman" for a female host (host.json)
     he = "She" if who == "woman" else "He"
-    return (f"Photorealistic video, 8 seconds long, static medium shot on a tripod. The {who} from the reference pictures "
-            f"{meta.get('set') or ''}. {he} looks straight into the camera and says, clearly, at a calm natural pace: \"{line}\" "
+    return (f"Photorealistic video, 5 seconds long, static medium shot on a tripod. The {who} from the reference pictures "
+            f"{meta.get('set') or ''}. {he} looks straight into the camera and, starting at once, says clearly at a natural "
+            f"presenter pace, finishing within the 5 seconds: \"{line}\" "
             f"Then {he.lower()} stops talking and stays quiet. "
             + (f"{he} speaks in the attached voice, {meta['voice']}. " if meta.get("voice")
                else ("Warm, clear American female voice, the same voice every time. " if who == "woman"
