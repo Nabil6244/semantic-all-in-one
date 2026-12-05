@@ -167,7 +167,7 @@ def stop_job(job: str) -> str:
     return f"stopped {p.name} (pid {pid})"
 
 
-AI_PACKS = ("doodle_dark", "history_toon", "city_lens", "doc_teal", "geo_brief", "small_print")
+AI_PACKS = ("doodle_dark", "history_toon", "city_lens", "doc_teal", "geo_brief", "small_print", "money_desk")
 AI_AGENTS = ("claude", "gemini", "antigravity")
 
 
@@ -199,6 +199,8 @@ def start_ai_director(script: str, voice: str = "", look_pack: str = "doodle_dar
         raise ValueError(f"look_pack must be one of {', '.join(AI_PACKS)}")
     if agent not in AI_AGENTS:
         raise ValueError(f"agent must be one of {', '.join(AI_AGENTS)}")
+    # an empty model means the CLI plan default (Opus on Claude): slow and costly, so it stays Sonnet unless asked
+    model = (model or "fast").strip() or "fast"
     JOBS_DIR.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d-%H%M%S")
     project = Path(_path(out)) if out else Path.home() / "Downloads" / M.APP_NAME / f"AI_Director_{stamp}_{Path(script).stem[:40]}"
@@ -295,7 +297,7 @@ TOOLS = {
                           "no window and no screen control: an AI agent (Claude Code by default) plans, draws and renders the whole "
                           "video from a script (.txt) and an optional voiceover (else a free Edge voice is made). look_pack: "
                           "doodle_dark (Doodle night story, drawn), history_toon, city_lens, doc_teal, geo_brief (geopolitics news, drawn from every line) or small_print (the full story of a claim on old paper). minutes>0 = a test of the "
-                          "first N minutes. model: fast or best. Only call this when the user asked for the video. Returns a job id "
+                          "first N minutes. model: fast (Sonnet, the default: use it) or best (Opus, many times slower and dearer: only when the user asks for Opus or best drawings). Only call this when the user asked for the video. Returns a job id "
                           "for job_status / stop_job.",
                           {"script": S, "voice": S, "look_pack": S, "agent": S, "minutes": N, "model": S, "notes": S, "out": S},
                           ["script"]),

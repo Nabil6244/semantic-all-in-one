@@ -122,6 +122,11 @@ kind: graphic | footage | photo. `shows`: every concrete thing the scene puts on
   highlighted line, pinned handwritten notes, index cards, typewriter words, vintage pastel maps with a compass rose.
   All drawn, no footage. **No templates**: `sp.js` (`S`) is parts only; plan.json `draw` per scene, check_plan refuses
   repeats. `<link rel="stylesheet" href="/agent_kit/looks/small_print/look.css">`. Read `agent_kit/looks/small_print/README.md`.
+- **money_desk**: white finance explainers (housing, loans, insurance, prices). Pure white, a suited mustache host who
+  presents (`host.js`), bold outlined objects that act the line (`md.js`: house + chains + lock, car, loan bill, cards,
+  cash, piggy bank), pinned notes with a red underline, big red number cards, charts. All drawn, no footage. **No
+  templates**: plan.json `draw` per scene, check_plan refuses repeats. `<link rel="stylesheet" href="/agent_kit/looks/money_desk/look.css">`.
+  Read `agent_kit/looks/money_desk/README.md`.
 - A new look: copy a pack's folder, change colours and fonts, keep the class names.
 
 ## Scene page rules (the renderer depends on these)

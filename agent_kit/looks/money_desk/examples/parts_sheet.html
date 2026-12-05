@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: 'Outfit'; font-weight: 800; src: url('/agent_kit/looks/money_desk/fonts/Outfit-ExtraBold.ttf'); }
+html,body { margin:0; background:#fff; } svg { display:block; }
+</style></head>
+<body><svg id="s" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+<script type="module">
+import * as M from '/agent_kit/looks/money_desk/md.js';
+import { host } from '/agent_kit/looks/money_desk/host.js';
+window.sceneReady = document.fonts.load('800 40px Outfit');
+// t 0-9: four checking frames (each page shows its finished state at t = page + 0.9)
+window.renderAt = async (t) => {
+  const p = Math.floor(t), u = t - p;
+  let g = M.defs() + M.bg();
+  if (p === 0) {   // "Locked Out" (owner picture 3, rebuilt in code)
+    g += M.house(960, 900, { s: 0.95, chainK: 1, lockK: 1, t }) + host(t, { pose: 'present', face: 'happy', mark: 'alert', x: 330, y: 960, scale: 0.85 });
+    g += M.pinNote(820, 120, 'Locked Out', { t }) + M.numCard(1580, 520, '7.2%', 'Mortgage\nRate', { size: 140 });
+  } else if (p === 1) {   // "Still Paying" (owner picture 2)
+    g += M.car(830, 600, { ghost: true, s: 0.85 }) + M.chainWrap(1010, 470, 1240, 440, 1, { sag: 50 }) + M.car(1450, 560, { s: 0.95, t });
+    g += host(t, { pose: 'present', face: 'happy', mark: 'alert', x: 300, y: 940, scale: 0.85 }) + M.pinNote(960, 120, 'Still Paying', { t });
+    g += M.bill(1000, 830, { title: 'CAR LOAN', icon: 'car', rows: [['', ''], ['Monthly Payment', '$1,249/mo', true], ['', '']], w: 640, rot: -5 });
+  } else if (p === 2) {   // headline + objects
+    g += M.headline('HOUSING FROZE', 'FROZE', { y: 170 }) + M.badge(960, 420, 'pause') + M.sign(1420, 990, 'FOR', 'SALE', { t });
+    g += M.numCard(330, 640, '≈7%', 'Rates', { size: 120, underK: 1 }) + M.cash(820, 1000, { n: 4 }) + M.coins(1130, 1000) + M.stamp(330, 940, 'DENIED');
+  } else if (p === 3) {   // charts
+    g += M.bars(500, 330, [{ v: 3, label: '2021' }, { v: 5, label: '2022' }, { v: 7.2, label: 'Now', hot: true }], { w: 820, h: 560, title: 'Mortgage rate', fmt: (v) => v + '%' });
+    g += M.lineChart(1420, 330, [[0, 0.15], [0.3, 0.25], [0.55, 0.3], [0.75, 0.62], [1, 0.9]], { w: 820, h: 560, title: 'Home prices', end: '+48%', marks: [[0.55, '2020']] });
+    g += M.donut(330, 860, 38, { r: 140, label: 'of income' }) + M.split(870, [{ label: 'Interest', v: 62 }, { label: 'Principal', v: 26 }, { label: 'Tax', v: 12 }], { w: 1100, h: 120, title: 'Where your $1 goes' });
+  } else if (p === 4) {
+    g += M.steps(200, ['Rates jump', 'Owners stay put', 'No homes\nfor sale'], { hot: 2 });
+    g += M.card(330, 560, { label: 'HEALTH\nINSURANCE', icon: 'shield', w: 480 }) + M.piggy(820, 900, { crackK: 1 }) + M.bank(1300, 900, { s: 0.7 }) + M.calendar(1700, 600, { pages: ['MARCH'], big: ['15'], s: 0.8 });
+    g += M.wallet(260, 1040, { k: 1 }) + M.cart(1690, 1050, { s: 0.6 }) + M.tag(1100, 360, '$489K', { t }) + M.clock(560, 320, { r: 90, t: 2 }) + M.person(1300, 1050, { s: 0.6, c: P_GREEN, face: 'sad' }) + M.checklist(1480, 300, [['Credit', true], ['Savings', false]], { size: 44 });
+  } else if (p === 5) {
+    g += M.versus('THEN', 'NOW') + M.numCard(480, 560, '3%', 'Rate', { size: 160 }) + M.numCard(1440, 560, '7.2%', 'Rate', { size: 160 }) + M.doc(480, 900, { title: '', lines: 3, w: 240, rot: -3 });
+    g += M.flyingCash(1100, 900, 1700, 800, 0.6) + M.arrow(700, 300, 1200, 300, 1);
+  }
+  document.getElementById('s').innerHTML = g;
+};
+const P_GREEN = '#3aa84a';
+</script></body></html>

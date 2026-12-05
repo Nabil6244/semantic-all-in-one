@@ -265,6 +265,35 @@ def _privacy_text(cfg: Dict[str, Any]) -> str:
     return cfg.get("privacy", "private")
 
 
+def _proxy_host(proxy: str) -> str:
+    """The proxy's host:port for showing (never the password); '' when there is none, '?' when it cannot be read."""
+    try:
+        px = _U().parse_proxy(proxy)
+    except Exception:
+        return "?"
+    return f"{px['host']}:{px['port']}" if px else ""
+
+
+def _seen_ip(proxy: str) -> str:
+    """The IP YouTube sees for this proxy ('' = this computer's own internet). Runs in a background thread."""
+    U = _U()
+    status, _, data = U._request("GET", "https://api.ipify.org", timeout=30, **U._px(proxy))
+    if status != 200:
+        raise OSError(f"the IP check site said {status}")
+    return data.decode("utf-8", "replace").strip()
+
+
+def _test_ip(view: Any, name: str, proxy: str, show) -> None:
+    show("checking the IP...", T.MUTED)
+
+    def done(res):
+        if isinstance(res, Exception):
+            show(f"proxy NOT working: {res}", T.DANGER)
+        else:
+            show(f"YouTube sees {res}" + ("" if proxy else "  (this computer, no proxy)"), T.SUCCESS if proxy else T.WARNING)
+    _bg(view, lambda: _seen_ip(proxy), done)
+
+
 def _render_channels(view: Any, chans: List[Dict[str, Any]]) -> None:
     for w in view._up_rows.winfo_children():
         w.destroy()
@@ -285,6 +314,18 @@ def _render_channels(view: Any, chans: List[Dict[str, Any]]) -> None:
         line = (f"{c['ready']} waiting  |  {c['today']} uploaded today  |  {len(c['failed'])} failed  |  {_privacy_text(c['cfg'])}"
                 + ("  |  kids" if c["cfg"].get("made_for_kids") else "") + ("" if c["cfg"].get("enabled", True) else "  |  OFF"))
         _small(fr, line).grid(row=1, column=0, sticky="ew", padx=8)
+        proxy = c["cfg"].get("proxy") or ""
+        host = _proxy_host(proxy)
+        twins = [o["name"] for o in chans if o is not c and host and _proxy_host(o["cfg"].get("proxy") or "") == host]
+        if not proxy:
+            ip_txt, ip_col = "IP: this computer's own internet (no proxy) - set one in Settings", T.WARNING
+        elif host == "?":
+            ip_txt, ip_col = "IP: the proxy address is wrong - fix it in Settings", T.DANGER
+        else:
+            ip_txt, ip_col = f"IP: SOCKS5 {host}" + (f"   (same IP as {', '.join(twins)})" if twins else ""), (T.WARNING if twins else T.SUCCESS)
+        ip_var = ctk.StringVar(value=ip_txt)
+        ip_lbl = _small(fr, var=ip_var, color=ip_col, size=11)
+        ip_lbl.grid(row=2, column=0, sticky="ew", padx=8)
         for f in c["failed"][:3]:
             _small(fr, "failed: " + f[:160], color=T.DANGER, size=11).grid(sticky="ew", padx=8, column=0)
         for r in reversed(c["recent"]):
@@ -298,6 +339,12 @@ def _render_channels(view: Any, chans: List[Dict[str, Any]]) -> None:
         make_button(btns, "Sign in" if not c["signed"] else "Sign in again", lambda n=c["name"]: _sign_in(view, n),
                     width=110, variant="primary" if not c["signed"] else "secondary").pack(side="left", padx=(0, 6))
         make_button(btns, "Settings", lambda n=c["name"]: _settings(view, n), width=90).pack(side="left", padx=(0, 6))
+
+        def show_ip(text, color, v=ip_var, lb=ip_lbl, base=ip_txt):
+            v.set(base.split("   ->")[0] + "   -> " + text)
+            lb.configure(text_color=color)
+        make_button(btns, "Test IP", lambda n=c["name"], p=proxy, f=show_ip: _test_ip(view, n, p, f),
+                    width=80, variant="ghost").pack(side="left", padx=(0, 6))
         make_button(btns, "Folder", lambda p=c["path"]: _open_path(Path(p)), width=70, variant="ghost").pack(side="left")
 
 
@@ -423,7 +470,12 @@ def _sign_in(view: Any, name: str) -> None:
     win.transient(view.winfo_toplevel())
     win.grid_columnconfigure(0, weight=1)
     ctk.CTkLabel(win, text=f"Sign in '{name}'", font=ctk.CTkFont(size=16, weight="bold"), anchor="w").grid(row=0, column=0, sticky="ew", padx=16, pady=(14, 4))
-    _small(win, "1. Copy the link and open it in the ixBrowser profile where this channel is signed in.\n"
+    try:
+        _host = _proxy_host(_U().channel_cfg(_U().channel_dir(root, name)).get("proxy") or "")
+    except Exception:
+        _host = ""
+    _where = f" (the profile that uses proxy {_host})" if _host and _host != "?" else ""
+    _small(win, f"1. Copy the link and open it in the ixBrowser profile where this channel is signed in{_where}.\n"
                 "2. Pick the CHANNEL (not just the account) and click Allow.\n"
                 "3. If the tab then says it cannot connect, copy that tab's whole address and paste it below.",
            wraplength=580).grid(row=1, column=0, sticky="ew", padx=16)
@@ -539,7 +591,7 @@ def _settings(view: Any, name: str) -> None:
     sch = cfg.get("schedule") or {}
     win = ctk.CTkToplevel(view)
     win.title(f"Settings: {name}")
-    win.geometry("640x640")
+    win.geometry("640x740")
     win.transient(view.winfo_toplevel())
     win.grid_columnconfigure(1, weight=1)
     r = 0
@@ -574,6 +626,25 @@ def _settings(view: Any, name: str) -> None:
     lang = entry("Language", cfg.get("language"), "en, ur, ar...")
     key = entry("Sign-in key file", cfg.get("client_secret"), "client_secret.json (another file spreads the daily limit)")
     cap = entry("Max uploads a day", cfg.get("max_uploads_per_day") or "", "empty = only YouTube's limit")
+    proxy_e = entry("SOCKS5 proxy", cfg.get("proxy") or "", "socks5://user:pass@host:port  or  host:port:user:pass  (empty = no proxy)")
+    ip_msg = ctk.StringVar(value="Use the same IP as this channel's ixBrowser profile, and sign in from that profile.")
+    ip_lbl = _small(win, var=ip_msg, size=11, wraplength=440)
+    ip_lbl.grid(row=r, column=1, sticky="ew", padx=(0, 16))
+    r += 1
+
+    def show_ip(text, color):
+        ip_msg.set(text)
+        ip_lbl.configure(text_color=color)
+
+    def test_proxy():
+        try:
+            U.parse_proxy(proxy_e.get().strip())
+        except Exception as exc:
+            show_ip(str(exc), T.DANGER)
+            return
+        _test_ip(view, name, proxy_e.get().strip(), show_ip)
+    make_button(win, "Test proxy", test_proxy, width=110, variant="secondary").grid(row=r, column=1, sticky="w", pady=(2, 6))
+    r += 1
     label("Description footer")
     footer = ctk.CTkTextbox(win, height=90, wrap="word")
     footer.insert("end", cfg.get("description_footer") or "")
@@ -605,6 +676,12 @@ def _settings(view: Any, name: str) -> None:
         new.update({"privacy": p, "schedule": schedule, "tags": U.clean_tags(split(tags)), "category_id": cat.get().strip() or "22",
                     "language": lang.get().strip() or "en", "client_secret": key.get().strip() or "client_secret.json",
                     "description_footer": footer.get("1.0", "end").strip(), "made_for_kids": bool(kids.get()), "enabled": bool(on.get())})
+        new["proxy"] = proxy_e.get().strip()
+        try:
+            U.parse_proxy(new["proxy"])
+        except Exception as exc:
+            msg.set(str(exc))
+            return
         try:
             new["max_uploads_per_day"] = int(cap.get().strip() or 0)
         except ValueError:

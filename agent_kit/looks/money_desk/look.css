@@ -1,0 +1,18 @@
+/* LOOK PACK money_desk: white finance explainers (housing, loans, insurance, taxes, prices, how money works) with the
+   suited mustache host. Pure white, thick navy outlines, flat colours, red for what matters.
+   Use: <link rel="stylesheet" href="/agent_kit/looks/money_desk/look.css">
+   Colours: import { P } from "/agent_kit/looks/money_desk/palette.js"
+   Parts:   import * as M from "/agent_kit/looks/money_desk/md.js"     Host: money_desk/host.js
+   Font: Outfit (OFL). */
+@font-face { font-family: 'Outfit'; font-weight: 800; src: url('/agent_kit/looks/money_desk/fonts/Outfit-ExtraBold.ttf'); }
+:root { --bg:#ffffff; --ink:#1a2236; --mute:#9aa3b2; --red:#e3141b; --blue:#2f6fd6; --accent:var(--red); }
+html, body { margin:0; width:1920px; height:1080px; overflow:hidden; }
+body { background: var(--bg); color: var(--ink); font-family: 'Outfit', Arial, sans-serif; font-weight: 800; }
+body.over { background: transparent; }
+.abs { position:absolute; }
+.title { font-size:110px; line-height:1; }
+.label { font-size:34px; }
+.accent { color:var(--red); }
+/* the look is clean white: no grain, no vignette (the layers exist so every page has the same structure) */
+.grain, .vignette { display:none; }
+.flash { position:absolute; inset:0; background:#fff; pointer-events:none; opacity:0; }

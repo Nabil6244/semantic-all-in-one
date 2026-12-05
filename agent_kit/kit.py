@@ -292,6 +292,7 @@ GRADES = {
     "city_lens": "eq=contrast=1.06:saturation=0.9:brightness=-0.01,colorbalance=rs=0.02:bs=-0.02,vignette=PI/6",
     "geo_brief": "eq=contrast=1.08:saturation=0.6:brightness=-0.09,colorbalance=rs=-0.03:bs=0.05:bm=0.03,vignette=PI/4.5",
     "small_print": "eq=contrast=0.98:saturation=0.72:brightness=0.01,colorbalance=rs=0.06:gs=0.02:bs=-0.07,vignette=PI/4",
+    "money_desk": "",   # pure white: no grade
 }
 
 
@@ -333,12 +334,16 @@ _PACK_IMPORTS = {
                     "import { P, shade } from '/agent_kit/looks/small_print/palette.js';\n"
                     "import * as H from '/agent_kit/looks/history_toon/props.js';\n"
                     "import { person, personAt, OUTFITS } from '/agent_kit/looks/history_toon/person.js';\n"),
+    "money_desk": ("import * as M from '/agent_kit/looks/money_desk/md.js';\n"
+                   "import { P } from '/agent_kit/looks/money_desk/palette.js';\n"
+                   "import { host, hostAt, OUTFITS } from '/agent_kit/looks/money_desk/host.js';\n"),
 }
 SHORT_FORM_NAMES = {"doc_teal": "K", "history_toon": "K, H, P, shade, person, personAt, OUTFITS",
                     "doodle_dark": "K, hero, heroAt, SPEED, L (light.js), P",
                     "city_lens": "K, C (city.js), P, shade, makeCity (city3d.js)",
                     "geo_brief": "K, B (brief.js parts), P, shade",
-                    "small_print": "K, S (sp.js parts), P, shade, H (history_toon props), person, personAt, OUTFITS"}
+                    "small_print": "K, S (sp.js parts), P, shade, H (history_toon props), person, personAt, OUTFITS",
+                    "money_desk": "K, M (md.js parts), P, host, hostAt, OUTFITS"}
 
 
 def _pack_of(P: Path) -> str:
@@ -498,7 +503,7 @@ def audit_stills(project: str, names: str = "", at: float = 0.85) -> str:
                          "(reveal details on words, not the whole picture)")
         early.unlink(missing_ok=True)
         shots.append((name, sc.get("tpl", ""), dst))
-    if str(plan.get("look", "")).strip() in ("geo_brief", "small_print"):   # the same picture again, whatever its code looks like
+    if str(plan.get("look", "")).strip() in DRAW_PER_LINE:   # the same picture again, whatever its code looks like
         import numpy as np
         thumbs = [(n, np.asarray(Image.open(fp).convert("L").resize((48, 27)), dtype=float)) for n, _, fp in shots]
         for i, (n1, a1) in enumerate(thumbs):
@@ -1158,13 +1163,17 @@ _HERO = ("bridge", "kremlin", "skyline", "govBuilding", "factory", "mine", "road
          "table", "pylons", "dotField",
          # small_print settings and papers
          "palace", "parliament", "study", "court", "village", "blocks", "heaps", "ruins", "decree", "letter", "quote",
-         "cards", "timeline", "stat", "typeWord", "act")
+         "cards", "timeline", "stat", "typeWord", "act",
+         # money_desk objects and charts
+         "house", "car", "bill", "card", "piggy", "bank", "wallet", "cart", "bars", "lineChart", "donut", "split", "versus",
+         "steps", "headline")
+DRAW_PER_LINE = ("geo_brief", "small_print", "money_desk")   # looks where every line is drawn new (no templates, no repeats)
 
 
 def _hero_parts(src: str) -> set:
     """The big drawn subjects a geo_brief scene uses ('bridge:side', 'bridge:low', 'kremlin', 'map:region', ...)."""
     out = set()
-    for m in re.finditer(r"\b[BS]\.(" + "|".join(_HERO) + r")\(", src):
+    for m in re.finditer(r"\b[BSM]\.(" + "|".join(_HERO) + r")\(", src):
         name = m.group(1)
         if name == "bridge":
             call = src[m.end():m.end() + 240].split("B.", 1)[0]
@@ -1365,7 +1374,7 @@ def check_plan(project: str) -> str:
                          "(one every ~20 s) and 25-40 % of the runtime: drone, street and archive footage of THAT city (search with "
                          "its name), each with a place tag or number on it")
     probs += _mix_rules(scenes, total, str(plan.get("look", "")).strip())
-    if str(plan.get("look", "")).strip() in ("geo_brief", "small_print"):
+    if str(plan.get("look", "")).strip() in DRAW_PER_LINE:
         probs += _geo_brief_rules(P, scenes, words, total, str(plan.get("look", "")).strip())
     if str(plan.get("look", "")).strip() == "small_print":
         probs += _cold_open_rules(P, plan, scenes, words, total)

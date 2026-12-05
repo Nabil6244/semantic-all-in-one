@@ -584,6 +584,7 @@ def apply(scenes: Sequence[Dict[str, Any]], rows: Sequence[Any], images_dir: Pat
         if rec.get("user_override") or rec.get("source") == "manual" or getattr(r, "asset_type", "") in ("local", "local_video") or (
                 not mine and str(rec.get("status") or "").lower() == "complete" and Path(str(rec.get("local_path") or "")).is_file()):
             held[str(r.scene_number)] = ""
+    clips = _dvids_first(rows, clips, held, lib, settings, log)
     got = plan(scenes, rows, clips, held, cap=live_cap(settings))
     by_no = {str(r.scene_number): r for r in rows}
     for no, d in got.items():
@@ -610,6 +611,46 @@ def apply(scenes: Sequence[Dict[str, Any]], rows: Sequence[Any], images_dir: Pat
     for s in report["need_more"][:8]:
         log(f"  library needs more '{s['subject']}': {s['rows']} rows wanted it, {s['short']} got graphics")
     return got
+
+
+def _dvids_first(rows: Sequence[Any], clips: List[Dict[str, Any]], held: Dict[str, str], lib: Path, settings: Optional[Dict[str, Any]],
+                 log: Callable[[str], None]) -> List[Dict[str, Any]]:
+    """2026-12-04: rows the library has nothing for are searched on DVIDS (clean official B-roll) before YouTube; new clips join the library
+    and the plan sees them. No key, setting war_dvids_live 0, or no network: the clips as they were."""
+    try:
+        from . import dvids
+    except Exception:  # noqa: BLE001
+        return clips
+    if settings is None or not dvids.live_cap(settings) or not dvids.api_key(settings):   # tests and tools that pass no settings stay offline
+        return clips
+    views = [_clip_view(c) for c in clips]
+    rows_of: Dict[str, int] = {}          # search -> rows that want it
+    sources_of: Dict[str, set] = {}       # search -> different source videos of its best-fitting clips
+    for r in rows:
+        if str(r.scene_number) in held:
+            continue
+        q = " ".join(re.split(r"[,;.]|\|\|", _query(r))[0].split()[:6])
+        if not q:
+            continue
+        rows_of[q] = rows_of.get(q, 0) + 1
+        got = _fitting(r, clips, views, None)
+        top = got[0][0] if got else 0
+        sources_of.setdefault(q, set()).update(source_key(clips[i]) for sc, _, i in got if sc == top)
+    # 2026-12-04 owner: "our library is very repeating in the video". A search the library has nothing for comes first; then every search
+    # with fewer different source videos than rows that want it (one 'tank' clip on 5 lines is what the viewer sees looping), most short first.
+    short = {q: rows_of[q] - len(sources_of.get(q) or ()) for q in rows_of}
+    wanted = [q for q in sorted(short, key=lambda q: (bool(sources_of.get(q)), -short[q])) if short[q] > 0]
+    if not wanted:
+        return clips
+    try:
+        added = dvids.live_fill(wanted, lib, settings, log=log)
+    except Exception as exc:  # noqa: BLE001 - DVIDS never stops a Generate
+        log(f"War library: DVIDS search failed ({type(exc).__name__}), rows go to the live search")
+        return clips
+    if not added:
+        return clips
+    log(f"War library: DVIDS added {added} clips")
+    return usable_clips(load(lib), lib, log=log)
 
 
 # ------------------------------------------------------------------------------------------------ fallback before graphics -----------
@@ -951,7 +992,7 @@ def approve(batch: str, reject: Sequence[str] = (), lib: Optional[Path] = None, 
         index["clips"].append({"file": f"{it['subject']}/{dest.name}", "subject": it["subject"], "words": it["words"], "seconds": it["seconds"],
                                "usable_s": it["usable_s"], "size": it["size"], "title": it["title"], "channel": it["channel"], "url": it["url"],
                                "upload_date": it["upload_date"], "ai_generated": bool(it["ai_generated"]), "added": time.strftime("%Y-%m-%d"),
-                               "source": f"friend batch {batch}", "uses": 0,
+                               "source": it.get("source") or f"friend batch {batch}", "credit": it.get("credit") or "", "uses": 0,
                                "note": "same source video as another clip of this subject" if (it["url"], it["subject"]) in have_urls else ""})
         added += 1
     tmp = idx_path.with_suffix(".json.tmp")

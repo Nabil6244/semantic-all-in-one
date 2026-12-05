@@ -372,3 +372,18 @@ EXTRA_BLURBS[REDDIT_SHORTS] = ("Reddit-style story Shorts (9:16, ~55 s): a post 
                                "voice is free and Flow paints the pictures once.")
 EXTRA_CARDS[REDDIT_SHORTS] = ("\U0001F4AC", "Reddit story Shorts", "A story (title + text)",
                               "Am I the jerk, petty revenge, work stories, today I messed up")
+
+
+# Money Desk: the AI Director page with the money_desk look set (ui/ai_director_section.py PRESETS); appended so nothing above changes
+MONEY_DESK = "Money Desk"
+STANDALONE = STANDALONE + (MONEY_DESK,)
+GROUPS = tuple((title, names + (MONEY_DESK,) if title == "Explainers" else names) for title, names in GROUPS)
+BUILT_ON[MONEY_DESK] = AI_DIRECTOR
+EXTRA_BLURBS[MONEY_DESK] = ("White finance explainers (why housing froze, the car loan you still pay, why you pay twice for health care): "
+                            "a suited cartoon host with a mustache presents every line on a pure white screen, with bold drawn objects "
+                            "that act it out (a house getting chained and locked, a loan bill printing, cash flying out), pinned notes "
+                            "with a red underline, big red number cards, charts that draw themselves and red alert marks. Every "
+                            "picture is drawn for its own sentence; no templates, no repeats. Claude or Gemini makes it from your "
+                            "script and voiceover; test the first 2 minutes first.")
+EXTRA_CARDS[MONEY_DESK] = ("$", "Finance explainers with a suited host", "A script (+ your voiceover, or a free voice)",
+                           "Housing, loans, insurance, taxes, prices, how money works")

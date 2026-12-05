@@ -80,6 +80,8 @@ DEFAULT_CHANNEL = {
     "max_uploads_per_day": 0,             # 0 = only YouTube's limit
     "remove_video_after_upload": True,    # the copy in the shared folder; the original stays where it was made
     "enabled": True,
+    "proxy": "",                          # socks5://user:pass@host:port -> every sign-in and upload of this channel goes out
+                                          # through that IP (set with: upload_videos.py proxy <channel> <url>)
 }
 
 
@@ -321,10 +323,79 @@ def channels(root: Path) -> List[Path]:
 
 # ---------------------------------------------------------------- HTTP (no extra libraries)
 
+def parse_proxy(proxy: str) -> Optional[Dict[str, Any]]:
+    """'socks5://user:pass@host:port' (or socks5h://, or host:port:user:pass as proxy shops list it) -> parts; '' -> None."""
+    p = (proxy or "").strip()
+    if not p:
+        return None
+    if "://" not in p:
+        bits = p.split(":")
+        if len(bits) == 4:
+            p = f"socks5://{bits[2]}:{bits[3]}@{bits[0]}:{bits[1]}"
+        else:
+            p = "socks5://" + p
+    u = urlparse(p)
+    if u.scheme not in ("socks5", "socks5h") or not u.hostname or not u.port:
+        raise UploadError(f"proxy {proxy!r} is not a SOCKS5 address like socks5://user:pass@host:port", permanent=True)
+    from urllib.parse import unquote
+    return {"host": u.hostname, "port": u.port, "user": unquote(u.username or ""), "password": unquote(u.password or "")}
+
+
+def _socks5_socket(px: Dict[str, Any], host: str, port: int, timeout: float) -> socket.socket:
+    """A TCP connection to host:port made through a SOCKS5 proxy (RFC 1928/1929); the proxy resolves the name, so DNS leaks nothing."""
+    s = socket.create_connection((px["host"], px["port"]), timeout=timeout)
+
+    def need(n: int) -> bytes:
+        b = b""
+        while len(b) < n:
+            c = s.recv(n - len(b))
+            if not c:
+                raise OSError("the SOCKS5 proxy closed the connection")
+            b += c
+        return b
+    try:
+        auth = bool(px["user"])
+        s.sendall(b"\x05\x01\x02" if auth else b"\x05\x01\x00")
+        ver, method = need(2)
+        if ver != 5 or method == 0xFF or (method == 2 and not auth):
+            raise OSError("the SOCKS5 proxy refused (it wants a user name and password)" if method in (2, 0xFF) else "not a SOCKS5 proxy")
+        if method == 2:
+            u, pw = px["user"].encode(), px["password"].encode()
+            s.sendall(b"\x01" + bytes([len(u)]) + u + bytes([len(pw)]) + pw)
+            if need(2)[1] != 0:
+                raise OSError("the SOCKS5 proxy said the user name or password is wrong")
+        h = host.encode("idna")
+        s.sendall(b"\x05\x01\x00\x03" + bytes([len(h)]) + h + port.to_bytes(2, "big"))
+        rep = need(4)
+        if rep[1] != 0:
+            raise OSError(f"the SOCKS5 proxy could not reach {host} (code {rep[1]})")
+        need({1: 4, 4: 16}.get(rep[3]) or need(1)[0])
+        need(2)
+        return s
+    except BaseException:
+        s.close()
+        raise
+
+
+class _SocksHTTPS(http.client.HTTPSConnection):
+    def __init__(self, netloc: str, px: Dict[str, Any], timeout: float):
+        super().__init__(netloc, timeout=timeout)
+        self._px = px
+
+    def connect(self):
+        raw = _socks5_socket(self._px, self.host, self.port, self.timeout)
+        self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+
+
+def _px(proxy: str) -> Dict[str, str]:
+    return {"proxy": proxy} if proxy else {}
+
+
 def _request(method: str, url: str, headers: Optional[Dict[str, str]] = None, body: Optional[bytes] = None,
-             timeout: float = 120) -> Tuple[int, Dict[str, str], bytes]:
+             timeout: float = 120, proxy: str = "") -> Tuple[int, Dict[str, str], bytes]:
     u = urlparse(url)
-    conn = http.client.HTTPSConnection(u.netloc, timeout=timeout)
+    px = parse_proxy(proxy)
+    conn = _SocksHTTPS(u.netloc, px, timeout) if px else http.client.HTTPSConnection(u.netloc, timeout=timeout)
     try:
         conn.request(method, u.path + (f"?{u.query}" if u.query else ""), body=body, headers=headers or {})
         r = conn.getresponse()
@@ -368,9 +439,9 @@ def load_client(root: Path, cfg: Dict[str, Any]) -> Dict[str, str]:
     return {"client_id": c["client_id"], "client_secret": c.get("client_secret", ""), "path": str(path)}
 
 
-def _token_post(client: Dict[str, str], fields: Dict[str, str]) -> Dict[str, Any]:
+def _token_post(client: Dict[str, str], fields: Dict[str, str], proxy: str = "") -> Dict[str, Any]:
     body = urlencode({"client_id": client["client_id"], "client_secret": client["client_secret"], **fields}).encode()
-    status, _, data = _request("POST", TOKEN_URI, {"Content-Type": "application/x-www-form-urlencoded"}, body, timeout=60)
+    status, _, data = _request("POST", TOKEN_URI, {"Content-Type": "application/x-www-form-urlencoded"}, body, timeout=60, **_px(proxy))
     try:
         d = json.loads(data.decode("utf-8", "replace"))
     except ValueError:
@@ -462,9 +533,11 @@ def login(root: Path, name: str, paste: bool = False, open_browser: bool = False
 def finish_login(root: Path, name: str, returned_url: str, redirect: str, state: str, verifier: str) -> Dict[str, str]:
     """The address the browser came back to (or that was pasted) -> the channel's saved sign-in. Returns {"id", "title"}."""
     ch = channel_dir(root, name)
-    client = load_client(root, channel_cfg(ch))
+    cfg = channel_cfg(ch)
+    client = load_client(root, cfg)
     code = parse_redirect(returned_url, state)
-    tok = _token_post(client, {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect, "code_verifier": verifier})
+    tok = _token_post(client, {"grant_type": "authorization_code", "code": code, "redirect_uri": redirect, "code_verifier": verifier},
+                      proxy=cfg.get("proxy") or "")
     if not tok.get("refresh_token"):
         raise UploadError("Google gave no lasting sign-in; remove the app's access at myaccount.google.com/permissions and log in again")
     token = {"refresh_token": tok["refresh_token"], "access_token": tok.get("access_token", ""),
@@ -482,8 +555,9 @@ def access_token(root: Path, ch: Path, force: bool = False) -> str:
         raise AuthError(f"'{ch.name}' is not signed in: upload_videos.py login \"{ch.name}\"")
     if not force and tok.get("access_token") and float(tok.get("expires_at", 0)) - 120 > time.time():
         return tok["access_token"]
-    client = load_client(root, channel_cfg(ch))
-    d = _token_post(client, {"grant_type": "refresh_token", "refresh_token": tok["refresh_token"]})
+    cfg = channel_cfg(ch)
+    client = load_client(root, cfg)
+    d = _token_post(client, {"grant_type": "refresh_token", "refresh_token": tok["refresh_token"]}, proxy=cfg.get("proxy") or "")
     tok["access_token"] = d["access_token"]
     tok["expires_at"] = time.time() + float(d.get("expires_in", 3600))
     write_json(ch / ".token.json", tok, private=True)
@@ -492,10 +566,11 @@ def access_token(root: Path, ch: Path, force: bool = False) -> str:
 
 def authed(root: Path, ch: Path, method: str, url: str, headers: Optional[Dict[str, str]] = None, body: Optional[bytes] = None,
            timeout: float = 120) -> Tuple[int, Dict[str, str], bytes]:
+    proxy = channel_cfg(ch).get("proxy") or ""
     for attempt in (0, 1):
         h = dict(headers or {})
         h["Authorization"] = "Bearer " + access_token(root, ch, force=bool(attempt))
-        status, hdr, data = _request(method, url, h, body, timeout)
+        status, hdr, data = _request(method, url, h, body, timeout, **_px(proxy))
         if status != 401 or attempt:
             return status, hdr, data
     return status, hdr, data
@@ -1168,6 +1243,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     rt = sub.add_parser("retry", help="try the failed videos again")
     rt.add_argument("names", nargs="*")
     sub.add_parser("channels", help="list the channels")
+    px = sub.add_parser("proxy", help="send a channel's uploads through a SOCKS5 IP (\"off\" removes it), then show the IP YouTube sees")
+    px.add_argument("name")
+    px.add_argument("url", nargs="?", help="socks5://user:pass@host:port, host:port:user:pass, or off")
     a = p.parse_args(argv)
     try:
         if a.cmd == "setup":
@@ -1215,7 +1293,25 @@ def main(argv: Optional[List[str]] = None) -> int:
         elif a.cmd == "channels":
             for ch in channels(root):
                 tok = read_json(ch / ".token.json", {}) or {}
-                print(f"{ch.name}: " + (f"signed in as {tok.get('channel_title')}" if tok else "NOT signed in"))
+                ip = " via proxy" if (channel_cfg(ch).get("proxy") or "") else ""
+                print(f"{ch.name}: " + (f"signed in as {tok.get('channel_title')}" if tok else "NOT signed in") + ip)
+        elif a.cmd == "proxy":
+            ch = channel_dir(root, a.name)
+            if not (ch / "channel.json").is_file():
+                raise UploadError(f"no channel {a.name!r}: run  upload_videos.py add \"{a.name}\"")
+            if a.url is not None:
+                url = "" if a.url.strip().lower() in ("off", "none", "") else a.url.strip()
+                parse_proxy(url)
+                cfg = read_json(ch / "channel.json", {}) or {}
+                cfg["proxy"] = url
+                write_json(ch / "channel.json", cfg)
+            url = channel_cfg(ch).get("proxy") or ""
+            try:
+                status, _, data = _request("GET", "https://api.ipify.org", timeout=30, proxy=url)
+                seen = data.decode("utf-8", "replace").strip() if status == 200 else f"(ipify said {status})"
+            except OSError as exc:
+                raise UploadError(f"the proxy does not work: {exc}")
+            print(f"{ch.name}: " + ("through proxy" if url else "NO proxy, this computer's own internet") + f" -> YouTube sees IP {seen}")
         return 0
     except UploadError as exc:
         print(f"upload_videos: {exc}", file=sys.stderr)

@@ -247,6 +247,12 @@ PACKS = {
                     "   with real skin tones in scenes/common.js), and plan.json says what each scene draws in `draw`. Tell it in ACTS\n"
                     "   (S.act cards), documents with the one highlighted line, pinned notes, index cards, vintage maps (map tool fill=).\n"
                     "   Everything is drawn, no footage. Never the same picture twice. What is said is what is seen."),
+    "money_desk": ("white finance explainer (money_desk): the suited mustache host presents bold drawn objects, pinned notes, red numbers, charts",
+                   "Use the money_desk look pack (its rules come with the guide). Pure white screen, everything drawn, no footage.\n"
+                   "   There are NO templates: every scene is a NEW picture of exactly what its own sentence says (the house, the car loan,\n"
+                   "   the bill, the rate), built from the md.js parts and the host (host.js), and plan.json says what each scene draws\n"
+                   "   in `draw`. Every number said counts up on screen; red marks the one thing that matters. Keep it moving: the host\n"
+                   "   changes pose/face on words and objects act (chains wrap, bills print, cash flies). Never the same picture twice."),
     "doodle_dark": ("flat doodle story at night (doodle_dark)",
                     "Use the doodle_dark look pack (its rules come with the guide). Everything is\n"
                     "   drawn, no footage; draw every sentence new. What is said is what is seen."),

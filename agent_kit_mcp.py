@@ -20,7 +20,7 @@ from agent_kit import kit  # noqa: E402
 PROTOCOL = "2025-06-18"
 
 
-DRAWN = {"history_toon", "doodle_dark", "small_print"}      # all-drawn packs: no 3D/footage rules, their own README instead
+DRAWN = {"history_toon", "doodle_dark", "small_print", "money_desk"}      # all-drawn packs: no 3D/footage rules, their own README instead
 OWN_RULES = DRAWN | {"city_lens", "geo_brief"}   # packs whose README replaces the doc_teal "3D first" section
 
 
@@ -66,7 +66,7 @@ def look(path: str, frames: int = 8, times: str = "", at: float | None = None, d
 S, I, N, A = {"type": "string"}, {"type": "integer"}, {"type": "number"}, {"type": "array"}
 TOOLS = {
     "guide": (guide, "Read this first: how to make a video with these tools (steps, scene page rules, look, pacing). Pass "
-              "pack=<look pack> (doc_teal, history_toon, doodle_dark, city_lens, geo_brief, small_print) to get only what that look needs.", {"pack": S}, []),
+              "pack=<look pack> (doc_teal, history_toon, doodle_dark, city_lens, geo_brief, small_print, money_desk) to get only what that look needs.", {"pack": S}, []),
     "align": (kit.align, "Step 1. Transcribe the voiceover with word times into the project folder. Returns every sentence with its "
               "start and end time; word times are in <project>/voice/words.json.",
               {"project": S, "voice": S, "script": S, "language": S}, ["project", "voice"]),

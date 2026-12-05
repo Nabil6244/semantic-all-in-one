@@ -421,6 +421,38 @@ def test_small_print_pack_is_wired_and_drawn_only(tmp_path):
     assert "s1: the same palace as the scene before" in probs and "variety: palace is drawn in 5 scenes" in probs
 
 
+def test_money_desk_pack_is_wired_and_drawn_per_line(tmp_path):
+    """Money Desk (white finance, suited host) is offered everywhere a pack is chosen, wraps its scenes with md.js + host.js,
+    and shares the draw-per-line / no-repeat rules (M.house in 5 scenes is too many) without asking for photos."""
+    from agent_kit import kit, runner
+    from ui import ai_director_section as S
+    from ui import style_registry as R
+    import agent_kit_mcp as M
+    import studio_mcp
+    pack = ROOT / "agent_kit" / "looks" / "money_desk"
+    for f in ("look.css", "palette.js", "md.js", "host.js", "README.md", "fonts/Outfit-ExtraBold.ttf"):
+        assert (pack / f).exists(), f
+    assert "money_desk" in S.PACKS.values() and "money_desk" in runner.PACKS and "money_desk" in studio_mcp.AI_PACKS
+    assert S.PRESETS["Money Desk"] == "money_desk" and R.BUILT_ON["Money Desk"] == "AI Director"
+    assert any("Money Desk" in names for title, names in R.GROUPS if title == "Explainers")
+    g = M.guide("money_desk")
+    assert "Your look pack: money_desk" in g and "\n## 3D first" not in g and "THE HARD RULE" in g
+    P = tmp_path / "p"
+    (P / "scenes").mkdir(parents=True)
+    (P / "plan.json").write_text(json.dumps({"look": "money_desk"}), encoding="utf-8")
+    (P / "scenes" / "a.html").write_text("window.renderAt = async (t) => {};", encoding="utf-8")
+    page = kit._page(P / "scenes" / "a.html", P).read_text(encoding="utf-8")
+    assert "money_desk/md.js" in page and "money_desk/host.js" in page and "money_desk/look.css" in page
+    scenes = []
+    for i in range(20):
+        body = "s.innerHTML = M.house(960, 900);" if i < 5 else f"s.innerHTML = M.pinNote(960, 150, 'n{i}');"
+        (P / "scenes" / f"s{i}.html").write_text(body, encoding="utf-8")
+        scenes.append({"name": f"s{i}", "start": i * 4.0, "end": i * 4.0 + 4.0, "kind": "graphic", "draw": f"picture {i} of its line"})
+    probs = "\n".join(kit._geo_brief_rules(P, scenes, [], 80.0, "money_desk"))
+    assert "photos:" not in probs and "depth:" not in probs
+    assert "s1: the same house as the scene before" in probs and "variety: house is drawn in 5 scenes" in probs
+
+
 def test_small_print_cold_open_rules(tmp_path):
     """small_print's first 45-60 s: a dated/numbered first line, 4+ hard facts, the question by 65 s, 2+ loops teased and
     paid off later, no act card before 40 s, no opening picture over 4.5 s."""
