@@ -44,7 +44,7 @@ def _voice(body, voice_file, edge_voice, log):
     return pv.from_file(voice_file, log=log) if voice_file else pv.edge(body, edge_voice or EDGE_VOICES[0], log=log)
 
 
-def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel):
+def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel, my_voice=None, file_vo=None):
     """Second pass for Flow voice: host lines spoken by his own Flow clips, the rest by Edge, timed again."""
     from prepper_host import flowvoice as fv
     rows2 = fv.split_rows(rows, spec)
@@ -63,13 +63,16 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     if left:
         log(f"prepper host: {left} host line(s) on the Edge voice (no Flow clip yet; Generate again to retry)")
     cloned = {}
-    sample = fv.voice_sample(meta, list(clips.values()))   # this host's own spoken clips only
-    if sample:                # the other lines in the same voice: his Flow voice copied by the voice clone
+    if file_vo is not None:     # 'My voiceover file': the owner's recording under every line, his clips changed into it
+        clips, cloned, sample = fv.with_voiceover_file(rows2, clips, file_vo, log=log, cancel=cancel)
+    else:
+        clips, sample = fv.host_voice(meta, clips, my_voice, log=log, cancel=cancel)   # Flow's voice, or the owner's cloned voice
+    if sample and file_vo is None:    # the other lines in the same voice: his Flow voice (or a saved clone) copied
         try:
             cloned = fv.clone_lines([r["line"] for k, r in enumerate(rows2) if k not in clips], sample, log=log, cancel=cancel)
         except Exception as e:  # noqa: BLE001 - the Edge voice stands in
             log(f"prepper host: voice clone not used ({e}); the other lines use the Edge voice")
-    else:
+    elif file_vo is None:
         log("prepper host: not enough of his Flow voice yet to copy; the other lines use the Edge voice")
     vo = fv.build(rows2, clips, edge_voice, log=log, cloned=cloned)
     spec = director.direct(rows2, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "")
@@ -79,8 +82,9 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
 
 
 def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="dale", talking=False, preview=False,
-         sound="fx", use_flow=True, title=None, log=print, cancel=None):
-    """csv_path: a Prepper Host CSV (recommended). script: a .txt path or text (lines become shots, the director picks)."""
+         sound="fx", use_flow=True, title=None, log=print, cancel=None, my_voice=None):
+    """my_voice: a saved cloned voice's name (Voiceover tab) = the host's Flow clips are changed into that voice.
+    csv_path: a Prepper Host CSV (recommended). script: a .txt path or text (lines become shots, the director picks)."""
     problems, rows, thumb_row = [], None, None
     text = ""
     if script:
@@ -106,10 +110,16 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="dal
     vo = _voice(body, voice_file, edge_voice, log)
     spec = director.direct(rows, vo["words"], vo["duration"], size=size_for(preview), host_meta=meta, title=title or "")
     if talking == "flow":
-        if voice_file:
-            log("prepper host: Flow voice works with the Edge voice for the other lines; your voice file is used as it is")
+        from prepper_host import flowvoice as fv
+        if voice_file and my_voice == fv.VOICEOVER_FILE:     # the owner's own voiceover stays; his clips change into it
+            rows, spec, vo = _flow_voice(rows, spec, meta, edge_voice or EDGE_VOICES[0], size_for(preview), title, use_flow, log,
+                                         cancel, my_voice=my_voice, file_vo=vo)
+        elif voice_file:
+            log("prepper host: your voice file is used as it is, without host clips (pick Host voice: My voiceover file to "
+                "have the host speak in it)")
         else:
-            rows, spec, vo = _flow_voice(rows, spec, meta, edge_voice or EDGE_VOICES[0], size_for(preview), title, use_flow, log, cancel)
+            rows, spec, vo = _flow_voice(rows, spec, meta, edge_voice or EDGE_VOICES[0], size_for(preview), title, use_flow, log, cancel,
+                                         my_voice=my_voice)
     spec["voice_path"] = vo["path"]
     spec["sound"] = sound
     spec["host"] = {k: meta.get(k) for k in ("name", "tagline", "look", "set_image", "portrait", "dir")}

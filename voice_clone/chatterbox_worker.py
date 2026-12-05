@@ -2,6 +2,8 @@
 
 Usage: python chatterbox_worker.py job.json
 job = {"ref": sample.wav, "device": "" | "mps" | "cpu" | "cuda", "pieces": [{"text": ..., "out": piece.wav}, ...]}
+   or {"ref": sample.wav, "convert": [{"src": speech.wav, "out": piece.wav}, ...]}: voice change (same words, same
+   timing, the sample's voice), used to put a host's Flow clips in the owner's own cloned voice with the lips still matching
 Prints one JSON line per event on stdout: {"ready": device, "model": kind}, {"done": i, "seconds": s}, {"error": msg}.
 """
 import json
@@ -48,8 +50,45 @@ def expected_seconds(text):
     return max(1.0, len(text.split()) / 2.6)      # ~156 words a minute
 
 
+def load_vc(device):
+    """Chatterbox's voice changer. Its weights are the Turbo model's s3gen (already downloaded for cloning); the standard
+    Chatterbox download only if Turbo's is missing."""
+    import torch
+    from chatterbox.vc import ChatterboxVC
+    if not device:
+        device = "mps" if torch.backends.mps.is_available() else ("cuda" if torch.cuda.is_available() else "cpu")
+    try:
+        from pathlib import Path
+        from huggingface_hub import hf_hub_download
+        ckpt = Path(hf_hub_download(repo_id="ResembleAI/chatterbox-turbo", filename="s3gen.safetensors")).parent
+        return ChatterboxVC.from_local(ckpt, device), device
+    except Exception:  # noqa: BLE001
+        return ChatterboxVC.from_pretrained(device), device
+
+
+def convert(job):
+    vc, device = load_vc(job.get("device") or "")
+    say(ready=device, model="vc")
+    vc.set_target_voice(job["ref"])              # read the owner's voice once
+    for i, piece in enumerate(job["convert"]):
+        try:
+            wav = vc.generate(piece["src"])
+        except Exception as exc:  # noqa: BLE001 - finish on the processor
+            if device == "cpu":
+                raise
+            print(f"chatterbox vc: {device} failed ({type(exc).__name__}); continuing on the CPU", file=sys.stderr, flush=True)
+            vc, device = load_vc("cpu")
+            vc.set_target_voice(job["ref"])
+            wav = vc.generate(piece["src"])
+        samples = wav.squeeze(0).numpy()
+        write_wav(piece["out"], samples, vc.sr)
+        say(done=i, seconds=round(samples.size / vc.sr, 2))
+
+
 def main():
     job = json.load(open(sys.argv[1], encoding="utf-8"))
+    if job.get("convert"):
+        return convert(job)
     model, device, kind = load_model(job.get("device") or "")
     ref = job["ref"]
     primed = False

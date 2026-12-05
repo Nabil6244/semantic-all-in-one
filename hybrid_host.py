@@ -65,7 +65,7 @@ def setup_path(state_dir) -> Path:
 
 def load_setup(state_dir) -> Dict[str, Any]:
     """{"picture": path or "", "voice": Flow voice name, "setting": scene text or ""}; no picture = no host."""
-    out = {"picture": "", "voice": VOICES[0][0], "setting": ""}
+    out = {"picture": "", "voice": VOICES[0][0], "setting": "", "my_voice": ""}
     if state_dir is None:
         return out
     try:
@@ -88,7 +88,8 @@ def load_setup(state_dir) -> Dict[str, Any]:
 
 
 def save_setup(state_dir, *, picture: Optional[str] = None, voice: Optional[str] = None, clear: bool = False,
-               setting: Optional[str] = None) -> Dict[str, Any]:
+               setting: Optional[str] = None, my_voice: Optional[str] = None,
+               voiceover_file: Optional[str] = None) -> Dict[str, Any]:
     """Remember the host for this project. A new picture is copied into the project, so the original file may move."""
     cur = load_setup(state_dir)
     d = Path(state_dir) / SETUP_DIR
@@ -109,6 +110,10 @@ def save_setup(state_dir, *, picture: Optional[str] = None, voice: Optional[str]
         cur["picture"] = str(dst)
     if voice:
         cur["voice"] = voice
+    if my_voice is not None:                   # "" = Flow's voice; a saved cloned voice's name = his clips in that voice
+        cur["my_voice"] = "" if my_voice == "Flow voice" else my_voice
+    if voiceover_file is not None:             # the owner's own voiceover ('My voiceover file'), never the host-made one
+        cur["voiceover_file"] = str(voiceover_file)
     if setting is not None:                    # where he sits ("" = the picture's own background)
         cur["setting"] = " ".join(str(setting).split())
     setup_path(state_dir).write_text(json.dumps(cur, indent=1), encoding="utf-8")
@@ -420,7 +425,14 @@ def run_key(script: str, setup, starts=()) -> str:
     """Same script + picture + voice -> the same host voiceover (Generate again reuses it)."""
     marks = "|".join(r["line"] for r in script_rows(script, starts) if r["say"])
     where = f"|{setup.get('setting')}" if setup.get("setting") else ""
-    return hashlib.sha1(f"{_pic_hash(setup)}|{setup.get('voice')}{where}|{script_text(script, starts)}|{marks}".encode()).hexdigest()[:16]
+    mine = f"|my:{setup.get('my_voice')}" if setup.get("my_voice") else ""
+    if setup.get("my_voice") == "My voiceover file" and setup.get("voiceover_file"):
+        try:
+            st = Path(setup["voiceover_file"]).stat()
+            mine += f"|{Path(setup['voiceover_file']).name}|{st.st_size}|{st.st_mtime_ns}"
+        except OSError:
+            mine += "|no-file"
+    return hashlib.sha1(f"{_pic_hash(setup)}|{setup.get('voice')}{where}{mine}|{script_text(script, starts)}|{marks}".encode()).hexdigest()[:16]
 
 
 # ------------------------------------------------------------------ making the voice
@@ -456,13 +468,23 @@ def make_voice(script: str, setup, out_wav, *, log: Callable[[str], None] = prin
     if n_say and not clips:
         log("[HYBRID] Host: Flow made no host clips; the video is voiced without the host (Generate again to retry)")
     cloned: Dict[str, Any] = {}
-    sample = fv.voice_sample(meta, list(clips.values())) if clips else None
-    if sample:
+    file_vo = None
+    if setup.get("my_voice") == fv.VOICEOVER_FILE:   # the owner's own voiceover stays the voice; his clips change into it
+        src = setup.get("voiceover_file") or ""
+        if src and Path(src).is_file():
+            file_vo = pv.from_file(src, log=log)
+        else:
+            log("[HYBRID] Host: 'My voiceover file' is picked but no voiceover file is loaded; the host keeps Flow's voice")
+    if file_vo is not None:
+        clips, cloned, sample = fv.with_voiceover_file(rows, clips, file_vo, log=log, cancel=cancel)
+    else:
+        clips, sample = fv.host_voice(meta, clips, setup.get("my_voice"), log=log, cancel=cancel)   # Flow's or a saved clone
+    if sample and file_vo is None:
         try:
             cloned = fv.clone_lines([r["line"] for k, r in enumerate(rows) if k not in clips], sample, log=log, cancel=cancel)
         except Exception as e:  # noqa: BLE001
             log(f"[HYBRID] Host: the voice clone is not available ({e}); the other lines use an Edge voice")
-    elif clips:
+    elif clips and file_vo is None:
         log("[HYBRID] Host: too little host speech to copy his voice yet; the other lines use an Edge voice")
     vo = fv.build(rows, clips, EDGE_FALLBACK[meta["who"]], log=log, cloned=cloned, whole=True)
     Path(out_wav).parent.mkdir(parents=True, exist_ok=True)

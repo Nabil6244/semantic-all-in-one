@@ -257,9 +257,7 @@ def clone_lines(texts, sample, log=print, cancel=None):
     root = str(Path(__file__).resolve().parents[1])
     if root not in sys.path:
         sys.path.insert(0, root)
-    from voice_clone import chatterbox_engine as cb
-    if not cb.is_ready():
-        raise RuntimeError("the Chatterbox voice clone is not set up (Voiceover tab → Clone engine)")
+    cb = clone_ready(log)
     tag = hashlib.sha1(Path(sample).read_bytes()).hexdigest()[:10]
     out = {t: CACHE / f"clone_{tag}_{hashlib.sha1(t.encode()).hexdigest()[:12]}.wav" for t in texts}
     todo = [{"text": t, "out": str(w)} for t, w in out.items() if not (w.is_file() and w.stat().st_size > 1000)]
@@ -309,6 +307,185 @@ def clone_lines(texts, sample, log=print, cancel=None):
             log(f"prepper host: the voice clone missed {len(bad)} line(s){': ' + err if err else ''}; those use the Edge voice")
         _ = os
     return {t: w for t, w in out.items() if w.is_file() and w.stat().st_size > 1000}
+
+
+# ------------------------------------------------------------------ the owner's own cloned voice
+FLOW_VOICE = "Flow voice"      # the host speaks in Flow's own voice (the default)
+VOICEOVER_FILE = "My voiceover file"   # the owner's own voiceover (any tool, e.g. ElevenLabs) stays; only his clips change into it
+
+
+def _clone_engine():
+    import sys
+    root = str(Path(__file__).resolve().parents[1])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    from voice_clone import chatterbox_engine as cb, engine as ve
+    return cb, ve
+
+
+_CLONE_OK = False
+
+
+def clone_ready(log=print):
+    """The Chatterbox voice clone, installed on first need (one time, about 5 GB, 10-30 minutes, then never again):
+    a user who never set it up in the Voiceover tab still gets the host in their voice. Raises when it cannot be set up."""
+    global _CLONE_OK
+    cb, _ve = _clone_engine()
+    if _CLONE_OK or cb.is_ready():
+        _CLONE_OK = True
+        return cb
+    log("host: the voice clone (Chatterbox) is not installed yet: installing it now, one time only "
+        "(about 5 GB, 10-30 minutes; later videos skip this)")
+    if not cb.ensure_env(say=log):
+        raise RuntimeError(f"the voice clone could not be installed (details: {cb.setup_log()})")
+    _CLONE_OK = True
+    log("host: the voice clone is installed")
+    return cb
+
+
+def my_voices():
+    """Names of the saved cloned voices (Voiceover tab) that have a sample to copy."""
+    try:
+        _cb, ve = _clone_engine()
+        return [n for n, se in ve.list_voices() if (Path(se).parent / "sample.wav").is_file()]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def my_voice_sample(name):
+    """The saved cloned voice's sample.wav, or None (no name, "Flow voice", or the voice is gone)."""
+    if not name or name in (FLOW_VOICE, VOICEOVER_FILE):
+        return None
+    try:
+        _cb, ve = _clone_engine()
+        for n, se in ve.list_voices():
+            if n == name and (Path(se).parent / "sample.wav").is_file():
+                return Path(se).parent / "sample.wav"
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def in_my_voice(clips, sample, log=print, cancel=None):
+    """{k: clip.mp4} -> {k: the same clip with its speech changed into the sample's voice}. A voice change keeps every
+    word at the same moment, so the lips still match. One model load for all clips; each result is kept next to its clip
+    (Generate again reuses it). A clip that cannot be changed keeps Flow's voice."""
+    if not clips:
+        return {}
+    cb = clone_ready(log)
+    tag = hashlib.sha1(Path(sample).read_bytes()).hexdigest()[:10]
+    out = {k: Path(c).with_name(f"{Path(c).stem}_my_{tag}.mp4") for k, c in clips.items()}
+    todo = [k for k, o in out.items() if not (o.is_file() and o.stat().st_size > 1000)]
+    if todo:
+        log(f"host: changing {len(todo)} host clip(s) into your cloned voice (lips stay matched)")
+        job_items = []
+        for k in todo:
+            src = CACHE / f"vc_src_{hashlib.sha1(str(clips[k]).encode()).hexdigest()[:12]}.wav"
+            _write(_read(clips[k]), src)
+            job_items.append({"src": str(src), "out": str(CACHE / f"vc_out_{tag}_{src.stem[7:]}.wav"), "k": k})
+        job = CACHE / f"vc_job_{tag}.json"
+        job.write_text(json.dumps({"ref": str(sample), "device": "", "convert": job_items}))
+        proc = subprocess.Popen([str(cb.env_python()), str(cb.worker_path()), str(job)], stdout=subprocess.PIPE,
+                                stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
+                                errors="replace", env=cb._child_env())
+        err = ""
+        try:
+            for line in proc.stdout:
+                if cancel and cancel():
+                    raise RuntimeError("stopped")
+                try:
+                    ev = json.loads(line)
+                except ValueError:
+                    continue
+                err = ev.get("error") or err
+            proc.wait()
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+        for it in job_items:
+            wav = Path(it["out"])
+            if not (wav.is_file() and wav.stat().st_size > 1000):
+                continue
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(clips[it["k"]]), "-i", str(wav), "-map", "0:v", "-map", "1:a",
+                            "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", str(out[it["k"]])],
+                           check=False, timeout=300)
+        bad = [k for k in todo if not (out[k].is_file() and out[k].stat().st_size > 1000)]
+        if bad:
+            log(f"host: {len(bad)} clip(s) kept Flow's voice{': ' + err if err else ''}")
+    return {k: (str(out[k]) if out[k].is_file() and out[k].stat().st_size > 1000 else c) for k, c in clips.items()}
+
+
+def host_voice(meta, clips, my_voice=None, log=print, cancel=None):
+    """(clips, sample) for the voice of the whole video. my_voice = a saved cloned voice's name: his clips are changed into
+    that voice and the other lines copy it; otherwise his Flow voice is copied from his clips (as before)."""
+    mine = my_voice_sample(my_voice)
+    if my_voice == VOICEOVER_FILE:
+        log("host: 'My voiceover file' needs a voiceover file; the host keeps Flow's voice")
+    elif my_voice and my_voice != FLOW_VOICE and not mine:
+        log(f"host: the cloned voice '{my_voice}' was not found (Voiceover tab); the host keeps Flow's voice")
+    if mine and clips:
+        try:
+            return in_my_voice(clips, mine, log=log, cancel=cancel), mine
+        except Exception as e:  # noqa: BLE001 - the video never stops for this
+            log(f"host: could not change the clips into your cloned voice ({e}); the host keeps Flow's voice")
+            return clips, voice_sample(meta, list(clips.values()))
+    if mine:
+        return clips, mine
+    return clips, (voice_sample(meta, list(clips.values())) if clips else None)
+
+
+def _file_tag(path):
+    st = Path(path).stat()
+    return hashlib.sha1(f"{Path(path).resolve()}|{st.st_size}|{st.st_mtime_ns}".encode()).hexdigest()[:10]
+
+
+def voiceover_sample(path):
+    """~20 s of clear speech from the owner's voiceover file: the voice his clips are changed into."""
+    cb, _ve = _clone_engine()
+    dest = CACHE / f"vofile_sample_{_file_tag(path)}.wav"
+    if not (dest.is_file() and dest.stat().st_size > 1000):
+        CACHE.mkdir(parents=True, exist_ok=True)
+        cb.save_reference(str(path), dest)
+    return dest
+
+
+def voiceover_pieces(rows, vo):
+    """{line: wav}: each row's own stretch of the owner's voiceover file (by its word times), so build() puts the real
+    recording under every line that has no host clip."""
+    from prepper_host import director
+    spans = director.align(rows, vo["words"], vo["duration"])
+    y = _read(vo["path"])
+    tag = _file_tag(vo["path"])
+    out = {}
+    for r, sp in zip(rows, spans):
+        if r["line"] in out:
+            continue
+        w = CACHE / f"vofile_{tag}_{hashlib.sha1(r['line'].encode()).hexdigest()[:12]}.wav"
+        if not (w.is_file() and w.stat().st_size > 1000):
+            seg = y[int(sp["t0"] * SR): int(sp["t1"] * SR)]
+            if len(seg) < SR // 10:
+                continue
+            _write(seg, w)
+        out[r["line"]] = w
+    return out
+
+
+def with_voiceover_file(rows, clips, vo, log=print, cancel=None):
+    """'My voiceover file': (clips, pieces, sample). The owner's voiceover stays the voice of the video; the host's Flow
+    clips are changed into that voice (lips still match) and take the place of their lines' stretch of the recording."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    pieces = voiceover_pieces(rows, vo)
+    log(f"host: your voiceover file is the voice; {len(pieces)} line(s) taken from it")
+    sample = None
+    if clips:
+        try:
+            sample = voiceover_sample(vo["path"])
+            clips = in_my_voice(clips, sample, log=log, cancel=cancel)
+        except Exception as e:  # noqa: BLE001 - the video never stops: his lines come from the recording without him
+            log(f"host: could not change the clips into your voiceover's voice ({e}); those lines use your recording without the host")
+            clips = {}
+    return clips, pieces, sample
 
 
 def _write(y, path):

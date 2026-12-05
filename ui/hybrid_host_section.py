@@ -50,6 +50,12 @@ def install(app, parent, row: int) -> None:
     labels = [f"{name} ({who})" for name, who in host.VOICES]
     app._hyhost_voice_var = ctk.StringVar(value=labels[0])
     ctk.CTkOptionMenu(frame, values=labels, variable=app._hyhost_voice_var, width=150, command=lambda _v: _voice(app)).grid(row=0, column=4)
+    ctk.CTkLabel(frame, text="Host voice", font=ctk.CTkFont(size=11), anchor="w").grid(row=1, column=0, sticky="w", pady=(6, 0))
+    app._hyhost_myvoice_var = ctk.StringVar(value="Flow voice")
+    app._hyhost_myvoice_menu = ctk.CTkOptionMenu(frame, values=_my_voice_choices(), variable=app._hyhost_myvoice_var, width=260,
+                                                 command=lambda _v: _my_voice(app))
+    app._hyhost_myvoice_menu.grid(row=1, column=1, columnspan=2, sticky="w", pady=(6, 0))
+    app._hyhost_myvoice_menu.bind("<Enter>", lambda _e: app._hyhost_myvoice_menu.configure(values=_my_voice_choices()))
     ctk.CTkLabel(frame, text="Host setting", font=ctk.CTkFont(size=11), anchor="w").grid(row=2, column=0, sticky="w", pady=(6, 0))
     app._hyhost_setting_var = ctk.StringVar(value="")
     ent = ctk.CTkEntry(frame, textvariable=app._hyhost_setting_var, height=30,
@@ -78,6 +84,9 @@ def refresh(app) -> None:
         app._hyhost_setting_var.set(st.get("setting") or "")
     if want and app._hyhost_voice_var.get() != want:
         app._hyhost_voice_var.set(want)
+    mine = st.get("my_voice") or "Flow voice"
+    if hasattr(app, "_hyhost_myvoice_var") and app._hyhost_myvoice_var.get() != mine:
+        app._hyhost_myvoice_var.set(mine)
 
 
 def _choose(app) -> None:
@@ -112,6 +121,23 @@ def _setting(app) -> None:
     if _state(app) is None:
         return
     host.save_setup(_state(app), setting=app._hyhost_setting_var.get())
+
+
+def _my_voice_choices() -> list:
+    """Flow's own voice, or a cloned voice saved in the Voiceover tab: the host's clips are changed into it (lips still
+    match) and the rest of the script is read in it."""
+    try:
+        from prepper_host import flowvoice as fv
+        return [fv.FLOW_VOICE, fv.VOICEOVER_FILE] + fv.my_voices()
+    except Exception:  # noqa: BLE001
+        return ["Flow voice"]
+
+
+def _my_voice(app) -> None:
+    import hybrid_host as host
+    if _state(app) is None:
+        return
+    host.save_setup(_state(app), my_voice=app._hyhost_myvoice_var.get())
 
 
 def _voice(app) -> None:
@@ -231,6 +257,14 @@ def prepare(app) -> bool:
         messagebox.showerror("Host", "The host voices the whole video from the script.\n\nPaste the narration in the Voiceover tab's script box first.")
         return True
     starts = _starts(csv_path)
+    if st.get("my_voice") == "My voiceover file":      # remember the owner's own voiceover (not a host-made one)
+        cur = app._current_voiceover_path()
+        if cur and Path(str(cur)).is_file() and not Path(str(cur)).name.startswith("host_voiceover_"):
+            if str(cur) != st.get("voiceover_file"):
+                st = host.save_setup(_state(app), voiceover_file=str(cur))
+        if not (st.get("voiceover_file") and Path(st["voiceover_file"]).is_file()):
+            messagebox.showerror("Host", "Host voice is 'My voiceover file': load your voiceover in the Voiceover tab first.")
+            return True
     if host.ready(_state(app), script, st, app._current_voiceover_path(), starts=starts):
         plan = app._hybrid_plan
         if plan is not None and not any(b.id.endswith(host.HOST_ID_SUFFIX) for b in plan.beats):

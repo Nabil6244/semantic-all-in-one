@@ -391,3 +391,102 @@ def test_both_pages_have_upload_and_gender():
     assert '"Upload host"' in src and '["Man", "Woman"]' in src and "gender_var=app._ph_gender_var" in src
     ff = (ROOT / "ui" / "foodfiles_section.py").read_text(encoding="utf-8")
     assert '"Upload host"' in ff and "_ff_gender_var" in ff and "GENDERS" in ff
+
+
+def test_host_voice_flow_or_my_cloned_voice(tmp_path, monkeypatch):
+    """Host voice: Flow's voice copies his clips (as before); a saved cloned voice changes his clips into it and the
+    other lines copy that voice; a missing cloned voice falls back to Flow's voice."""
+    from prepper_host import flowvoice as fv
+    mine = tmp_path / "sample.wav"
+    mine.write_bytes(b"x" * 2000)
+    monkeypatch.setattr(fv, "voice_sample", lambda meta, clips: "flow_sample.wav")
+    monkeypatch.setattr(fv, "my_voice_sample", lambda name: mine if name == "Me" else None)
+    monkeypatch.setattr(fv, "in_my_voice", lambda clips, sample, log=print, cancel=None: {k: c + ".mine.mp4" for k, c in clips.items()})
+    clips = {0: "a.mp4", 3: "b.mp4"}
+    assert fv.host_voice({}, clips, "Flow voice") == (clips, "flow_sample.wav")
+    assert fv.host_voice({}, clips, None) == (clips, "flow_sample.wav")
+    assert fv.host_voice({}, clips, "Me") == ({0: "a.mp4.mine.mp4", 3: "b.mp4.mine.mp4"}, mine)
+    assert fv.host_voice({}, {}, "Me") == ({}, mine)          # no clips yet: the lines are still read in his cloned voice
+    said = []
+    assert fv.host_voice({}, clips, "Gone", log=said.append) == (clips, "flow_sample.wav") and "not found" in said[0]
+
+
+def test_host_voice_choice_on_every_host_page(tmp_path):
+    for f, var in (("prepper_host_section.py", "_ph_myvoice_var"), ("foodfiles_section.py", "_ff_myvoice_var"),
+                   ("skincare_section.py", "_sk_myvoice_var"), ("hybrid_host_section.py", "_hyhost_myvoice_var")):
+        src = (ROOT / "ui" / f).read_text(encoding="utf-8")
+        assert var in src and "Host voice" in src, f
+    for f in ("prepper_host_section.py", "foodfiles_section.py", "skincare_section.py"):
+        assert 'my_voice=p.get("myvoice")' in (ROOT / "ui" / f).read_text(encoding="utf-8"), f
+    import hybrid_host as hh
+    pic = tmp_path / "host.png"
+    pic.write_bytes(b"picture")
+    a = hh.run_key("Hello there.", {"picture": str(pic), "voice": "Algenib"})
+    b = hh.run_key("Hello there.", {"picture": str(pic), "voice": "Algenib", "my_voice": "Me"})
+    assert a != b                                              # a new host voice makes the voiceover again
+
+
+def test_my_voiceover_file_keeps_the_recording_and_swaps_in_converted_clips(tmp_path, monkeypatch):
+    """'My voiceover file': every line without a host clip is its own stretch of the owner's recording; host lines use
+    his clip changed into that voice."""
+    from prepper_host import flowvoice as fv
+    monkeypatch.setattr(fv, "CACHE", tmp_path)
+    sr = fv.SR
+    y = np.concatenate([np.sin(np.linspace(0, 400 * np.pi, sr)) * 0.3, np.zeros(sr // 4),
+                        np.sin(np.linspace(0, 300 * np.pi, sr)) * 0.3]).astype(np.float32)
+    rec = tmp_path / "vo.wav"
+    fv._write(y, rec)
+    words = [{"word": "Hello", "start": 0.0, "end": 0.5}, {"word": "there.", "start": 0.5, "end": 1.0},
+             {"word": "Good", "start": 1.25, "end": 1.75}, {"word": "bye.", "start": 1.75, "end": 2.25}]
+    vo = {"path": str(rec), "duration": len(y) / sr, "words": words}
+    rows = [{"line": "Hello there.", "say": True}, {"line": "Good bye.", "say": False}]
+    monkeypatch.setattr(fv, "voiceover_sample", lambda path: tmp_path / "s.wav")
+    monkeypatch.setattr(fv, "in_my_voice", lambda clips, sample, log=print, cancel=None: {k: c + ".mine" for k, c in clips.items()})
+    clips, pieces, sample = fv.with_voiceover_file(rows, {0: "c.mp4"}, vo, log=lambda m: None)
+    assert clips == {0: "c.mp4.mine"} and sample == tmp_path / "s.wav"
+    assert set(pieces) == {"Hello there.", "Good bye."}
+    second = fv._read(pieces["Good bye."])
+    assert abs(len(second) / sr - 1.0) < 0.05            # the second line is the recording from 1.25 s to the end
+    assert fv.my_voice_sample(fv.VOICEOVER_FILE) is None
+    said = []
+    fv.host_voice({}, {}, fv.VOICEOVER_FILE, log=said.append)
+    assert "needs a voiceover file" in said[0]
+
+
+def test_voiceover_file_option_everywhere():
+    from ui import foodfiles_section as ff
+    assert "My voiceover file" in ff.my_voice_choices()
+    src = (ROOT / "ui" / "hybrid_host_section.py").read_text(encoding="utf-8")
+    assert "fv.VOICEOVER_FILE" in src and "voiceover_file=str(cur)" in src
+    for f in ("prepper_host/runner.py", "foodfiles/runner.py"):
+        assert "file_vo=vo" in (ROOT / f).read_text(encoding="utf-8"), f
+
+
+def test_voice_clone_installs_itself_when_missing(monkeypatch):
+    """A user who never set up Chatterbox: the host voice installs it at Generate instead of giving up."""
+    from prepper_host import flowvoice as fv
+
+    class CB:
+        installed = False
+
+        def is_ready(self):
+            return self.installed
+
+        def ensure_env(self, say=None):
+            self.installed = True
+            return True
+
+        def setup_log(self):
+            return "setup.log"
+    cb = CB()
+    monkeypatch.setattr(fv, "_clone_engine", lambda: (cb, None))
+    monkeypatch.setattr(fv, "_CLONE_OK", False)
+    said = []
+    assert fv.clone_ready(said.append) is cb and cb.installed and "installing it now" in said[0]
+    cb2 = CB()
+    cb2.ensure_env = lambda say=None: False
+    monkeypatch.setattr(fv, "_clone_engine", lambda: (cb2, None))
+    monkeypatch.setattr(fv, "_CLONE_OK", False)
+    import pytest
+    with pytest.raises(RuntimeError, match="could not be installed"):
+        fv.clone_ready(lambda m: None)

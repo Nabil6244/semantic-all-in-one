@@ -95,6 +95,11 @@ def _label(parent, text, row, col=0):
     ctk.CTkLabel(parent, text=text, font=ctk.CTkFont(size=12), text_color=T.MUTED).grid(row=row, column=col, padx=(0, 8), sticky="w")
 
 
+def my_voice_choices() -> list:
+    from .foodfiles_section import my_voice_choices as _c
+    return _c()
+
+
 def build(app: Any, parent: Any, *, row: int = 9) -> None:
     app._sk_csv_var = ctk.StringVar(value="")
     app._sk_script_var = ctk.StringVar(value="")
@@ -105,6 +110,7 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     app._sk_talk_var = ctk.StringVar(value=next(iter(TALKING)))
     app._sk_sound_var = ctk.StringVar(value=next(iter(SOUND)))
     app._sk_res_var = ctk.StringVar(value=next(iter(RESOLUTIONS)))
+    app._sk_myvoice_var = ctk.StringVar(value="Flow voice")   # or a saved cloned voice: the host clips are changed into it
     app._sk_status_var = ctk.StringVar(value="")
     app._sk_cancel = threading.Event()
     app._sk_running = getattr(app, "_sk_running", False)
@@ -149,6 +155,10 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     ctk.CTkOptionMenu(out, values=list(SOUND), variable=app._sk_sound_var, width=260).grid(row=2, column=1, pady=(8, 0), sticky="w")
     _label(out, "Resolution", 3)
     ctk.CTkOptionMenu(out, values=list(RESOLUTIONS), variable=app._sk_res_var, width=180).grid(row=3, column=1, pady=(8, 0), sticky="w")
+    _label(out, "Host voice", 4)
+    app._sk_myvoice_menu = ctk.CTkOptionMenu(out, values=my_voice_choices(), variable=app._sk_myvoice_var, width=260)
+    app._sk_myvoice_menu.grid(row=4, column=1, pady=(8, 0), sticky="w")
+    app._sk_myvoice_menu.bind("<Enter>", lambda _e: app._sk_myvoice_menu.configure(values=my_voice_choices()))
     ctk.CTkLabel(body, text="Mia keeps the same face in every clip: Flow gets her reference pictures each time (made by Flow on "
                             "the first Generate). Flow voice uses one Flow video per host line (about 10 credits each); clips and "
                             "pictures are kept for later videos, and a missing one gets a stand-in so the video never stops.",
@@ -172,7 +182,7 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     render_panel(app, body, row=2)
     block.grid_remove()
     for v in (app._sk_csv_var, app._sk_script_var, app._sk_voice_var, app._sk_edge_var, app._sk_host_var, app._sk_talk_var,
-              app._sk_sound_var, app._sk_res_var):
+              app._sk_sound_var, app._sk_res_var, app._sk_myvoice_var):
         v.trace_add("write", lambda *_a: _changed(app))
 
 
@@ -188,12 +198,12 @@ def _fsig(path: str):
 def _picks(app: Any) -> dict:
     return {"csv": app._sk_csv_var.get().strip(), "script": app._sk_script_var.get().strip(), "voice": app._sk_voice_var.get().strip(),
             "edge": app._sk_edge_var.get(), "host": app._sk_host_var.get(), "talk": app._sk_talk_var.get(),
-            "sound": app._sk_sound_var.get(), "res": app._sk_res_var.get()}
+            "sound": app._sk_sound_var.get(), "res": app._sk_res_var.get(), "myvoice": app._sk_myvoice_var.get()}
 
 
 def _sig(app: Any) -> list:
     p = _picks(app)
-    return [p["edge"], p["host"], p["talk"], p["sound"], p["res"]] + [_fsig(p[k]) if p[k] else None for k in ("csv", "script", "voice")]
+    return [p["edge"], p["host"], p["talk"], p["sound"], p["res"]] + ([p["myvoice"]] if p.get("myvoice") not in (None, "Flow voice") else []) + [_fsig(p[k]) if p[k] else None for k in ("csv", "script", "voice")]
 
 
 def _changed(app: Any) -> None:
@@ -249,7 +259,7 @@ def _restore(app: Any) -> None:
         p = d.get("picks") or {}
         for var, k, allowed in ((app._sk_csv_var, "csv", None), (app._sk_script_var, "script", None), (app._sk_voice_var, "voice", None),
                                 (app._sk_edge_var, "edge", VOICES), (app._sk_host_var, "host", HOSTS), (app._sk_talk_var, "talk", TALKING),
-                                (app._sk_sound_var, "sound", SOUND), (app._sk_res_var, "res", RESOLUTIONS)):
+                                (app._sk_sound_var, "sound", SOUND), (app._sk_res_var, "res", RESOLUTIONS), (app._sk_myvoice_var, "myvoice", None)):
             v = p.get(k)
             if v is not None and (allowed is None or v in allowed):
                 var.set(v)
@@ -445,7 +455,7 @@ def on_generate(app: Any) -> None:
         r = rn.plan(csv_path=p["csv"] or None, script=p["script"] or None, voice_file=p["voice"] or None,
                     edge_voice=VOICES.get(p["edge"]), host=HOSTS.get(p["host"], "mia"), talking=TALKING.get(p["talk"], False),
                     preview=RESOLUTIONS.get(p["res"], False), sound=SOUND.get(p["sound"], "music"), log=_log(app),
-                    cancel=app._sk_cancel.is_set)
+                    cancel=app._sk_cancel.is_set, my_voice=p.get("myvoice"))
         rn.save(r["spec"], plan_path)
         return r
 

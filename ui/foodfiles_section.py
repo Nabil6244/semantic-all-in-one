@@ -86,6 +86,16 @@ def copy_prompt(app: Any, kind: str = "csv") -> None:
         pass
 
 
+def my_voice_choices() -> list:
+    """Host voice choices: Flow's own voice, or a cloned voice saved in the Voiceover tab (the host's Flow clips are changed
+    into it, lips still matching, and the other lines are read in it). Shared with Prepper Host and Skin Care."""
+    try:
+        from prepper_host import flowvoice as fv
+        return [fv.FLOW_VOICE, fv.VOICEOVER_FILE] + fv.my_voices()
+    except Exception:  # noqa: BLE001
+        return ["Flow voice"]
+
+
 def upload_host(app: Any, *, hosts: Optional[dict] = None, var: Any = None, menu: Any = None, who: Optional[str] = None,
                 set_text: Optional[str] = None, gender_var: Any = None, importer: Any = None) -> None:
     """Upload host: the owner's own picture becomes a new host (portrait). Nothing else starts: on the next Generate Flow
@@ -151,6 +161,7 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     app._ff_talk_var = ctk.StringVar(value=next(iter(TALKING)))
     app._ff_sound_var = ctk.StringVar(value=next(iter(SOUND)))
     app._ff_res_var = ctk.StringVar(value=next(iter(RESOLUTIONS)))
+    app._ff_myvoice_var = ctk.StringVar(value="Flow voice")   # or a saved cloned voice: the host clips are changed into it
     app._ff_status_var = ctk.StringVar(value="")
     app._ff_cancel = threading.Event()
     app._ff_running = getattr(app, "_ff_running", False)
@@ -197,6 +208,10 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     ctk.CTkOptionMenu(out, values=list(SOUND), variable=app._ff_sound_var, width=260).grid(row=2, column=1, pady=(8, 0), sticky="w")
     _label(out, "Resolution", 3)
     ctk.CTkOptionMenu(out, values=list(RESOLUTIONS), variable=app._ff_res_var, width=180).grid(row=3, column=1, pady=(8, 0), sticky="w")
+    _label(out, "Host voice", 4)
+    app._ff_myvoice_menu = ctk.CTkOptionMenu(out, values=my_voice_choices(), variable=app._ff_myvoice_var, width=260)
+    app._ff_myvoice_menu.grid(row=4, column=1, pady=(8, 0), sticky="w")
+    app._ff_myvoice_menu.bind("<Enter>", lambda _e: app._ff_myvoice_menu.configure(values=my_voice_choices()))
     ctk.CTkLabel(body, text="Theo keeps the same face in every clip: Flow gets his reference pictures each time (made by Flow on "
                             "the first Generate). Flow voice uses one Flow video per host line (about 10 credits each); clips and "
                             "pictures are kept for later videos, and a missing one gets a stand-in so the video never stops.",
@@ -220,7 +235,7 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     render_panel(app, body, row=2)
     block.grid_remove()
     for v in (app._ff_csv_var, app._ff_script_var, app._ff_voice_var, app._ff_edge_var, app._ff_host_var, app._ff_talk_var,
-              app._ff_sound_var, app._ff_res_var):
+              app._ff_sound_var, app._ff_res_var, app._ff_myvoice_var):
         v.trace_add("write", lambda *_a: _changed(app))
 
 
@@ -236,12 +251,12 @@ def _fsig(path: str):
 def _picks(app: Any) -> dict:
     return {"csv": app._ff_csv_var.get().strip(), "script": app._ff_script_var.get().strip(), "voice": app._ff_voice_var.get().strip(),
             "edge": app._ff_edge_var.get(), "host": app._ff_host_var.get(), "talk": app._ff_talk_var.get(),
-            "sound": app._ff_sound_var.get(), "res": app._ff_res_var.get()}
+            "sound": app._ff_sound_var.get(), "res": app._ff_res_var.get(), "myvoice": app._ff_myvoice_var.get()}
 
 
 def _sig(app: Any) -> list:
     p = _picks(app)
-    return [p["edge"], p["host"], p["talk"], p["sound"], p["res"]] + [_fsig(p[k]) if p[k] else None for k in ("csv", "script", "voice")]
+    return [p["edge"], p["host"], p["talk"], p["sound"], p["res"]] + ([p["myvoice"]] if p.get("myvoice") not in (None, "Flow voice") else []) + [_fsig(p[k]) if p[k] else None for k in ("csv", "script", "voice")]
 
 
 def _changed(app: Any) -> None:
@@ -297,7 +312,7 @@ def _restore(app: Any) -> None:
         p = d.get("picks") or {}
         for var, k, allowed in ((app._ff_csv_var, "csv", None), (app._ff_script_var, "script", None), (app._ff_voice_var, "voice", None),
                                 (app._ff_edge_var, "edge", VOICES), (app._ff_host_var, "host", HOSTS), (app._ff_talk_var, "talk", TALKING),
-                                (app._ff_sound_var, "sound", SOUND), (app._ff_res_var, "res", RESOLUTIONS)):
+                                (app._ff_sound_var, "sound", SOUND), (app._ff_res_var, "res", RESOLUTIONS), (app._ff_myvoice_var, "myvoice", None)):
             v = p.get(k)
             if v is not None and (allowed is None or v in allowed):
                 var.set(v)
@@ -493,7 +508,7 @@ def on_generate(app: Any) -> None:
         r = rn.plan(csv_path=p["csv"] or None, script=p["script"] or None, voice_file=p["voice"] or None,
                     edge_voice=VOICES.get(p["edge"]), host=HOSTS.get(p["host"], "theo"), talking=TALKING.get(p["talk"], False),
                     preview=RESOLUTIONS.get(p["res"], False), sound=SOUND.get(p["sound"], "music"), log=_log(app),
-                    cancel=app._ff_cancel.is_set)
+                    cancel=app._ff_cancel.is_set, my_voice=p.get("myvoice"))
         rn.save(r["spec"], plan_path)
         return r
 

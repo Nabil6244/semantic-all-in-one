@@ -54,7 +54,7 @@ def _voice(body, voice_file, edge_voice, log):
     return pv.from_file(voice_file, log=log) if voice_file else pv.edge(body, edge_voice or EDGE_VOICES[0], log=log)
 
 
-def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel, budget=None):
+def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel, budget=None, my_voice=None, file_vo=None):
     """Host lines spoken by his own Flow clips (Prepper Host's Flow voice), the rest by Edge or his cloned voice.
     budget: at most this many Flow clips, spent mostly at the start (front_load)."""
     from prepper_host import flowvoice as fv
@@ -89,8 +89,11 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     if left:
         log(f"food files: {left} host line(s) on the Edge voice (no Flow clip yet; Generate again to retry)")
     cloned = {}
-    sample = fv.voice_sample(meta, list(clips.values()))
-    if sample:
+    if file_vo is not None:     # 'My voiceover file': the owner's recording under every line, his clips changed into it
+        clips, cloned, sample = fv.with_voiceover_file(rows2, clips, file_vo, log=log, cancel=cancel)
+    else:
+        clips, sample = fv.host_voice(meta, clips, my_voice, log=log, cancel=cancel)   # Flow's voice, or the owner's cloned voice
+    if sample and file_vo is None:
         try:
             cloned = fv.clone_lines([r["line"] for k, r in enumerate(rows2) if k not in clips], sample, log=log, cancel=cancel)
         except Exception as e:  # noqa: BLE001
@@ -116,7 +119,7 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
 
 
 def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="theo", talking=False, preview=False,
-         sound="music", use_flow=True, title=None, log=print, cancel=None, clip_budget=15, wall_pct=10.0):
+         sound="music", use_flow=True, title=None, log=print, cancel=None, clip_budget=15, wall_pct=10.0, my_voice=None):
     problems, rows, thumb_row, text = [], None, None, ""
     if script:
         sp = Path(str(script))
@@ -159,11 +162,16 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
     spec = director.direct(rows, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "",
                            brand=meta.get("brand") or "FOOD FILES")
     if talking in ("flow", "budget"):
-        if voice_file:
-            log("food files: Flow voice needs the Edge voice for the other lines; your voice file is used as it is")
+        from prepper_host import flowvoice as fv
+        if voice_file and my_voice == fv.VOICEOVER_FILE:     # the owner's own voiceover stays; his clips change into it
+            rows, spec, vo = _flow_voice(rows, spec, meta, edge_voice or EDGE_VOICES[0], size, title, use_flow, log, cancel,
+                                         budget=clip_budget if budgeted else None, my_voice=my_voice, file_vo=vo)
+        elif voice_file:
+            log("food files: your voice file is used as it is, without host clips (pick Host voice: My voiceover file to "
+                "have the host speak in it)")
         else:
             rows, spec, vo = _flow_voice(rows, spec, meta, edge_voice or EDGE_VOICES[0], size, title, use_flow, log, cancel,
-                                         budget=clip_budget if budgeted else None)
+                                         budget=clip_budget if budgeted else None, my_voice=my_voice)
     if talking not in (True, "stills"):
         n_still = no_host_stills(spec, meta)
         if n_still:
