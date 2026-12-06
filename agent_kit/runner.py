@@ -252,7 +252,8 @@ PACKS = {
                    "   There are NO templates: every scene is a NEW picture of exactly what its own sentence says (the house, the car loan,\n"
                    "   the bill, the rate), built from the md.js parts and the host (host.js), and plan.json says what each scene draws\n"
                    "   in `draw`. Every number said counts up on screen; red marks the one thing that matters. Keep it moving: the host\n"
-                   "   changes pose/face on words and objects act (chains wrap, bills print, cash flies). Never the same picture twice."),
+                   "   changes pose/face on words and objects act (chains wrap, bills print, cash flies). Never the same picture twice.\n"
+                   "   Sound: the voice + short pops/clicks/whooshes only. NO music, NO ambience, no background sound at all."),
     "doodle_dark": ("flat doodle story at night (doodle_dark)",
                     "Use the doodle_dark look pack (its rules come with the guide). Everything is\n"
                     "   drawn, no footage; draw every sentence new. What is said is what is seen."),

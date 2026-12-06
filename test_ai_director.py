@@ -471,3 +471,11 @@ def test_small_print_cold_open_rules(tmp_path):
     good = {"story": {"question_at": 30, "loops": [{"tease": "a war", "tease_at": 40, "payoff_at": 60}, {"tease": "a line", "tease_at": 42, "payoff_at": 80}]}}
     ok = [{"name": f"o{i}", "start": i * 4.0, "end": i * 4.0 + 4.0, "kind": "graphic"} for i in range(22)]
     assert kit._cold_open_rules(P, good, ok, fast, 88.0) == []
+
+
+def test_money_desk_join_drops_ambience(tmp_path, monkeypatch):
+    from agent_kit import kit
+    (tmp_path / "plan.json").write_text('{"look": "money_desk", "scenes": []}')
+    assert kit._plan_look(tmp_path) in kit.NO_AMBIENCE_LOOKS
+    assert kit._plan_look(tmp_path) in kit.NO_MUSIC_LOOKS
+    assert "no music, no ambience" in kit.HERE.joinpath("looks", "money_desk", "README.md").read_text()

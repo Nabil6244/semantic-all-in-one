@@ -1528,6 +1528,19 @@ def _rms_db(f: Path, seconds: float = 20.0) -> float:
     return _RMS[f]
 
 
+# looks whose owner wants no ambience at all: join drops every ambience/cinematic bed for them
+NO_AMBIENCE_LOOKS = ("money_desk",)
+# looks whose owner wants no background music either: only the voice and short effects
+NO_MUSIC_LOOKS = ("money_desk",)
+
+
+def _plan_look(P: Path) -> str:
+    try:
+        return str(json.loads((P / "plan.json").read_text(encoding="utf-8")).get("look", "")).strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _sound_profile(P: Path) -> tuple[dict, Path] | None:
     """The look pack's sound.json (music, levelled effects, matching ambience) when plan.json names a look that has one."""
     try:
@@ -1629,6 +1642,8 @@ def join(project: str, clips: list, voice: str = "", music: str = "", music_db: 
         k += 1
     end = min(vid_len, (voice_len + tail) if voice_len else vid_len)
     prof = _sound_profile(P)                 # a look pack with its own sound (city_lens): its bed, soft effects, ambience
+    if _plan_look(P) in NO_MUSIC_LOOKS:
+        music, prof = "", None
     if prof and not music:
         music, music_db = str(prof[1] / prof[0]["music"]), float(prof[0].get("music_db", music_db))
     if music:
@@ -1647,8 +1662,12 @@ def join(project: str, clips: list, voice: str = "", music: str = "", music_db: 
     elif voice:
         filters.append("[vkey]anullsink")
     dropped = 0
+    no_amb = _plan_look(P) in NO_AMBIENCE_LOOKS
     for i, s in enumerate(sfx or []):
         name = str(s.get("sound", "whoosh"))
+        if no_amb and (name in ("ambience", "cinematic") or "/ambience/" in name or "/cinematic/" in name):
+            dropped += 1
+            continue
         ms = int(float(s.get("at", 0)) * 1000)
         if prof and not Path(name).suffix:
             got = _profile_sfx(prof[0], name, i)
@@ -1666,7 +1685,7 @@ def join(project: str, clips: list, voice: str = "", music: str = "", music_db: 
         filters.append(f"[{k}:a]{trim}aresample=48000,aformat=channel_layouts=stereo,volume={gain:.2f}dB,adelay={ms}|{ms}[s{i}]")
         mix.append(f"[s{i}]")
         k += 1
-    if prof:
+    if prof and not no_amb:
         try:
             plan_scenes = json.loads((P / "plan.json").read_text(encoding="utf-8")).get("scenes", [])
         except Exception:  # noqa: BLE001

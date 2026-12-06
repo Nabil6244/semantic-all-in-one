@@ -81,6 +81,7 @@ with a mustache, big bold objects with thick navy outlines, red for what matters
 - The first 3 s: a headline card or the most shocking number slamming in, the host reacting.
 
 ## Sound
+**No background sound, ever: no music, no ambience** (no room tone, crowds, city, nature or cinematic beds — join drops
+them for this look). Only the voice and short one-shot effects:
 Pops on every card/object entry (`ui`), `impact` on stamps, lock snaps and number slams, `whoosh` on slides and the camera
-moving to a new layout, coins/cash `ui` ticks while counting, a `riser` before the biggest reveal. Calm, curious, light
-music around −22 dB.
+moving to a new layout, coins/cash `ui` ticks while counting, a `riser` before the biggest reveal.
