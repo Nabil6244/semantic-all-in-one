@@ -13,6 +13,9 @@ const sin = Math.sin, cos = Math.cos, TAU = Math.PI * 2;
 const n = (v) => +v.toFixed(2);
 
 // other people in a story: host(t, { outfit: OUTFITS.buyer, ... }) or your own { suit, tie, hair, skin, pants, stache }
+// the money sign on cash, coin, bag and the 'money' mark: '$' here, prep_desk sets '£'
+let CUR = '$';
+export const setCurrency = (c) => { CUR = c; };
 export const OUTFITS = {
   buyer: { suit: '#3aa84a', suitDark: '#2b7f37', tie: '#f2b632', hair: '#2a1d17', hairDark: '#1a110c', stache: '' },
   banker: { suit: '#4a4f5c', suitDark: '#363a44', tie: '#2f6fd6', hair: '#9aa3b2', hairDark: '#7a8394', skin: '#f1c9a5' },
@@ -136,7 +139,7 @@ function mark(kind, t, mt) {
     }).join('');
     case 'money': return [0, 1, 2].map((i) => {
       const k = ((t * 0.7 + i / 3) % 1);
-      return `<text x="${-60 + i * 60}" y="${-110 - 70 * k}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="54" fill="${C.green}" stroke="#fff" stroke-width="5" paint-order="stroke" opacity="${n(pop * (1 - k))}">$</text>`;
+      return `<text x="${-60 + i * 60}" y="${-110 - 70 * k}" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="54" fill="${C.green}" stroke="#fff" stroke-width="5" paint-order="stroke" opacity="${n(pop * (1 - k))}">${CUR}</text>`;
     }).join('');
     default: return '';
   }
@@ -216,14 +219,14 @@ function torso(br) {
 const ink = (w = 5) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"`;
 export const ITEMS = {
   cash: (t) => [-16, 0, 16].map((a, i) => `<g transform="rotate(${a + 2 * sin(t * 3 + i)}) translate(0 -60)"><rect x="-34" y="-20" width="68" height="40" rx="5" fill="${C.cash}" ${ink(4)}/>` +
-    `<circle r="11" fill="none" stroke="${C.cashDark}" stroke-width="4"/><text y="7" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="18" fill="${C.cashDark}">$</text></g>`).join(''),
+    `<circle r="11" fill="none" stroke="${C.cashDark}" stroke-width="4"/><text y="7" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="18" fill="${C.cashDark}">${CUR}</text></g>`).join(''),
   card: () => `<g transform="translate(0 -46) rotate(-8)"><rect x="-56" y="-35" width="112" height="70" rx="9" fill="${C.blue}" ${ink()}/><rect x="-56" y="-18" width="112" height="13" fill="${C.blueDark}"/>` +
     `<rect x="-42" y="2" width="22" height="17" rx="3" fill="${C.gold}" ${ink(3)}/></g>`,
   phone: (t) => `<g transform="translate(0 -52)"><rect x="-26" y="-48" width="52" height="96" rx="10" fill="${C.ink}" ${ink(4)}/><rect x="-20" y="-38" width="40" height="74" rx="4" fill="${C.blueSoft}"/>` +
     `<path d="M-14 22 L-4 8 L4 14 L14 -6" fill="none" stroke="${C.green}" stroke-width="5" stroke-linecap="round" stroke-dasharray="60" stroke-dashoffset="${n(60 - 60 * ((t * 0.6) % 1))}"/></g>`,
-  coin: (t) => `<g transform="translate(0 -50) scale(${n(Math.abs(cos(t * 3)) * 0.8 + 0.2)} 1)"><circle r="30" fill="${C.gold}" ${ink()}/><text y="12" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="34" fill="${C.goldDark}">$</text></g>`,
+  coin: (t) => `<g transform="translate(0 -50) scale(${n(Math.abs(cos(t * 3)) * 0.8 + 0.2)} 1)"><circle r="30" fill="${C.gold}" ${ink()}/><text y="12" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="34" fill="${C.goldDark}">${CUR}</text></g>`,
   bag: () => `<g transform="translate(0 -40)"><path d="M-16 -44 L16 -44 L8 -30 Q48 -14 46 22 Q44 48 0 48 Q-44 48 -46 22 Q-48 -14 -8 -30Z" fill="${C.cash}" ${ink()}/><path d="M-12 -32 h24" stroke="${C.cashDark}" stroke-width="5"/>` +
-    `<text y="26" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="40" fill="${C.cashDark}">$</text></g>`,
+    `<text y="26" text-anchor="middle" font-family="Outfit" font-weight="800" font-size="40" fill="${C.cashDark}">${CUR}</text></g>`,
   magnifier: () => `<g transform="translate(0 -40) rotate(-30)"><rect x="-7" y="0" width="14" height="44" rx="5" fill="${C.ink}" ${ink(3)}/><circle cy="-30" r="30" fill="#e8f2fc" ${ink(7)}/><path d="M-14 -40 q8 -10 20 -8" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></g>`,
   key: () => `<g transform="translate(0 -36) rotate(-20)"><circle cy="-30" r="20" fill="${C.gold}" ${ink()}/><circle cy="-30" r="7" fill="#fff" ${ink(3)}/><path d="M-5 -10 h10 v54 h-10z M5 24 h12 v8 h-12z M5 36 h9 v7 h-9z" fill="${C.gold}" ${ink(4)}/></g>`,
   pointer: () => `<g transform="rotate(180)"><path d="M-4 -10 L-3 150 L3 150 L4 -10Z" fill="#8a5a33" ${ink(3)}/><circle cy="152" r="7" fill="${C.red}" ${ink(3)}/></g>`,

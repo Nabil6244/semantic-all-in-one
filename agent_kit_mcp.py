@@ -20,7 +20,8 @@ from agent_kit import kit  # noqa: E402
 PROTOCOL = "2025-06-18"
 
 
-DRAWN = {"history_toon", "doodle_dark", "small_print", "money_desk"}      # all-drawn packs: no 3D/footage rules, their own README instead
+DRAWN = {"history_toon", "doodle_dark", "small_print", "money_desk", "prep_desk"}      # all-drawn packs: no 3D/footage rules, their own README instead
+BASE_PACK = {"prep_desk": "money_desk"}   # packs that reuse another pack's parts and host
 OWN_RULES = DRAWN | {"city_lens", "geo_brief"}   # packs whose README replaces the doc_teal "3D first" section
 
 
@@ -41,6 +42,10 @@ def guide(pack: str = "") -> str:
     readme = HERE / "agent_kit" / "looks" / pack / "README.md"
     if readme.exists():
         out += f"\n\n## Your look pack: {pack}\n" + readme.read_text(encoding="utf-8").split("\n", 1)[1]
+    base = BASE_PACK.get(pack)          # a pack built on another one: that pack's README too (its parts are imported as well)
+    if base and (HERE / "agent_kit" / "looks" / base / "README.md").exists():
+        out += f"\n\n## The {base} pack it builds on (its parts M, the host, the look)\n" + \
+            (HERE / "agent_kit" / "looks" / base / "README.md").read_text(encoding="utf-8").split("\n", 1)[1]
     out += (f"\n\n## Short scene files (use them)\nA scene file may hold ONLY its script: no <html>, <head>, layers or imports. "
             f"The kit wraps it in the {pack} page with the layers #cam (svg #s + div #h inside it), svg #tags (outside the camera), "
             f"#fl, vignette, grain, and these names already imported: {kit.SHORT_FORM_NAMES.get(pack, 'K')}. "
@@ -66,7 +71,7 @@ def look(path: str, frames: int = 8, times: str = "", at: float | None = None, d
 S, I, N, A = {"type": "string"}, {"type": "integer"}, {"type": "number"}, {"type": "array"}
 TOOLS = {
     "guide": (guide, "Read this first: how to make a video with these tools (steps, scene page rules, look, pacing). Pass "
-              "pack=<look pack> (doc_teal, history_toon, doodle_dark, city_lens, geo_brief, small_print, money_desk) to get only what that look needs.", {"pack": S}, []),
+              "pack=<look pack> (doc_teal, history_toon, doodle_dark, city_lens, geo_brief, small_print, money_desk, prep_desk) to get only what that look needs.", {"pack": S}, []),
     "align": (kit.align, "Step 1. Transcribe the voiceover with word times into the project folder. Returns every sentence with its "
               "start and end time; word times are in <project>/voice/words.json.",
               {"project": S, "voice": S, "script": S, "language": S}, ["project", "voice"]),

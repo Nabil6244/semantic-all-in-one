@@ -293,6 +293,7 @@ GRADES = {
     "geo_brief": "eq=contrast=1.08:saturation=0.6:brightness=-0.09,colorbalance=rs=-0.03:bs=0.05:bm=0.03,vignette=PI/4.5",
     "small_print": "eq=contrast=0.98:saturation=0.72:brightness=0.01,colorbalance=rs=0.06:gs=0.02:bs=-0.07,vignette=PI/4",
     "money_desk": "",   # pure white: no grade
+    "prep_desk": "",    # pure white: no grade
 }
 
 
@@ -337,13 +338,18 @@ _PACK_IMPORTS = {
     "money_desk": ("import * as M from '/agent_kit/looks/money_desk/md.js';\n"
                    "import { P } from '/agent_kit/looks/money_desk/palette.js';\n"
                    "import { host, hostAt, OUTFITS } from '/agent_kit/looks/money_desk/host.js';\n"),
+    "prep_desk": ("import * as M from '/agent_kit/looks/money_desk/md.js';\n"
+                  "import * as R from '/agent_kit/looks/prep_desk/prep.js';\n"
+                  "import { P } from '/agent_kit/looks/prep_desk/palette.js';\n"
+                  "import { host, hostAt, OUTFITS } from '/agent_kit/looks/prep_desk/host.js';\n"),
 }
 SHORT_FORM_NAMES = {"doc_teal": "K", "history_toon": "K, H, P, shade, person, personAt, OUTFITS",
                     "doodle_dark": "K, hero, heroAt, SPEED, L (light.js), P",
                     "city_lens": "K, C (city.js), P, shade, makeCity (city3d.js)",
                     "geo_brief": "K, B (brief.js parts), P, shade",
                     "small_print": "K, S (sp.js parts), P, shade, H (history_toon props), person, personAt, OUTFITS",
-                    "money_desk": "K, M (md.js parts), P, host, hostAt, OUTFITS"}
+                    "money_desk": "K, M (md.js parts), P, host, hostAt, OUTFITS",
+                    "prep_desk": "K, M (md.js parts), R (prep.js parts), P, host, hostAt, OUTFITS"}
 
 
 def _pack_of(P: Path) -> str:
@@ -1166,14 +1172,17 @@ _HERO = ("bridge", "kremlin", "skyline", "govBuilding", "factory", "mine", "road
          "cards", "timeline", "stat", "typeWord", "act",
          # money_desk objects and charts
          "house", "car", "bill", "card", "piggy", "bank", "wallet", "cart", "bars", "lineChart", "donut", "split", "versus",
-         "steps", "headline")
-DRAW_PER_LINE = ("geo_brief", "small_print", "money_desk")   # looks where every line is drawn new (no templates, no repeats)
+         "steps", "headline",
+         # prep_desk objects
+         "terrace", "pylon", "generator", "torch", "candle", "radio", "tins", "shelf", "waterBottles", "stove", "fire",
+         "crops", "ukMap", "jam", "siren", "blastCloud")
+DRAW_PER_LINE = ("geo_brief", "small_print", "money_desk", "prep_desk")   # looks where every line is drawn new (no templates, no repeats)
 
 
 def _hero_parts(src: str) -> set:
     """The big drawn subjects a geo_brief scene uses ('bridge:side', 'bridge:low', 'kremlin', 'map:region', ...)."""
     out = set()
-    for m in re.finditer(r"\b[BSM]\.(" + "|".join(_HERO) + r")\(", src):
+    for m in re.finditer(r"\b[BSMR]\.(" + "|".join(_HERO) + r")\(", src):
         name = m.group(1)
         if name == "bridge":
             call = src[m.end():m.end() + 240].split("B.", 1)[0]
@@ -1529,9 +1538,9 @@ def _rms_db(f: Path, seconds: float = 20.0) -> float:
 
 
 # looks whose owner wants no ambience at all: join drops every ambience/cinematic bed for them
-NO_AMBIENCE_LOOKS = ("money_desk",)
+NO_AMBIENCE_LOOKS = ("money_desk", "prep_desk")
 # looks whose owner wants no background music either: only the voice and short effects
-NO_MUSIC_LOOKS = ("money_desk",)
+NO_MUSIC_LOOKS = ("money_desk", "prep_desk")
 
 
 def _plan_look(P: Path) -> str:

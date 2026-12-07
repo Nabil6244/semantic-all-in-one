@@ -127,6 +127,11 @@ kind: graphic | footage | photo. `shows`: every concrete thing the scene puts on
   cash, piggy bank), pinned notes with a red underline, big red number cards, charts. All drawn, no footage. **No
   templates**: plan.json `draw` per scene, check_plan refuses repeats. `<link rel="stylesheet" href="/agent_kit/looks/money_desk/look.css">`.
   Read `agent_kit/looks/money_desk/README.md`.
+- **prep_desk**: white UK emergency-prep explainers (power cuts, blackouts, floods, food shortages, winters, off-grid).
+  The money_desk look and host exactly (prices in £), with prep parts (`prep.js`: terraced street going dark, pylon,
+  torch, candles, radio, tins, water, empty shelves, generator, wood burner, UK map, day counter, blackout). All drawn,
+  no footage, no templates. `<link rel="stylesheet" href="/agent_kit/looks/prep_desk/look.css">`. Read
+  `agent_kit/looks/prep_desk/README.md` and `agent_kit/looks/money_desk/README.md` (the md.js parts).
 - A new look: copy a pack's folder, change colours and fonts, keep the class names.
 
 ## Scene page rules (the renderer depends on these)

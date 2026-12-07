@@ -254,6 +254,14 @@ PACKS = {
                    "   in `draw`. Every number said counts up on screen; red marks the one thing that matters. Keep it moving: the host\n"
                    "   changes pose/face on words and objects act (chains wrap, bills print, cash flies). Never the same picture twice.\n"
                    "   Sound: the voice + short pops/clicks/whooshes only. NO music, NO ambience, no background sound at all."),
+    "prep_desk": ("white UK emergency-prep explainer (prep_desk): the money_desk look and host, drawn torches, candles, tins, pylons, blackouts, £ numbers",
+                  "Use the prep_desk look pack (its rules come with the guide). The money_desk look exactly (pure white, the suited\n"
+                  "   mustache host, bold outlined objects, pinned notes, red numbers) for UK prepping: power cuts, blackouts, floods,\n"
+                  "   food shortages, winters, off-grid homes. There are NO templates: every scene is a NEW picture of exactly what its\n"
+                  "   own sentence says, built from the md.js (M) and prep.js (R) parts and the host, and plan.json says what each scene\n"
+                  "   draws in `draw`. Every number said counts up on screen (in £); red marks the one thing that matters. Keep it\n"
+                  "   moving: windows go dark, pylons spark, candles light, tins stack, water rises, the host reacts on words. Never the\n"
+                  "   same picture twice. Sound: the voice + short pops/clicks/whooshes only. NO music, NO ambience."),
     "doodle_dark": ("flat doodle story at night (doodle_dark)",
                     "Use the doodle_dark look pack (its rules come with the guide). Everything is\n"
                     "   drawn, no footage; draw every sentence new. What is said is what is seen."),

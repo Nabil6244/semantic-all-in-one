@@ -1,0 +1,15 @@
+/* LOOK PACK prep_desk: white UK emergency-prep explainers (power cuts, blackouts, floods, food shortages, winters,
+   collapse, war) with the same suited mustache host and white look as money_desk.
+   Use: <link rel="stylesheet" href="/agent_kit/looks/prep_desk/look.css">
+   Parts: money_desk/md.js (M) + prep_desk/prep.js (R). Host: prep_desk/host.js. Font: Outfit (OFL). */
+@font-face { font-family: 'Outfit'; font-weight: 800; src: url('/agent_kit/looks/money_desk/fonts/Outfit-ExtraBold.ttf'); }
+:root { --bg:#ffffff; --ink:#1a2236; --mute:#9aa3b2; --red:#e3141b; --blue:#2f6fd6; --accent:var(--red); }
+html, body { margin:0; width:1920px; height:1080px; overflow:hidden; }
+body { background: var(--bg); color: var(--ink); font-family: 'Outfit', Arial, sans-serif; font-weight: 800; }
+body.over { background: transparent; }
+.abs { position:absolute; }
+.title { font-size:110px; line-height:1; }
+.label { font-size:34px; }
+.accent { color:var(--red); }
+.grain, .vignette { display:none; }
+.flash { position:absolute; inset:0; background:#fff; pointer-events:none; opacity:0; }

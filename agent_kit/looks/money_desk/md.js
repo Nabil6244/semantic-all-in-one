@@ -18,6 +18,9 @@ const uid = (p) => `${p}${++_uid}`;
 
 // ---------- basics ----------
 export const FONT = 'Outfit';
+// the money sign on notes, coins and bags: '$' here, prep_desk sets '£' (setCurrency) before drawing
+export let CUR = '$';
+export const setCurrency = (c) => { CUR = c; };
 export function defs() {
   _uid = 0;
   return `<defs><filter id="mdSoft" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#1a2236" flood-opacity=".14"/></filter>` +
@@ -274,9 +277,9 @@ export function cash(x, y, { n = 3, s = 1, grow = 1, t = 0 } = {}) {
   return `<g transform="translate(${f1(x)} ${f1(y)}) scale(${s})">${g}</g>`;
 }
 
-/** single banknote ($ in a circle), flying/floating: rot in degrees */
+/** single banknote (money sign in a circle), flying/floating: rot in degrees */
 export const note = (x, y, { s = 1, rot = 0 } = {}) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(rot)}) scale(${s})"><rect x="-90" y="-46" width="180" height="92" rx="10" fill="${P.cash}" ${st(6)}/>` +
-  `<rect x="-74" y="-32" width="148" height="64" rx="6" fill="none" stroke="${P.cashDark}" stroke-width="4"/><circle r="26" fill="#d6ead0" stroke="${P.cashDark}" stroke-width="4"/>${text(0, 13, '$', { size: 38, color: P.cashDark })}</g>`;
+  `<rect x="-74" y="-32" width="148" height="64" rx="6" fill="none" stroke="${P.cashDark}" stroke-width="4"/><circle r="26" fill="#d6ead0" stroke="${P.cashDark}" stroke-width="4"/>${text(0, 13, CUR, { size: 38, color: P.cashDark })}</g>`;
 
 /** banknotes flying from (x1,y1) to (x2,y2): k 0..1 along the path, n notes in a stream */
 export function flyingCash(x1, y1, x2, y2, k, { n = 6, s = 0.7, arc = -220 } = {}) {
@@ -295,7 +298,7 @@ export function coins(x, y, { n = 6, s = 1, grow = 1 } = {}) {
   let g = shadow(0, 0, 170, 0.4);
   const m = Math.ceil(n * cl(grow));
   for (let i = 0; i < m; i++) g += `<g transform="translate(${(i % 3) * 3 - 3} ${-i * 22})"><rect x="-70" y="-24" width="140" height="24" fill="${P.goldDark}" ${st(5)}/><ellipse cx="0" cy="-24" rx="70" ry="18" fill="${P.gold}" ${st(5)}/></g>`;
-  if (m) g += text(0, -m * 22 - 12, '$', { size: 30, color: P.goldDark });
+  if (m) g += text(0, -m * 22 - 12, CUR, { size: 30, color: P.goldDark });
   return `<g transform="translate(${f1(x)} ${f1(y)}) scale(${s})">${g}</g>`;
 }
 

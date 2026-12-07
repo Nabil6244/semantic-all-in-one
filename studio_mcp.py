@@ -167,7 +167,7 @@ def stop_job(job: str) -> str:
     return f"stopped {p.name} (pid {pid})"
 
 
-AI_PACKS = ("doodle_dark", "history_toon", "city_lens", "doc_teal", "geo_brief", "small_print", "money_desk")
+AI_PACKS = ("doodle_dark", "history_toon", "city_lens", "doc_teal", "geo_brief", "small_print", "money_desk", "prep_desk")
 AI_AGENTS = ("claude", "gemini", "antigravity")
 
 

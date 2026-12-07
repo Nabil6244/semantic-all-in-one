@@ -479,3 +479,36 @@ def test_money_desk_join_drops_ambience(tmp_path, monkeypatch):
     assert kit._plan_look(tmp_path) in kit.NO_AMBIENCE_LOOKS
     assert kit._plan_look(tmp_path) in kit.NO_MUSIC_LOOKS
     assert "no music, no ambience" in kit.HERE.joinpath("looks", "money_desk", "README.md").read_text()
+
+
+def test_prep_desk_pack_is_money_desk_for_uk_prepping(tmp_path):
+    """Prep Desk UK (white UK emergency-prep, the Money Desk host and look) is offered everywhere a pack is chosen, wraps its
+    scenes with md.js + prep.js + its host, gets money_desk's README in its guide, draws per line and has no music/ambience."""
+    from agent_kit import kit, runner
+    from ui import ai_director_section as S
+    from ui import style_registry as R
+    import agent_kit_mcp as M
+    import studio_mcp
+    pack = ROOT / "agent_kit" / "looks" / "prep_desk"
+    for f in ("look.css", "palette.js", "prep.js", "host.js", "README.md"):
+        assert (pack / f).exists(), f
+    assert "prep_desk" in S.PACKS.values() and "prep_desk" in runner.PACKS and "prep_desk" in studio_mcp.AI_PACKS
+    assert S.PRESETS["Prep Desk UK"] == "prep_desk" and R.BUILT_ON["Prep Desk UK"] == "AI Director"
+    assert any("Prep Desk UK" in names for title, names in R.GROUPS if title == "Explainers")
+    assert any("Money Desk" in names for title, names in R.GROUPS if title == "Explainers")   # the older look stays
+    g = M.guide("prep_desk")
+    assert "Your look pack: prep_desk" in g and "The money_desk pack it builds on" in g and "\n## 3D first" not in g
+    P = tmp_path / "p"
+    (P / "scenes").mkdir(parents=True)
+    (P / "plan.json").write_text(json.dumps({"look": "prep_desk"}), encoding="utf-8")
+    (P / "scenes" / "a.html").write_text("window.renderAt = async (t) => {};", encoding="utf-8")
+    page = kit._page(P / "scenes" / "a.html", P).read_text(encoding="utf-8")
+    assert "money_desk/md.js" in page and "prep_desk/prep.js" in page and "prep_desk/host.js" in page and "prep_desk/look.css" in page
+    assert "prep_desk" in kit.DRAW_PER_LINE and "prep_desk" in kit.NO_AMBIENCE_LOOKS and "prep_desk" in kit.NO_MUSIC_LOOKS
+    scenes = []
+    for i in range(20):
+        body = "s.innerHTML = R.pylon(960, 900);" if i < 5 else f"s.innerHTML = M.pinNote(960, 150, 'n{i}');"
+        (P / "scenes" / f"s{i}.html").write_text(body, encoding="utf-8")
+        scenes.append({"name": f"s{i}", "start": i * 4.0, "end": i * 4.0 + 4.0, "kind": "graphic", "draw": f"picture {i} of its line"})
+    probs = "\n".join(kit._geo_brief_rules(P, scenes, [], 80.0, "prep_desk"))
+    assert "s1: the same pylon as the scene before" in probs and "variety: pylon is drawn in 5 scenes" in probs

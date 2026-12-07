@@ -387,3 +387,17 @@ EXTRA_BLURBS[MONEY_DESK] = ("White finance explainers (why housing froze, the ca
                             "script and voiceover; test the first 2 minutes first.")
 EXTRA_CARDS[MONEY_DESK] = ("$", "Finance explainers with a suited host", "A script (+ your voiceover, or a free voice)",
                            "Housing, loans, insurance, taxes, prices, how money works")
+
+
+# Prep Desk UK: the AI Director page with the prep_desk look set (the Money Desk look for UK emergency prepping); appended
+PREP_DESK = "Prep Desk UK"
+STANDALONE = STANDALONE + (PREP_DESK,)
+GROUPS = tuple((title, names + (PREP_DESK,) if title == "Explainers" else names) for title, names in GROUPS)
+BUILT_ON[PREP_DESK] = AI_DIRECTOR
+EXTRA_BLURBS[PREP_DESK] = ("White UK emergency-prep explainers (the first 72 hours after the grid fails, a £100 blackout kit, cheap "
+                           "survival food, winters without power): the same white look and suited mustache host as Money Desk, "
+                           "with drawn streets going dark, sparking pylons, torches, candles, tins stacking up, empty shelves, "
+                           "rising flood water, a UK map and a day counter. Every picture is drawn for its own sentence; prices in "
+                           "£. Claude or Gemini makes it from your script and voiceover; test the first 2 minutes first.")
+EXTRA_CARDS[PREP_DESK] = ("\u26a1", "UK prepping explainers with a suited host", "A script (+ your voiceover, or a free voice)",
+                          "Power cuts, blackouts, floods, food shortages, winters, off-grid homes")
