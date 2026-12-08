@@ -7,6 +7,7 @@ Never raises for Flow trouble: what Flow could not make is listed and the render
 """
 import json
 import os
+import re
 import shutil
 import sys
 import time
@@ -414,6 +415,17 @@ class Session:
                 for idx, path in got.items():
                     if idx < len(part) and Path(path).is_file():
                         shutil.copyfile(path, lib_path(part[idx][0]))
+                # The engine closed before it reported them (2026-12-08: 24 pictures on disk, none kept, every retry
+                # asked for all 24 again): a picture saved as NNN.png is prompt NNN of this batch.
+                kept = 0
+                for f in run.rglob("*.png"):
+                    m = re.fullmatch(r"(\d{3})", f.stem)
+                    idx = int(m.group(1)) - 1 if m else -1
+                    if 0 <= idx < len(part) and idx not in got and not have(part[idx][0]) and f.stat().st_size > 0:
+                        shutil.copyfile(f, lib_path(part[idx][0]))
+                        kept += 1
+                if kept:
+                    self.log(f"prepper host: kept {kept} picture(s) Flow saved but did not report")
                 if errs:
                     self.log(f"prepper host: Flow said: {'; '.join(sorted(errs))[:300]}")
                 if cancel and cancel():
