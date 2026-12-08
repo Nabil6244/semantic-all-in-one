@@ -78,6 +78,18 @@ def get_csv_prompt(style: str) -> str:
     return f.read_text(encoding="utf-8")
 
 
+def techhelp_script_prompt(topic: str, minutes: float = 10, platforms: str = "ios,oneui", format: str = "") -> str:   # noqa: A002
+    from product_trailer import techhelp_script as TS
+    return TS.prompt(topic, minutes=float(minutes or 10), platforms=[p.strip() for p in platforms.split(",") if p.strip()], fmt=format)
+
+
+def techhelp_script_check(script: str, minutes: float = 0) -> str:
+    from product_trailer import techhelp_script as TS
+    p = Path(_path(script)) if len(script) < 400 and "\n" not in script else None
+    text = p.read_text(encoding="utf-8") if p is not None and p.is_file() else script
+    return TS.report(TS.check(text, minutes=float(minutes) or None))
+
+
 def start_video(style: str, voice: str = "", script: str = "", csv: str = "", music: str = "", title: str = "", out: str = "",
                 force: bool = False) -> str:
     a = argparse.Namespace(style=style, voice=_path(voice), script=_path(script), csv=_path(csv), music=_path(music), title=title,
@@ -301,6 +313,16 @@ TOOLS = {
                           "for job_status / stop_job.",
                           {"script": S, "voice": S, "look_pack": S, "agent": S, "minutes": N, "model": S, "notes": S, "out": S},
                           ["script"]),
+    "techhelp_script_prompt": (techhelp_script_prompt, "The writer prompt for a long (8-15 min) Tech Help script in the Call Spencer style: the recipe "
+                               "(hook with a payoff saved for the end, a tour of every related setting in order, re-hook, short outro), the word budget "
+                               "and the exact settings stops the film can show for the topic. Write the script from it yourself, then call "
+                               "techhelp_script_check. platforms: ios, oneui, tv, web (comma list). format: hunt (one question, every related "
+                               "setting) or list (numbered fixes); empty picks by topic.",
+                               {"topic": S, "minutes": N, "platforms": S, "format": S}, ["topic"]),
+    "techhelp_script_check": (techhelp_script_check, "Check a Tech Help script (text or a file path) before making the video: length, hook and saved "
+                              "payoff, how many settings the film will really show changing, lines naming a change the film cannot show, re-hook, "
+                              "outro, tone. Fix every ISSUE line, then start_video with style Product Trailer.",
+                              {"script": S, "minutes": N}, ["script"]),
     "job_status": (job_status, "Where a video job is: state, current step, the finished video path or the failure, and the last log lines.",
                    {"job": S, "log_lines": I}, ["job"]),
     "list_jobs": (list_jobs, "Recent video jobs with their state, plus recent overnight batch reports.", {"limit": I}, []),

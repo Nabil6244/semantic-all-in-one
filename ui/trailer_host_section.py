@@ -63,6 +63,17 @@ def install(app, parent, row: int) -> None:
                             f"(Flow talking clips, about {hh.CREDITS_PER_CLIP} credits each); the whole review is read in his voice from the "
                             "script above. Without one, nothing changes.",
                  font=ctk.CTkFont(size=11), text_color=T.MUTED, anchor="w", wraplength=600, justify="left").grid(row=2, column=0, columnspan=5, sticky="w", pady=(4, 0))
+    # Tech Help: the owner's own face recording (one take, face + voice) as the presenter (owner, 2026-12-08)
+    ctk.CTkLabel(frame, text="My recording", font=ctk.CTkFont(size=11), text_color=T.MUTED, anchor="w").grid(row=3, column=0, sticky="w", pady=(8, 0))
+    make_button(frame, "Choose recording…", lambda: _choose_rec(app), size="sm", width=150).grid(row=3, column=1, padx=(0, 8), pady=(8, 0))
+    app._pthost_rec_label = ctk.CTkLabel(frame, text="", font=ctk.CTkFont(size=11), text_color=T.MUTED, anchor="w")
+    app._pthost_rec_label.grid(row=3, column=2, sticky="ew", pady=(8, 0))
+    app._pthost_rec_remove = make_button(frame, "Remove", lambda: _remove_rec(app), size="sm", width=80)
+    app._pthost_rec_remove.grid(row=3, column=3, padx=(8, 8), pady=(8, 0))
+    ctk.CTkLabel(frame, text="Tech Help reviews: a video of you saying the whole script (face + voice, one take). Its sound becomes the "
+                            "voice-over; you are on the right beside every settings walk and full frame for the hook, between walks and "
+                            "for the sign-off. It replaces the AI host for that film.",
+                 font=ctk.CTkFont(size=11), text_color=T.MUTED, anchor="w", wraplength=600, justify="left").grid(row=4, column=0, columnspan=5, sticky="w", pady=(4, 0))
     refresh(app)
 
 
@@ -80,6 +91,69 @@ def refresh(app) -> None:
         app._pthost_voice_var.set(want)
     if app._pthost_setting_var.get() != (st.get("setting") or ""):
         app._pthost_setting_var.set(st.get("setting") or "")
+    rec = recording(app)
+    if getattr(app, "_pthost_rec_label", None) is not None:
+        app._pthost_rec_label.configure(text=Path(rec).name if rec else "None: the AI host or the 3D phone presents")
+        app._pthost_rec_remove.configure(state="normal" if rec else "disabled")
+
+
+REC_FILE = "trailer_recording.json"
+
+
+def recording(app) -> str:
+    """This project's own face recording (Tech Help presenter), or ''."""
+    import json
+    state = _state(app)
+    if state is None:
+        return ""
+    try:
+        path = json.loads((Path(state) / REC_FILE).read_text(encoding="utf-8")).get("file") or ""
+    except (OSError, ValueError, AttributeError):
+        return ""
+    return path if Path(path).is_file() else ""
+
+
+def _save_rec(app, path: str) -> None:
+    import json
+    p = Path(_state(app)) / REC_FILE
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"file": path}), encoding="utf-8")
+
+
+def _choose_rec(app) -> None:
+    if _state(app) is None:
+        messagebox.showerror("My recording", "Create or choose a project first.")
+        return
+    path = filedialog.askopenfilename(title="Choose your recording (you saying the whole script, face and voice)",
+                                      filetypes=[("Videos", "*.mp4 *.mov *.m4v *.mkv *.webm"), ("All files", "*.*")])
+    if not path:
+        return
+    _save_rec(app, path)
+    app._append_log(f"{TAG} Your recording set: {Path(path).name}. Generate a Tech Help review: its sound is the voice-over.\n")
+    refresh(app)
+
+
+def _remove_rec(app) -> None:
+    if _state(app) is None:
+        return
+    _save_rec(app, "")
+    app._append_log(f"{TAG} Your recording removed.\n")
+    refresh(app)
+
+
+def recording_voice(rec: str, audio_dir, log=print) -> str:
+    """The recording's sound as a wav (made once per file), used as the film's voice-over."""
+    import hashlib
+    import subprocess
+    src = Path(rec)
+    key = hashlib.sha1(f"{src.resolve()}|{src.stat().st_size}|{src.stat().st_mtime_ns}".encode()).hexdigest()[:10]
+    out = Path(audio_dir) / f"my_recording_{key}.wav"
+    if not out.is_file():
+        out.parent.mkdir(parents=True, exist_ok=True)
+        log(f"Your recording: taking its sound as the voice-over ({src.name})")
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error", "-i", str(src), "-vn", "-ac", "1", "-ar", "48000", str(out)],
+                       check=True, stdin=subprocess.DEVNULL, capture_output=True, timeout=900)
+    return str(out)
 
 
 def _choose(app) -> None:
@@ -130,6 +204,8 @@ def plan(app, o: dict):
     """At Generate (main thread). None = no host for this film; False = stop here; else a dict for make()."""
     if o.get("film_type") != "Review" or not on(app):
         return None
+    if o.get("style") == "techhelp" and recording(app):
+        return None                                    # your own recording presents this film (and is its voice)
     import hybrid_host as hh
     from product_trailer import host as ph, review
     spoken = ph.spoken_script(review.review_source(o.get("script"), o.get("csv") or None))
@@ -137,7 +213,11 @@ def plan(app, o: dict):
         messagebox.showerror("Host", "The host reads the whole review from its script.\n\nPaste the narration (or choose a review CSV) first.")
         return False
     st = setup(app)
-    said = ph.host_lines(spoken)
+    extra = ()
+    if o.get("style") == "techhelp":                   # Tech Help: he also opens every settings walk, beside the drawn screen
+        from product_trailer import techhelp as th
+        extra = th.step_lines(spoken)
+    said = ph.host_lines(spoken, extra)
     state = _state(app)
     job = {"spoken": spoken, "setup": st, "said": said, "state": state, "info": _done_info(state, spoken, st, said),
            "out_wav": str(Path(app._workspace.audio_dir) / f"host_review_{hh.run_key(spoken, st, said)}.wav")}

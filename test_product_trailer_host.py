@@ -77,13 +77,13 @@ def test_apply_puts_host_over_opening_and_after_chapter_card(tmp_path):
     spec = _spec()
     notes = ph.apply(spec, info, tmp_path, make_clip=lambda p, lead, tail, out: made.append((p, out.name)))
     hosts = [s for s in spec["shots"] if s["id"].endswith("_host")]
-    assert [(s["start"], s["end"]) for s in hosts] == [(0.0, 3.0), (12.0, 14.5)]          # verdict too short before the end card
+    assert [(s["start"], s["end"]) for s in hosts] == [(0.0, 2.95), (12.0, 14.45)]   # (ends a frame inside his clip)          # verdict too short before the end card
     assert made[1][0] == [["b.mp4", 2.1, 0.5], ["c.mp4", 0.0, 2.0]]                       # in after the 2 s chapter card, lips in sync
     by = {s["id"]: s for s in spec["shots"]}
-    assert by["s01"]["start"] == 3.0 and by["s03"]["end"] == 12.0 and by["s04"]["start"] == 14.5
+    assert by["s01"]["start"] == 2.95 and by["s03"]["end"] == 12.0 and by["s04"]["start"] == 14.45
     assert any(L["type"] == "tm_title" for L in spec["layers"])                          # the chapter card keeps its read
     assert not any(L["type"] == "pt_bars" for L in spec["layers"])                       # nothing on his face
-    assert next(L for L in spec["layers"] if L["type"] == "pt_stat")["start"] == 14.5
+    assert next(L for L in spec["layers"] if L["type"] == "pt_stat")["start"] == 14.45
     assert any(L["type"] == "pt_subtitle" for L in spec["layers"])
     starts = sorted((s["start"], s["end"]) for s in spec["shots"])
     assert all(abs(a[1] - b[0]) < 1e-6 for a, b in zip(starts, starts[1:]))             # no gaps, no overlaps
@@ -103,3 +103,17 @@ def test_no_groups_changes_nothing(tmp_path):
     before = repr(spec)
     assert ph.apply(spec, {"groups": []}, tmp_path) == []
     assert repr(spec) == before
+
+
+def test_host_on_the_stage_talks_from_the_bottom_left_square():
+    from product_trailer import host as ph
+    stage = {"type": "pt_screen", "layout": "stage", "start": 10.0, "end": 60.0, "ui": {"skin": "ios", "pages": [], "script": []}}
+    card = {"type": "pt_evidence", "start": 20.0, "end": 25.0, "beats": [{"text": "x"}]}
+    tag = {"type": "pt_tag", "text": "General", "start": 15.0, "end": 40.0, "top": True}
+    spec = {"duration": 70.0, "shots": [{"id": "p1", "start": 0.0, "end": 70.0, "kind": "plate"}], "layers": [stage, card, tag]}
+    info = {"key": "k", "groups": [{"t0": 20.0, "pieces": [["a.mp4", 0.0, 4.0]], "text": "Tap General."}]}
+    notes = ph.apply(spec, info, "/tmp/ph_test_media", make_clip=lambda *a: None)
+    host = next(s for s in spec["shots"] if s["id"].endswith(ph.HOST_TAG))
+    assert host["frame_side"] == "stage_bubble", notes
+    assert stage["bubble_at"] == [[10.0, 13.95]]
+    assert card in spec["layers"] and tag in spec["layers"]       # the cards and the tag stay beside him

@@ -905,3 +905,42 @@ def test_mia_host_pack_is_a_woman_with_her_own_brand():
     from prepper_host import flowvoice as fv
     p = fv.clip_prompt(meta, "Hello there.")
     assert "The woman from the reference pictures" in p and "She speaks" in p and " he " not in p.lower()
+
+
+class TestNoHostPictures(unittest.TestCase):
+    """Owner 2026-12-07: host pictures showed in the video; visuals too few."""
+
+    def test_host_never_in_video_pictures(self):
+        from foodfiles import host as fh
+        self.assertNotIn("{host}", fh.no_host("{host} holding a jawbreaker"))
+        rows = [dict({c: "" for c in csvplan.COLS}, line="He held the candy up to the light and smiled.", shot="scene",
+                     visual="{host} holding a jawbreaker", n=1)]
+        words = [{"word": w, "start": i * 0.4, "end": i * 0.4 + 0.35} for i, w in enumerate(rows[0]["line"].split())]
+        spec = director.direct(rows, words, 4.0)
+        self.assertTrue(all(not p.get("host") and "{host}" not in p.get("prompt", "") for p in spec["pictures"].values()))
+
+    def test_long_line_gets_different_pictures(self):
+        line = " ".join(["word"] * 30)
+        rows = [dict({c: "" for c in csvplan.COLS}, line=line, shot="scene", n=1)]
+        words = [{"word": "word", "start": i * 0.4, "end": i * 0.4 + 0.35} for i in range(30)]
+        spec = director.direct(rows, words, 12.0)
+        pics = [s["pic"] for s in spec["shots"]]
+        self.assertGreaterEqual(len(pics), 3)
+        self.assertTrue(all(a != b for a, b in zip(pics, pics[1:])))
+
+    def test_host_shot_never_runs_past_its_clip(self):
+        from foodfiles import runner
+        rows = [dict({c: "" for c in csvplan.COLS}, line="So that one is real.", n=1)]
+        spec = {"rows": rows, "pictures": {}, "shots": [
+            {"t0": 0.0, "t1": 6.0, "kind": "host", "row": 0, "talk": "c.mp4", "talk_at": 0.5, "talk_loop": False, "caps": []},
+            {"t0": 6.0, "t1": 8.0, "kind": "host", "row": 0, "talk": "c.mp4", "talk_at": 6.5, "talk_loop": False, "caps": []}]}
+        self.assertEqual(runner.fit_talk(spec, clip_len=lambda p: 5.0), 2)
+        kinds = [(s["kind"], s["t0"], s["t1"]) for s in spec["shots"]]
+        self.assertEqual(kinds, [("host", 0.0, 4.5), ("scene", 4.5, 6.0), ("scene", 6.0, 8.0)])
+        self.assertNotEqual(spec["shots"][1]["pic"], spec["shots"][2]["pic"])
+
+    def test_missing_picture_borrows_a_near_one(self):
+        from foodfiles import runner
+        spec = {"shots": [{"kind": "scene", "pic": p} for p in ("a", "b", "x", "c", "d")]}
+        self.assertEqual(runner.fill_missing(spec, {"a": 1, "b": 1, "c": 1, "d": 1}), 1)
+        self.assertEqual(spec["shots"][2]["pic"], "a")

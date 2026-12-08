@@ -5,6 +5,7 @@ every other line keeps the Edge voice (or stays as it is). A host line longer th
 The speech is cut out of each clip, levelled to the Edge pieces and laid into one voice track; a clip Flow could not make
 leaves that line on the Edge voice.
 """
+import difflib
 import hashlib
 import json
 import time
@@ -204,6 +205,75 @@ def _spread(text, t0, t1):
     w8 = np.array([len(re.sub(r"\W", "", w)) + 1 for w in words], dtype=float)
     edges = t0 + (t1 - t0) * np.concatenate([[0], np.cumsum(w8)]) / max(1.0, w8.sum())
     return [{"word": w, "start": round(float(a), 4), "end": round(float(b) - 0.02, 4)} for w, a, b in zip(words, edges, edges[1:])]
+
+
+# ------------------------------------------------------------------ only his own line out of a clip
+def _tokn(w):
+    return re.sub(r"[^a-z0-9]", "", str(w).lower())
+
+
+def heard(clip):
+    """[[token, start, end]] of the words in a clip's sound (Whisper), kept in the cache per clip file."""
+    import sys
+    p = Path(clip)
+    st = p.stat()
+    c = CACHE / f"heard_{hashlib.sha1(f'{p.resolve()}|{st.st_size}|{st.st_mtime_ns}'.encode()).hexdigest()[:16]}.json"
+    if c.is_file():
+        return json.loads(c.read_text())
+    root = str(Path(__file__).resolve().parents[1])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    import whisper_backend as wb
+    segs, _ = wb.transcribe(str(clip), "base.en", log=lambda m: None)
+    out = [[_tokn(w.word), round(float(w.start), 3), round(float(w.end), 3)]
+           for sg in (segs or []) for w in (getattr(sg, "words", None) or []) if _tokn(w.word)]
+    CACHE.mkdir(parents=True, exist_ok=True)
+    c.write_text(json.dumps(out))
+    return out
+
+
+def match_line(words, line):
+    """(start, end, floor, ceil) of `line` inside heard `words`. Flow sometimes has the host say other words before (or
+    after) his line, often the narration just before it (owner, 2026-12-07: "host repeating the words that were spoken
+    before his clip", every host style). floor = end of the last word before his line (0 = none), ceil = start of the first
+    word after it (None = none). None when too little of the line is heard to tell."""
+    want = [_tokn(w) for w in str(line).split() if _tokn(w)]
+    toks = [w[0] for w in words]
+    if not want or not toks:
+        return None
+    blocks = [b for b in difflib.SequenceMatcher(None, toks, want, autojunk=False).get_matching_blocks() if b.size]
+    # a lone common word ("the", "and") matched far from the rest is not where his line is
+    while len(blocks) > 1 and blocks[0].size < 2 and blocks[1].a - (blocks[0].a + blocks[0].size) > 2:
+        blocks.pop(0)
+    while len(blocks) > 1 and blocks[-1].size < 2 and blocks[-1].a - (blocks[-2].a + blocks[-2].size) > 2:
+        blocks.pop()
+    if sum(b.size for b in blocks) < max(2, (len(want) + 1) // 2):
+        return None
+    i = max(0, blocks[0].a - blocks[0].b)                    # his first words misheard: they sit just before the match
+    j = min(len(toks) - 1, blocks[-1].a + blocks[-1].size - 1 + (len(want) - blocks[-1].b - blocks[-1].size))
+    floor = words[i - 1][2] if i > 0 else 0.0
+    ceil = words[j + 1][1] if j + 1 < len(words) else None
+    return words[i][1], words[j][2], floor, ceil
+
+
+def line_bounds(clip, line):
+    """match_line on a clip file; None when Whisper is not there or cannot tell (the clip is then used as before)."""
+    try:
+        return match_line(heard(clip), line)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def line_window(clip, line, length):
+    """(lo, hi) seconds of the clip that hold only his line: everything else he says before / after it is left out.
+    (0, length) when he says nothing but his line."""
+    lb = line_bounds(clip, line)
+    if not lb:
+        return 0.0, length
+    a, b, floor, ceil = lb
+    lo = max(floor + 0.02, a - 0.08) if floor > 0 else 0.0
+    hi = min(length, max(b + 0.04, ceil - 0.03)) if ceil is not None else length
+    return (lo, hi) if hi - lo > 0.3 else (0.0, length)
 
 
 # ------------------------------------------------------------------ the same voice for the other lines
@@ -458,12 +528,16 @@ def voiceover_pieces(rows, vo):
     y = _read(vo["path"])
     tag = _file_tag(vo["path"])
     out = {}
+    words = vo["words"]
     for r, sp in zip(rows, spans):
         if r["line"] in out:
             continue
-        w = CACHE / f"vofile_{tag}_{hashlib.sha1(r['line'].encode()).hexdigest()[:12]}.wav"
+        t1 = sp["t1"]       # the line ends at its own last word, never in the next line's words (a host clip repeats them)
+        if sp["w1"] > sp["w0"] and sp["w1"] <= len(words):
+            t1 = min(t1, words[sp["w1"] - 1]["end"] + 0.15)
+        w = CACHE / f"vofile2_{tag}_{hashlib.sha1(r['line'].encode()).hexdigest()[:12]}.wav"
         if not (w.is_file() and w.stat().st_size > 1000):
-            seg = y[int(sp["t0"] * SR): int(sp["t1"] * SR)]
+            seg = y[int(sp["t0"] * SR): int(t1 * SR)]
             if len(seg) < SR // 10:
                 continue
             _write(seg, w)
@@ -519,7 +593,12 @@ def build(rows, clips, edge_voice, log=print, cloned=None, tight=False, spare=No
         if clip:
             try:
                 y = _read(clip)
-                a, b = (0.0, len(y) / SR) if whole else span(y)
+                if whole:
+                    a, b = 0.0, len(y) / SR
+                else:   # only his own line: words Flow had him say before / after it are cut off
+                    lo, hi = line_window(clip, r["line"], len(y) / SR)
+                    a, b = span(y[int(lo * SR): int(hi * SR)])
+                    a, b = a + lo, b + lo
                 seg = _level(y[int(a * SR): int(b * SR)])
                 if tight:   # only real dead air: shorter pauses inside a clip stay (each cut is a jump cut on screen)
                     keep_ix = (spare or {}).get(k, ())

@@ -40,17 +40,19 @@ def check(spec, repair=True):
                 # the tail shows what the words say (a Flow picture), not a still of the host (owner, 2026-11-23)
                 from . import director
                 r = rows[s["row"]] if s.get("row") is not None and s["row"] < len(rows) else None
-                if r is not None:
-                    pic = director.narration_pic(r, spec.setdefault("pictures", {}), spec.get("host_meta"))
-                    tail = {"t0": round(end, 3), "t1": s["t1"], "kind": "scene", "row": s["row"], "move": "push_in",
-                            "pic": pic, "caps": []}
-                else:
-                    tail = {"t0": round(end, 3), "t1": s["t1"], "kind": "host", "row": s["row"], "move": "drift",
-                            "punch": True, "caps": []}
-                s["t1"] = round(end, 3)
-                out += [s, tail]
-                repaired.append(f"{s['kind']} card at {s['t0']:.1f}s ran long; a {tail['kind']} takes the last {tail['t1'] - end:.1f}s")
-                continue
+                if r is not None:      # a new picture every ~3 s (owner, 2026-12-07: more visuals), never the host
+                    used = {x.get("pic") for x in shots if x.get("row") == s["row"] and x.get("pic")}
+                    m = max(1, int(round((s["t1"] - end) / director.REST_STAY)))
+                    edges = [end + (s["t1"] - end) * j / m for j in range(m + 1)]
+                    tails = [{"t0": round(a, 3), "t1": round(b, 3) if j < m - 1 else s["t1"], "kind": "scene", "row": s["row"],
+                              "move": director.MOVES[j % len(director.MOVES)], "caps": [],
+                              "pic": director.fresh_pic(r, spec.setdefault("pictures", {}), spec.get("host_meta"), used)}
+                             for j, (a, b) in enumerate(zip(edges, edges[1:]))]
+                    s["t1"] = round(end, 3)
+                    out += [s] + tails
+                    repaired.append(f"{s['kind']} card at {s['t0']:.1f}s ran long; {len(tails)} picture(s) take the last "
+                                    f"{tails[-1]['t1'] - end:.1f}s")
+                    continue
         out.append(s)
     shots[:] = out
     # hook

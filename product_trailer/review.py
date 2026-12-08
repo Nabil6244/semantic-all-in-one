@@ -100,7 +100,7 @@ DIRECTIVE_SECONDS = {"bars": 7.0, "curve": 8.0, "compare": 7.0, "stat": 4.0, "xr
                      "ui": 6.0, "icon": 5.0, "wall": 5.0, "timeline": 5.0, "evidence": 6.0}
 PAPER_SHOT = {"kind": "black"}
 MONTH_ABBR = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
-STYLES = ("mixed", "cinematic", "infographic", "follow", "news")
+STYLES = ("mixed", "cinematic", "infographic", "follow", "news", "techhelp")   # techhelp = mixed + the tech-help settings panel (techhelp.py)
 
 
 PAPER_TONES = ["#F1EEF1", "#EEF0F4", "#F2F0EA", "#EDF2F1", "#F3EFEA", "#F3EEF4", "#EDF0F5", "#EEF3EE", "#F1EEF4", "#F3F0EC"]   # a faint tint per chapter: the paper changes with the topic, as the references' backgrounds do
@@ -1069,7 +1069,7 @@ def plan_review(parsed: Dict[str, Any], pack: Dict[str, Any], results: Optional[
 
 def plan_review_timed(parsed: Dict[str, Any], pack: Dict[str, Any], results: Optional[Dict[Any, Any]], voice: Dict[str, Any], words: Sequence[Any] = (), *,
                       media_dir: Optional[Path] = None, width: int = 1920, height: int = 1080, fps: int = 30, product: Optional[Dict[str, Any]] = None,
-                      style: str = "cinematic") -> Dict[str, Any]:
+                      style: str = "cinematic", techhelp: bool = False) -> Dict[str, Any]:
     """The review timed to a voice-over: every spoken line owns its stretch of the film (shot cuts at the lines' starts), a chart, stat, X-ray or fold
     written before a line is shown while that line is spoken, a chapter card opens its chapter, and subtitles come from the narrator's word times.
     `voice` is voiceover.align_lines(): {"spans", "ranges", "ok", "duration"}."""
@@ -1312,6 +1312,15 @@ def plan_review_timed(parsed: Dict[str, Any], pack: Dict[str, Any], results: Opt
                 add(a2, b2, fs)
                 k3 += 1
         chunks += voiceover.chunks(f["line"]["text"], spans[i], words, ranges[i], ok)
+    if techhelp:                                     # settings walks get the tech-help layout: screen panel left, the phone in 3D right (techhelp.py)
+        from . import techhelp as TH
+
+        t_starts = [0.0 if j == 0 else spans[j][0] for j in range(len(flat))]
+        t_ends = t_starts[1:] + [D]
+        shots[:], layers[:], th_notes = TH.apply_runs(shots, layers, [f["line"]["text"] for f in flat], t_starts, t_ends, words if ok else ())
+        notes.extend(th_notes)
+        if TH.swap_banned(shots, phone):
+            notes.append("tech help: X-ray scans replaced by the phone itself")
     from .subject import fix_phones
     fix_phones(layers, phone)                        # the film's phone drawn with its own camera on the flat cards, as the 3D model has it
     from .canvas import build as build_canvases
@@ -1329,6 +1338,9 @@ def plan_review_timed(parsed: Dict[str, Any], pack: Dict[str, Any], results: Opt
         _cue_numbers(layers, voiceover._wtimes(words))
         _cue_claim_bars(layers)
     layers.append({"type": "pt_subtitle", "chunks": chunks, "box": True})
+    if techhelp:
+        from .techhelp import captions_beside
+        captions_beside(layers)
     t = D
     card_lines = [x for x in (prod.get("disclaimer"),) if x]
     if card_lines:

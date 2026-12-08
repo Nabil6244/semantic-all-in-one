@@ -210,6 +210,9 @@ def plan_film(film_type: str, *, out_dir, csv: Optional[str] = None, script: Opt
             llm_run = None
         if style not in review.STYLES:
             raise ValueError(f"unknown review style {style!r}")
+        techhelp = style == "techhelp"               # Tech Help = the Mixed film, then settings walks get the screen-panel layout
+        if techhelp:
+            style = "mixed"
         pack, parsed = plan_pack("Review", script=script, phone=phone, colour=colour)
 
         def put_features(parsed):
@@ -282,7 +285,7 @@ def plan_film(film_type: str, *, out_dir, csv: Optional[str] = None, script: Opt
                 raise ValueError("The voice-over's length could not be read.")
             lines = [i["text"] for c in parsed["chapters"] for i in c["items"] if i["kind"] == "line"]
             voice = vo.align_lines(lines, ws, dur)
-            spec = review.plan_review_timed(parsed, pack, results, voice, ws, media_dir=media, width=width, height=height, fps=fps, product=prod, style=style)
+            spec = review.plan_review_timed(parsed, pack, results, voice, ws, media_dir=media, width=width, height=height, fps=fps, product=prod, style=style, techhelp=techhelp)
             from .subject import follow
             moved = follow(spec, lines, [float(sp[0]) for sp in voice["spans"]], phone)   # the 3D phone is the one the sentence is about
             if moved:

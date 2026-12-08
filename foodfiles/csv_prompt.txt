@@ -76,7 +76,7 @@ Other columns on any row:
           themselves
   find    on number / photo / headline / clip rows: the words that find the real thing
   url     on page / headline rows: the real page
-  visual  write {host} where the host himself is in the picture
+  visual  never put the host in a video picture (he is on screen only in his talking clips); {host} only on the thumbnail row
 
 Changes on the words (in `rows`, after an item; on a photo row after its caption): something already on screen
 changes when a word is said, so one card can carry 2-3 sentences instead of cutting away.

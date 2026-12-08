@@ -273,3 +273,9 @@ def test_flow_makes_the_host_clip_5s_long():
     import inspect
     from prepper_host import flow
     assert "clip" in inspect.signature(flow.Session.clips).parameters
+
+
+def test_clip_window_stays_off_other_words():
+    assert host._clip_window(1.4, 2.7, 8.0, floor=1.1) == (1.25, 6.25)          # never back into words before his line
+    assert host._clip_window(0.5, 3.0, 8.0, ceil=3.6) == (0.35, 3.57)          # never on into words after it
+    assert host._clip_window(3.5, 7.9, 8.0, floor=3.2) == (3.22, 8.0)

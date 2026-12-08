@@ -462,7 +462,7 @@ def make_voice(script: str, setup, out_wav, *, log: Callable[[str], None] = prin
     clips = {k: v for k, v in clips.items() if v}
     for k in list(clips):                    # one 5 s window from where he starts talking: every word of his line is in it
         try:
-            clips[k] = _speech_clip(clips[k], meta["dir"])
+            clips[k] = _speech_clip(clips[k], meta["dir"], rows[k]["line"])
         except Exception as e:  # noqa: BLE001
             log(f"[HYBRID] Host: could not cut a clip to its words ({e}); it is used whole")
     if n_say and not clips:
@@ -549,25 +549,39 @@ def _speech_bounds(clip):
     return round(start, 3), round(min(len(y) / sr, end + 0.12), 3)
 
 
-def _clip_window(a: float, b: float, length: float) -> tuple:
+def _clip_window(a: float, b: float, length: float, floor: float = 0.0, ceil: Optional[float] = None) -> tuple:
     """(start, end) of the piece used in the video: from just before he starts talking, HOST_CLIP_S long, or to his last
-    word if he talks longer; never past the clip's end."""
-    start = max(0.0, a - HOST_LEAD_S)
+    word if he talks longer; never past the clip's end. floor / ceil: where other words he says before / after his line
+    end / start; the window never reaches them (it is shorter than 5 s then)."""
+    lo = floor + 0.02 if floor > 0 else 0.0
+    start = max(lo, a - HOST_LEAD_S)
     end = max(start + HOST_CLIP_S, b + 0.2)
+    if ceil is not None:
+        end = min(end, max(b + 0.04, ceil - 0.03))
     if end > length:
         end = length
-        start = max(0.0, min(start, end - HOST_CLIP_S))
+        start = max(lo, min(start, end - HOST_CLIP_S))
     return round(start, 3), round(end, 3)
 
 
-def _speech_clip(clip, folder) -> str:
-    """The clip's 5 s window around his words (picture and sound), kept beside the host's other files."""
-    out = Path(folder) / f"{Path(clip).stem}_5s.mp4"
+def _speech_clip(clip, folder, line: str = "") -> str:
+    """The clip's 5 s window around his words (picture and sound), kept beside the host's other files. With `line`, any
+    words Flow had him say before / after his own line stay out of the window (owner, 2026-12-07: the host repeated the
+    narration that came just before his clip)."""
+    out = Path(folder) / f"{Path(clip).stem}_5s{'_l' if line else ''}.mp4"
     if out.is_file() and out.stat().st_size > 0:
         return str(out)
     from prepper_host import flowvoice as fv
     a, b = _speech_bounds(clip)
-    a, b = _clip_window(a, b, len(fv._read(clip)) / fv.SR)
+    floor, ceil = 0.0, None
+    lb = fv.line_bounds(clip, line) if line else None
+    if lb:
+        la, lb_end, floor, ceil = lb
+        if floor > 0:
+            a = max(a, la - 0.08, floor + 0.02)
+        if ceil is not None:
+            b = min(b, max(lb_end + 0.12, a + 0.3))
+    a, b = _clip_window(a, b, len(fv._read(clip)) / fv.SR, floor=floor, ceil=ceil)
     tmp = out.with_name(out.stem + ".part.mp4")
     cmd = ["ffmpeg", "-nostdin", "-y", "-v", "error", "-ss", f"{a:.3f}", "-i", str(clip), "-t", f"{b - a:.3f}", "-c:v", "libx264",
            "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", str(tmp)]

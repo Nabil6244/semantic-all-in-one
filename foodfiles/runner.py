@@ -173,6 +173,9 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
             rows, spec, vo = _flow_voice(rows, spec, meta, edge_voice or EDGE_VOICES[0], size, title, use_flow, log, cancel,
                                          budget=clip_budget if budgeted else None, my_voice=my_voice)
     if talking not in (True, "stills"):
+        n_fit = fit_talk(spec, meta)
+        if n_fit:
+            log(f"food files: {n_fit} host shot(s) ran past his clip; a picture of the words takes the rest")
         n_still = no_host_stills(spec, meta)
         if n_still:
             log(f"food files: {n_still} host shot(s) without a talking clip show a Flow picture of the line instead of a still of him")
@@ -246,7 +249,11 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
             if s["kind"] in ("host", "split", "pip") and not s.get("talk"):
                 s["talk"] = clips[rnd.randrange(len(clips))]
                 s["talk_at"] = round(rnd.uniform(0, 1.0), 2)
-    spec["assets"] = {"pictures": have, "clips": clips, "fallback": meta.get("set_image") or meta.get("portrait") or _stand_in(size)}
+    n_fill = fill_missing(spec, have)
+    if n_fill:
+        log(f"food files: {n_fill} shot(s) without their own picture show a nearby picture (never the host's)")
+    # a missing picture never shows the host's set picture or portrait: that is a still of him (owner, 2026-12-07)
+    spec["assets"] = {"pictures": have, "clips": clips, "fallback": _stand_in(size)}
     spec["real"] = real
     try:   # Wall Moments (as in War / Aviation): about 10 % of the film on the evidence wall, where numbers and twists pile up
         from . import wall_moments as _wall
@@ -422,16 +429,98 @@ def no_host_stills(spec, meta=None):
     talking clips; every other host shot shows a Flow picture of what the line says."""
     rows = spec.get("rows") or []
     n = 0
+    seen = {}                       # pictures already used per row: each piece of a line gets a new one
+    for s in spec["shots"]:
+        if s.get("pic") and s.get("row") is not None:
+            seen.setdefault(s["row"], set()).add(s["pic"])
     for s in spec["shots"]:
         if s["kind"] in ("host", "split", "pip") and not s.get("talk"):
             r = rows[s["row"]] if s.get("row") is not None and s["row"] < len(rows) else None
             if r is None:
                 continue
             s["kind"] = "scene"
-            s["pic"] = director.narration_pic(r, spec.setdefault("pictures", {}), meta)
+            s["pic"] = _new_pic(spec, s["row"], r, meta, seen)
             s.pop("punch", None)
             s.pop("still", None)
             n += 1
+    return n
+
+
+def _new_pic(spec, k, r, meta, seen):
+    """A Flow picture of row r's words that row k has not shown yet."""
+    return director.fresh_pic(r, spec.setdefault("pictures", {}), meta, seen.setdefault(k, set()))
+
+
+def _clip_len(path, _memo={}):
+    if path not in _memo:
+        try:
+            out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                                 capture_output=True, text=True, timeout=30).stdout.strip()
+            _memo[path] = float(out)
+        except (ValueError, OSError, subprocess.SubprocessError):
+            _memo[path] = None
+    return _memo[path]
+
+
+def fit_talk(spec, meta=None, clip_len=_clip_len):
+    """A host shot never runs past the end of his clip: the renderer would then show a frozen frame or his set picture,
+    a still of him (owner, 2026-12-07: "host images are also showing in the video"). The part after his clip ends
+    shows a Flow picture of the words instead; a shot that starts after the clip's end becomes that picture whole."""
+    rows = spec.get("rows") or []
+    seen = {}
+    for s in spec["shots"]:
+        if s.get("pic") and s.get("row") is not None:
+            seen.setdefault(s["row"], set()).add(s["pic"])
+    out, n = [], 0
+    for s in spec["shots"]:
+        clip = s.get("talk")
+        if not clip or s.get("talk_loop", True) or s["kind"] not in ("host", "split", "pip"):
+            out.append(s)
+            continue
+        length = clip_len(clip)
+        k = s.get("row")
+        r = rows[k] if k is not None and k < len(rows) else None
+        if length is None or r is None:
+            out.append(s)
+            continue
+        left = length - float(s.get("talk_at") or 0.0)
+        if s["t1"] - s["t0"] <= left + 0.1:
+            out.append(s)
+            continue
+        cut = round(s["t0"] + max(0.0, left), 3)
+        pic = _new_pic(spec, k, r, meta, seen)
+        if cut - s["t0"] < 0.4:            # nothing of the clip left: the whole shot is the picture
+            for x in ("talk", "talk_at", "talk_loop", "punch"):
+                s.pop(x, None)
+            s.update(kind="scene", pic=pic)
+            out.append(s)
+        else:
+            tail = {k2: v for k2, v in s.items() if k2 not in ("talk", "talk_at", "talk_loop", "punch", "banner", "person")}
+            tail.update(t0=cut, kind="scene", pic=pic, caps=[c for c in s.get("caps", []) if c["t1"] > cut])
+            s["caps"] = [c for c in s.get("caps", []) if c["t0"] < cut]
+            s["t1"] = cut
+            out += [s, tail]
+        n += 1
+    spec["shots"] = out
+    return n
+
+
+def fill_missing(spec, have):
+    """A shot whose picture Flow / Commons did not make shows the nearest picture that was made (not the one right
+    before or after it), never the host's set picture."""
+    shots = spec["shots"]
+    n = 0
+    for i, s in enumerate(shots):
+        if not s.get("pic") or s["pic"] in have or s["kind"] not in ("scene", "photo", "split", "pip"):
+            continue
+        near = [shots[j].get("pic") for j in (i - 1, i + 1) if 0 <= j < len(shots)]
+        for d in range(2, len(shots)):
+            got = next((shots[j]["pic"] for j in (i - d, i + d) if 0 <= j < len(shots) and shots[j].get("pic") in have
+                        and shots[j]["pic"] not in near), None)
+            if got:
+                s["pic"] = got
+                n += 1
+                break
     return n
 
 

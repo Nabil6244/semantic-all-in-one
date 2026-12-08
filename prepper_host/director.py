@@ -42,11 +42,19 @@ def align(rows, words, duration):
         n = len([t for t in (_tok(x) for x in r["line"].split()) if t])
         j = min(len(words), i + n)
         # tolerate small drift: look a few words ahead for the row's first word
-        first = next((_tok(x) for x in r["line"].split() if _tok(x)), "")
+        mine = [t for t in (_tok(x) for x in r["line"].split()) if t]
+        first = mine[0] if mine else ""
         for k in range(i, min(len(words), i + 4)):
             if toks[k] == first:
                 i, j = k, min(len(words), k + n)
                 break
+        else:   # drifted further (numbers, contractions): the row's first two words together, a little further either way
+            two = mine[:2]
+            if len(two) == 2:
+                near = [k for k in range(max(0, i - 3), min(len(words) - 1, i + 12)) if toks[k] == two[0] and toks[k + 1] == two[1]]
+                if near:
+                    k = min(near, key=lambda x: abs(x - i))
+                    i, j = k, min(len(words), k + n)
         spans.append((i, j))
         i = j
     starts = [0.0 if k == 0 else (words[a]["start"] if a < len(words) else duration) for k, (a, _b) in enumerate(spans)]

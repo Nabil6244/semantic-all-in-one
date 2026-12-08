@@ -8,11 +8,17 @@
 //            { type: "list",   title?, rows: [{ label: "Airplane Mode", toggle: false, icon: "plane", color: "#ff9f0a" }, { label: "Wi-Fi", value: "Home", icon: "wifi" }, ...] },
 //            { type: "widget", title: "Cupertino", big: "64°", sub: "Sunny", tint: "#4aa8ff" },
 //            { type: "notif",  app: "Messages", title: "Tim", body: "Hello", time: "now" },
+//            { type: "indicator", cam: true, mic: true, title: "Microphone in use", body: "Instagram · just now" }   (the green / orange privacy dots, pulsing),
+//            { type: "storage", title: "iPhone Storage", total: 128, unit: "GB", parts: [{ label: "Apps", value: 41, color: "#ff453a" }, ...], warn: "Almost Full" }  (the bar fills in),
+//            { type: "map", title: "Significant Locations", body: "214 places recorded", pins: 6 }   (a street map, a trail of pins dropping one by one),
 //            { type: "dock",   icons: [{ label: "Phone", color: "#34c759" }, ...] },
 //            { type: "grid",   icons: [...] },   { type: "slider", label: "Brightness", value: 0.6 },   { type: "clock", time: "9:41", date: "Tuesday, October 21" } ],
 //          script: [{ at: 1.2, comp: 1, row: 0 }, ...]   scripted taps: the cursor glides to the row, presses, and a toggle row flips
-//          cursor: "touch" | "arrow" | false }
+//          cursor: "touch" | "arrow" | false,
+//          solid: true (opaque cards: a hook screen read over a busy wallpaper) }
 // Everything is a pure function of t (seconds into the shot). Units are logical pixels on a 540 x 1170 screen; the caller scales the context.
+import { wideDraw } from './uikit_wide.mjs';
+import { iosDraw } from './uikit_ios.mjs';   // ui.skin = "ios" / "oneui": faithful iPhone / Samsung Settings skins (tech-help films)
 const TAU = Math.PI * 2;
 let HOLE = '#000';   // the tile colour behind the current glyph: cut-outs are painted in it, never erased, so the canvas keeps its alpha
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
@@ -97,6 +103,9 @@ function compH(c) {
     case 'list': return (c.title ? 48 : 0) + (c.rows || []).length * RH + 10;
     case 'widget': return c.h || 190;
     case 'notif': return 118;
+    case 'indicator': return 104;
+    case 'storage': return 196;
+    case 'map': return 310;
     case 'dock': return 116;
     case 'grid': return Math.ceil(((c.icons || []).length || 1) / 4) * 128;
     case 'slider': return 92;
@@ -155,6 +164,11 @@ const pressedRow = (ui, ci, ri, t) => {
   let best = 0;
   for (const s of (ui.script || [])) if ((s.comp ?? 0) === ci && s.row === ri && t >= s.at && t < s.at + 0.45) best = Math.max(best, 1 - smooth((t - s.at) / 0.45));
   return best;
+};
+
+const themeOf = (ui) => {   // ui.solid: the same theme with opaque cards
+  const T = THEMES[ui.theme === 'light' ? 'light' : 'dark'];
+  return ui.solid ? { ...T, panel: ui.theme === 'light' ? '#FFFFFF' : '#1C1C22', line: ui.theme === 'light' ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.16)' } : T;
 };
 
 // ---------- components ----------
@@ -223,6 +237,65 @@ function drawComponent(g, c, ci, r, ui, t, T, acc, solo) {
       text(g, c.body || '', px + 100, py + 80, fit(g, c.body || '', 24, 500, r.w - 100 - 24), 500, T.sub);
       break;
     }
+    case 'indicator': {   // the privacy dots: green = camera, orange = microphone, each with a slow pulse
+      panel(g, r, T, 28);
+      const dots = [c.cam !== false && c.cam ? '#30d158' : null, c.mic !== false ? '#ff9f0a' : null].filter(Boolean), cy = py + r.h / 2;
+      dots.forEach((col, i) => {
+        const cx = px + 40 + i * 34, pulse = 0.5 + 0.5 * Math.sin(t * 4.2 + i);
+        g.fillStyle = col; g.globalAlpha = 0.25 * pulse; g.beginPath(); g.arc(cx, cy, 15 + 5 * pulse, 0, TAU); g.fill(); g.globalAlpha = 1;
+        g.beginPath(); g.arc(cx, cy, 10, 0, TAU); g.fill();
+      });
+      const tx = px + 40 + dots.length * 34 + 6;
+      text(g, c.title || 'Microphone in use', tx, py + 38, fit(g, c.title || 'Microphone in use', 27, 700, r.w - (tx - px) - 20), 700, T.ink);
+      text(g, c.body || '', tx, py + 74, fit(g, c.body || '', 23, 500, r.w - (tx - px) - 20), 500, T.sub);
+      break;
+    }
+    case 'storage': {   // a used-space bar filling in segment by segment, a legend under it and a red warning
+      panel(g, r, T, 28);
+      const parts = c.parts || [], total = c.total || parts.reduce((a, p) => a + (p.value || 0), 0) || 1, unit = c.unit ?? 'GB';
+      const used = parts.reduce((a, p) => a + (p.value || 0), 0), k = smooth((t - 0.2) / 1.6);
+      text(g, c.title || 'Storage', px + 24, py + 38, 27, 700, T.ink);
+      text(g, `${Math.round(used * k * 10) / 10} of ${total} ${unit}`, px + r.w - 24, py + 38, 22, 600, T.sub, 'right');
+      const bx = px + 24, bw = r.w - 48, by = py + 70, bh = 30;
+      g.save(); g.beginPath(); g.roundRect(bx, by, bw, bh, 9); g.clip(); g.fillStyle = T.off; g.fillRect(bx, by, bw, bh);
+      let x = bx;
+      parts.forEach((p) => { const w = bw * (p.value || 0) / total * k; g.fillStyle = p.color || acc; g.fillRect(x, by, Math.max(0, w - 2), bh); x += w; });
+      g.restore();
+      let lx = bx;
+      parts.slice(0, 4).forEach((p) => {
+        g.fillStyle = p.color || acc; g.beginPath(); g.arc(lx + 8, by + bh + 34, 8, 0, TAU); g.fill();
+        const lp = 19; text(g, p.label || '', lx + 22, by + bh + 35, lp, 500, T.sub); g.font = FONT(500, lp); lx += 22 + g.measureText(String(p.label || '')).width + 22;
+      });
+      if (c.warn) { const a = smooth((t - 1.4) / 0.4); g.globalAlpha *= a; text(g, c.warn, px + 24, py + r.h - 26, 23, 700, '#ff453a'); g.globalAlpha /= a || 1; }
+      break;
+    }
+    case 'map': {   // a street map with a trail of pins dropping one by one, the newest pulsing
+      panel(g, r, T, 28);
+      text(g, c.title || 'Significant Locations', px + 24, py + 36, 27, 700, T.ink);
+      if (c.body) text(g, c.body, px + r.w - 24, py + 36, 21, 600, '#ff453a', 'right');
+      const mx = px + 16, my = py + 64, mw = r.w - 32, mh = r.h - 80, light = ui.theme === 'light';
+      g.save(); g.beginPath(); g.roundRect(mx, my, mw, mh, 18); g.clip();
+      g.fillStyle = light ? '#e9efe6' : '#23272e'; g.fillRect(mx, my, mw, mh);
+      const seed = (c.seed ?? 7) * 9301; const rnd = (i) => { const v = Math.sin(seed + i * 78.233) * 43758.5453; return v - Math.floor(v); };
+      g.strokeStyle = light ? '#ffffff' : '#3a404a'; g.lineCap = 'round';
+      for (let i = 0; i < 7; i++) { g.lineWidth = i % 3 ? 5 : 10; const y = my + mh * (0.1 + 0.8 * rnd(i)); g.beginPath(); g.moveTo(mx, y); g.lineTo(mx + mw, y + mh * (rnd(i + 20) - 0.5) * 0.3); g.stroke(); }
+      for (let i = 0; i < 6; i++) { g.lineWidth = i % 2 ? 5 : 9; const x = mx + mw * (0.08 + 0.84 * rnd(i + 40)); g.beginPath(); g.moveTo(x, my); g.lineTo(x + mw * (rnd(i + 60) - 0.5) * 0.25, my + mh); g.stroke(); }
+      g.fillStyle = light ? 'rgba(120,190,120,0.35)' : 'rgba(80,140,90,0.25)'; g.beginPath(); g.ellipse(mx + mw * 0.72, my + mh * 0.3, mw * 0.12, mh * 0.16, 0.4, 0, TAU); g.fill();
+      const n = Math.max(2, c.pins || 6), pts = Array.from({ length: n }, (_, i) => ({ x: mx + mw * (0.12 + 0.76 * (i / (n - 1))), y: my + mh * (0.25 + 0.5 * rnd(i + 90)) }));
+      const shown = (t - 0.3) / 0.45;   // a pin every 0.45 s
+      g.strokeStyle = 'rgba(255,69,58,0.7)'; g.lineWidth = 4; g.setLineDash([10, 9]); g.beginPath();
+      pts.forEach((p, i) => { if (i <= shown) (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); }); g.stroke(); g.setLineDash([]);
+      pts.forEach((p, i) => {
+        const a = smooth(shown - i); if (a <= 0) return;
+        const drop = (1 - a) * 26, last = i === Math.min(n - 1, Math.floor(shown));
+        if (last) { const pu = (t * 1.6) % 1; g.fillStyle = `rgba(255,69,58,${0.35 * (1 - pu)})`; g.beginPath(); g.arc(p.x, p.y, 10 + 26 * pu, 0, TAU); g.fill(); }
+        g.globalAlpha *= a; g.fillStyle = '#ff453a'; g.beginPath(); g.arc(p.x, p.y - 22 - drop, 13, 0, TAU); g.fill();
+        g.beginPath(); g.moveTo(p.x - 9, p.y - 15 - drop); g.lineTo(p.x, p.y - drop); g.lineTo(p.x + 9, p.y - 15 - drop); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y - 22 - drop, 5, 0, TAU); g.fill(); g.globalAlpha /= a || 1;
+      });
+      g.restore();
+      break;
+    }
     case 'dock': case 'grid': {
       if (c.type === 'dock') panel(g, r, T, 34);
       const n = Math.max(1, (c.icons || []).length), cols = c.type === 'dock' ? n : 4, step = r.w / Math.max(cols, 1), s = c.type === 'dock' ? 74 : 86;
@@ -265,7 +338,9 @@ function drawCursor(g, cur, style, T) {
 
 /** Draw the interface on the 540 x 1170 screen (the caller sets the transform). opt.skip: component indexes drawn elsewhere (exploded cards). */
 export function uiDraw(g, ui, t, opt = {}) {
-  const T = THEMES[ui.theme === 'light' ? 'light' : 'dark'], acc = ui.accent || '#0a84ff', rects = uiLayout(ui), skip = opt.skip || null;
+  if (ui && (ui.skin === 'ios' || ui.skin === 'oneui')) return iosDraw(g, ui, t, { ...opt, drawTile });
+  if (ui && (ui.skin === 'tv' || ui.skin === 'web')) return wideDraw(g, ui, t);
+  const T = themeOf(ui), acc = ui.accent || '#0a84ff', rects = uiLayout(ui), skip = opt.skip || null;
   g.save(); g.lineJoin = 'round';
   (ui.components || []).forEach((c, i) => {
     if (skip && skip.has(i)) return;
@@ -285,8 +360,8 @@ export function uiCard(ui, index, t, scale = 2, cache = null) {
   const pad = 14, W = r.w + pad * 2, H = r.h + pad * 2, cv = cache || document.createElement('canvas');
   if (cv.width !== Math.round(W * scale)) { cv.width = Math.round(W * scale); cv.height = Math.round(H * scale); }
   const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(scale, 0, 0, scale, 0, 0);
-  const T = THEMES[ui.theme === 'light' ? 'light' : 'dark'], acc = ui.accent || '#0a84ff', rr = { x: pad, y: pad, w: r.w, h: r.h };
-  if (c.type === 'header' || c.type === 'clock' || c.type === 'grid') { g.fillStyle = ui.theme === 'light' ? 'rgba(255,255,255,0.82)' : 'rgba(22,22,28,0.78)'; g.beginPath(); g.roundRect(rr.x, rr.y, rr.w, rr.h, 26); g.fill(); }
+  const T = themeOf(ui), acc = ui.accent || '#0a84ff', rr = { x: pad, y: pad, w: r.w, h: r.h };
+  if (c.type === 'header' || c.type === 'clock' || c.type === 'grid') { g.fillStyle = ui.solid ? T.panel : ui.theme === 'light' ? 'rgba(255,255,255,0.82)' : 'rgba(22,22,28,0.78)'; g.beginPath(); g.roundRect(rr.x, rr.y, rr.w, rr.h, 26); g.fill(); }
   drawComponent(g, c, index, rr, ui, t, T, acc, c.type === 'header' ? false : false);
   return { canvas: cv, w: W, h: H, rect: r, pad };
 }

@@ -173,7 +173,23 @@ async function drawShotRaw(s, t) {
     if (!blob) throw new Error(`video shot ${s.id}: frame missing at ${t.toFixed(2)} s`);
     const bmp = await createImageBitmap(blob);
     // a clip drifts too (1.00 -> 1.03): never a frozen frame, never a hard crop of the picture
-    const k = d.scale; ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2); ctx.drawImage(bmp, 0, 0, W, H); bmp.close();
+    const k = d.scale;
+    if (s.frame_side === 'bubble') {
+      // the presenter in the round face bubble of a full-frame TV / web screen (layers/pt_screen.mjs faceBubble): his face fills the circle
+      const bx = W * 0.865, by = H * 0.71, sc = 0.5 * k;
+      ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, H);
+      ctx.translate(bx, by); ctx.scale(sc, sc); ctx.translate(-W / 2, -H * 0.4); ctx.drawImage(bmp, 0, 0, W, H); bmp.close();
+    } else if (s.frame_side === 'stage_bubble') {
+      // the presenter in the rounded square bottom left of the Tech Help stage (layers/pt_screen.mjs stageBubble): his head and shoulders fill it
+      const side = H * 0.34, m = H * 0.045, bx = m + side / 2, by = H - m - side / 2, sc = (side * 1.55 / H) * k;
+      ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, H);
+      ctx.translate(bx, by); ctx.scale(sc, sc); ctx.translate(-W / 2, -H * 0.4); ctx.drawImage(bmp, 0, 0, W, H); bmp.close();
+    } else if (s.frame_side === 'right' || s.frame_side === 'left') {
+      // a presenter beside a screen panel (Tech Help, Spencer's L2): the clip's centre moves into that half, over a blurred copy of itself
+      ctx.save(); ctx.filter = 'blur(26px) brightness(0.55)'; ctx.drawImage(bmp, -W * 0.06, -H * 0.06, W * 1.12, H * 1.12); ctx.restore();
+      const dx = (s.frame_side === 'right' ? 1 : -1) * (s.frame_shift ?? 0.21) * W;
+      ctx.translate(W / 2 + dx, H / 2); ctx.scale(k * 1.06, k * 1.06); ctx.translate(-W / 2, -H / 2); ctx.drawImage(bmp, 0, 0, W, H); bmp.close();
+    } else { ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2); ctx.drawImage(bmp, 0, 0, W, H); bmp.close(); }
   } else {
     if (!scene3d) throw new Error('3D is not available');
     const cv = await scene3d.draw(s, t);

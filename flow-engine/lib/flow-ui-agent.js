@@ -486,9 +486,10 @@ export async function saveStallEvidence(page, outputDir, marker) {
   }
 }
 
-/** Bottom-bar Agent toggle (aria-pressed true when Agent mode is on). */
+/** Bottom-bar Agent toggle (aria-pressed true when Agent mode is on). Flow's 2026-12-08 layout (flow.google.com) labels it
+ * "Flow agent" with only a spark / spark_off icon inside, so it is found by its label as well as by the old "Agent" text. */
 function agentToggle(page) {
-  return page.locator("button").filter({ hasText: /^Agent$/i }).first();
+  return page.locator('button[aria-label="Flow agent"]').or(page.locator("button").filter({ hasText: /^Agent$/i })).first();
 }
 
 /**

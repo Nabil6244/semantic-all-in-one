@@ -13,12 +13,20 @@ from . import csvplan, icons
 
 key_of = PD.key_of
 HOST_STAY = 4.0      # the reference never keeps the host on screen longer than ~4 s at a time (Happy Meal toys study)
-MAX_SHOT = {"host": HOST_STAY, "split": 6.0, "pip": 6.0, "scene": 5.5, "photo": 6.5, "map": 7.0, "folder": 11.0, "headline": 8.0,
+# Pictures change every ~3-4 s (owner, 2026-12-07: "visuals are very less compared to the reference channel"; the reference
+# shows a new picture every 2-4 s, p25 2.1 s): a long line gets several different pictures, never the same one twice running.
+MAX_SHOT = {"host": HOST_STAY, "split": 4.5, "pip": 4.5, "scene": 3.5, "photo": 4.5, "map": 7.0, "folder": 11.0, "headline": 8.0,
             "quote": 9.0, "tweet": 9.0, "big": 6.5, "flow": 10.0, "explain": 11.0, "timeline": 11.0, "number": 3.0,
             "next": 4.0, "title": 6.0, "page": 8.0, "clip": 7.0, "compare": 8.0, "evidence": 8.0, "symptoms": 8.0, "states": 8.0,
             "browser": 8.0, "scale": 7.0, "beforeafter": 8.0, "tally": 7.0, "scene2d": 7.0, "calendar": 9.0, "price": 8.0,
             "tag": 8.0, "ruler": 9.0, "meter": 8.0, "xlist": 9.0}
 MIN_SHOT = 1.6
+REST_STAY = 3.2       # the rest of a card's line: a new picture of what the words say every ~3 s
+# each further picture of one line is a different shot of what it says, so the pieces of a long line never look alike
+ANGLES = ("A different angle, close-up detail", "Wide establishing shot of the place where it happened",
+          "The people involved, a candid documentary moment", "Overhead flat-lay of the objects involved, on a table",
+          "Dramatic low-angle shot, moody side light", "Archival-style photo of the moment, slightly faded colours",
+          "Extreme macro detail of the main object", "Over-the-shoulder view of someone looking at it")
 MOVES = ("push_in", "pan_right", "pull_out", "pan_left", "push_in_low", "drift")
 TONES = {"number": "cream", "title": "red", "next": "dark", "map": "dark", "folder": "dark", "headline": "navy",
          "quote": "dark", "tweet": "navy", "big": "dark", "flow": "dark", "explain": "cream", "timeline": "cream", "page": "navy",
@@ -114,14 +122,30 @@ def pick_shot(r, k, rows, history):
     return "host"
 
 
-def narration_pic(r, pictures, host_meta=None):
-    """A Flow picture of what row `r` says, a different angle from its main one (for the rest of a long line)."""
-    from .host import shows_host
-    prompt = _visual_prompt(dict(r, visual=(r.get("visual") or r["line"]) + ". A different angle, close-up detail"), "scene")
-    host = shows_host(prompt, host_meta)
-    k = key_of(f"{(host_meta or {}).get('name', '')}|{prompt}" if host else prompt)
-    pictures.setdefault(k, {"prompt": prompt, "host": host})
-    return k
+def angle_prompt(r, kind, n=0):
+    """The n-th further picture of row r's words (n = 0, 1, 2 ... each a different shot)."""
+    return _visual_prompt(dict(r, visual=(r.get("visual") or r["line"]) + ". " + ANGLES[n % len(ANGLES)]), kind)
+
+
+def narration_pic(r, pictures, host_meta=None, n=0):
+    """A Flow picture of what row `r` says, a different angle from its main one (for the rest of a long line). Never the
+    host: a picture of him is a still of him (owner rule), so {host} / his name become a plain person."""
+    from .host import no_host
+    prompt = no_host(angle_prompt(r, "scene", n), host_meta)
+    pictures.setdefault(key_of(prompt), {"prompt": prompt, "host": False})
+    return key_of(prompt)
+
+
+def fresh_pic(r, pictures, host_meta=None, used=None):
+    """narration_pic of row r that is not in `used` (the pictures the row already shows); adds it to `used`."""
+    used = set() if used is None else used
+    pic = None
+    for n in range(len(ANGLES)):
+        pic = narration_pic(r, pictures, host_meta, n=n)
+        if pic not in used:
+            break
+    used.add(pic)
+    return pic
 
 
 def _visual_prompt(r, kind):
@@ -131,18 +155,20 @@ def _visual_prompt(r, kind):
 
 
 def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, title="", brand="FOOD FILES"):
-    from .host import shows_host
     rows = [r for r in rows if r.get("shot") != "thumbnail"]
     spans = PD.align(rows, words, duration)
     pictures, shots, sfx, history = {}, [], [], []
-    hname = (host_meta or {}).get("name", "")
     last_stamp_t = -99.0
     photo_n = 0
     item_find = ""
 
     def pic_for(prompt):
-        k = key_of(f"{hname}|{prompt}" if shows_host(prompt, host_meta) else prompt)
-        pictures.setdefault(k, {"prompt": prompt, "host": shows_host(prompt, host_meta)})
+        # never a picture of the host in the video: only his talking clips show him (owner, 2026-12-07: "host images are
+        # also showing in the video"); a {host} in a CSV visual becomes a plain person
+        from .host import no_host
+        prompt = no_host(prompt, host_meta)
+        k = key_of(prompt)
+        pictures.setdefault(k, {"prompt": prompt, "host": False})
         return k
 
     def real_pic(find, fallback, optional=False):
@@ -178,8 +204,11 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
             main_pic = real_pic(find, _visual_prompt(dict(r, visual=r["visual"] or find), "photo"))
         cap = MAX_SHOT.get(kind, 6.0)
         n = max(1, int(round((t1 - t0) / cap + 0.3))) if (t1 - t0) > cap * 1.15 else 1
-        if kind in csvplan.CARD_SHOTS and n > 1:   # a card keeps the first `cap` seconds, the rest is the host
-            bounds = [t0, min(t1, t0 + cap)] + ([t1] if t1 > t0 + cap else [])
+        if kind in csvplan.CARD_SHOTS and n > 1:   # a card keeps the first `cap` seconds, the rest: pictures of the words
+            bounds = [t0, min(t1, t0 + cap)]
+            if t1 > t0 + cap:
+                m = max(1, int(round((t1 - t0 - cap) / REST_STAY)))
+                bounds += [t0 + cap + (t1 - t0 - cap) * j / m for j in range(1, m + 1)]
         elif kind == "host":
             bounds = host_bounds(t0, t1)
         else:
@@ -198,7 +227,7 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
             if sk in ("photo", "scene", "split", "pip"):
                 pic = main_pic
                 if i > 0 and sk in ("scene", "photo"):
-                    pic = pic_for(_visual_prompt(dict(r, visual=(r["visual"] or r["line"]) + ". A different angle, close-up detail"), sk))
+                    pic = pic_for(angle_prompt(r, sk, i - 1))
                 shot["pic"] = pic
                 if sk == "photo":
                     photo_n += 1

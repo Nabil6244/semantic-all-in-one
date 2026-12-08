@@ -133,7 +133,7 @@ const SETTINGS_PANEL_SIGNAL_SELECTOR = 'button[role="radio"]';
 /** Switch Flow's bottom-bar Agent toggle off if it is on. Returns whether it was on. Never throws. */
 export async function turnAgentModeOff(page, { timeoutMs = 5000 } = {}) {
   try {
-    const btn = page.locator("button").filter({ hasText: /^Agent$/i }).first();
+    const btn = page.locator('button[aria-label="Flow agent"]').or(page.locator("button").filter({ hasText: /^Agent$/i })).first();   // (2026-12-08 label)
     if ((await btn.count()) === 0) return false;
     const on = async () => (await btn.getAttribute("aria-pressed", { timeout: 2000 }).catch(() => null)) === "true";
     if (!(await on())) return false;

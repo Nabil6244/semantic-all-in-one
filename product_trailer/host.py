@@ -26,6 +26,16 @@ MIN_ON_S = 1.5             # less of him than this on screen is not worth a cut
 SLIVER_S = 0.5             # a shot cut shorter than this goes; its neighbour takes the time
 LAYER_MIN_S = 1.5          # a graphic left with less than this beside him is too short to read: it goes
 HOST_TAG = "_host"
+# Tech Help (owner, 2026-12-08: "ai host+my own recordings"): when he speaks during a settings walk he sits on the RIGHT, the
+# drawn phone screen and its path chip stay on the left (Spencer's layout L2), instead of a full-screen cut that hides the steps.
+BESIDE_TYPES = ("pt_screen", "pt_path", "pt_clipping")   # the clipping / comment card sits in the left half too
+BESIDE_SHARE = 0.5
+STAGE_KEEP = ("pt_evidence", "pt_tag")   # on the stage he is in the bottom-left square: the explainer cards and section tag stay
+
+
+def left_card(L: Dict[str, Any]) -> bool:
+    """A Tech Help graphic that lives in the left half (a clipping / comment card, a roadmap / recap list): the presenter sits beside it."""
+    return L.get("type") == "pt_clipping" or (L.get("type") == "pt_list" and L.get("side") == "left")         # the screen panel is up for at least this share of his window -> he goes beside it
 _DIRECTIVE = re.compile(r"^\s*\[.*\]\s*$")
 
 
@@ -49,8 +59,9 @@ def spoken_script(source: str) -> str:
     return "\n".join(out)
 
 
-def host_lines(spoken: str):
-    """The sentences the host says on camera, as hybrid_host.Said (so exactly these and nothing guessed)."""
+def host_lines(spoken: str, extra: Sequence[str] = ()):
+    """The sentences the host says on camera, as hybrid_host.Said (so exactly these and nothing guessed).
+    extra: more sentences he should say (Tech Help: the line that starts each settings walk), kept MIN_GAP_WORDS/2 apart."""
     import hybrid_host as hh
     sents = hh._split_script(spoken, hh.Said())          # [(sentence, starts a chapter)]
     said = hh.Said()
@@ -78,6 +89,11 @@ def host_lines(spoken: str):
     last = len(sents) - 1                                 # the closing verdict, said to camera
     if last > 0 and last not in picked and far_enough(last) and len(sents[last][0].split()) <= hh.HOST_MAX_WORDS:
         picked.append(last)
+    want = {str(x).strip() for x in extra if str(x).strip()}
+    for i, (s, _) in enumerate(sents):
+        if s.strip() in want and i not in picked and all(abs(words_at[i] - words_at[j]) >= MIN_GAP_WORDS // 2 for j in picked):
+            picked.append(i)
+    picked.sort()
     for i in picked:
         said.append(sents[i][0])
         if i == 0 and len(sents) > 1 and not sents[1][1] \
@@ -136,12 +152,12 @@ def _cut_shots(shots: List[Dict[str, Any]], t0: float, t1: float) -> List[Dict[s
     return out
 
 
-def _cut_layers(layers: List[Dict[str, Any]], t0: float, t1: float) -> List[Dict[str, Any]]:
+def _cut_layers(layers: List[Dict[str, Any]], t0: float, t1: float, keep: Sequence[str] = ()) -> List[Dict[str, Any]]:
     """Graphics never sit on his face: one under him goes, one running into him ends where he starts, one running out of him
-    starts where he ends. Captions (pt_subtitle) stay, as they do over every other shot."""
+    starts where he ends. Captions (pt_subtitle) stay, as they do over every other shot, and so do `keep` types (he is beside them)."""
     out: List[Dict[str, Any]] = []
     for L in layers:
-        if L.get("type") == "pt_subtitle" or "start" not in L or "end" not in L:
+        if L.get("type") == "pt_subtitle" or L.get("type") in keep or (keep and left_card(L)) or "start" not in L or "end" not in L:
             out.append(L)
             continue
         a, b = float(L["start"]), float(L["end"])
@@ -180,6 +196,39 @@ def _tidy(shots: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return shots
 
 
+def beside_screen(layers: Sequence[Dict[str, Any]], t0: float, t1: float) -> bool:
+    """A Tech Help screen panel (pt_screen) or clipping card is up for most of [t0, t1]: the presenter goes on the right, beside it."""
+    span = max(1e-6, t1 - t0)
+    up = sum(max(0.0, min(t1, float(L["end"])) - max(t0, float(L["start"])))
+             for L in layers if (L.get("type") == "pt_screen" or left_card(L)) and "start" in L and "end" in L)
+    return up >= BESIDE_SHARE * span
+
+
+WIDE_SKINS = ("tv", "web")
+
+
+def place_beside(spec: Dict[str, Any], shot: Dict[str, Any], t0: float, t1: float) -> str:
+    """Frame a presenter shot beside the Tech Help graphics over [t0, t1]: on the right of a phone panel / card, or in the round face
+    bubble of a full-frame TV / web screen (that screen then opens its bubble for exactly this window). Returns 'right' or 'bubble'."""
+    stage = [L for L in spec["layers"] if L.get("type") == "pt_screen" and L.get("layout") == "stage" and float(L["start"]) < t1 and float(L["end"]) > t0]
+    if stage:   # the long-film stage (reference L4): the whole phone stays, he talks from the rounded square bottom left
+        shot["frame_side"] = "stage_bubble"
+        for L in stage:
+            a = float(L["start"])
+            L.setdefault("bubble_at", []).append([round(max(0.0, t0 - a), 3), round(min(float(L["end"]), t1) - a, 3)])
+        return "stage_bubble"
+    wide = [L for L in spec["layers"] if L.get("type") == "pt_screen" and (L.get("ui") or {}).get("skin") in WIDE_SKINS
+            and float(L["start"]) < t1 and float(L["end"]) > t0]
+    if not wide:
+        shot["frame_side"] = "right"
+        return "right"
+    shot["frame_side"] = "bubble"
+    for L in wide:
+        a = float(L["start"])
+        L.setdefault("bubble_at", []).append([round(max(0.0, t0 - a), 3), round(t1 - a, 3)])
+    return "bubble"
+
+
 def apply(spec: Dict[str, Any], info: Dict[str, Any], media_dir, *, make_clip=None) -> List[str]:
     """Put the host's appearances (hybrid_host.make_voice info, times on the voiceover) into a review spec, in place.
     make_clip(pieces, lead, tail, out_path) joins his pieces into one silent clip (hybrid_host._host_mp4; tests pass a stub)."""
@@ -197,20 +246,27 @@ def apply(spec: Dict[str, Any], info: Dict[str, Any], media_dir, *, make_clip=No
         end = min(end, min(cards) - 0.2)
     for n, g in enumerate(info["groups"], 1):
         t0 = max(0.0, float(g["t0"]))
-        t1 = min(end, t0 + sum(float(p[2]) for p in g["pieces"]))
+        t1 = min(end, t0 + sum(float(p[2]) for p in g["pieces"]) - 0.05)   # a frame inside his clip: never past its last frame
         on = _chapter_card_end(spec, t0, t1)              # a chapter card keeps its read; he cuts in after it
         if t1 - on < MIN_ON_S:
             notes.append(f"host line at {t0:.1f}s too short to show after its chapter card: narrated only")
             continue
         pieces = _trim_pieces(g["pieces"], on - t0)
+        side = beside_screen(spec["layers"], on, t1)
         name = f"host_{info.get('key', 'x')}_{n:02d}{'_' + str(int(round((on - t0) * 1000))) if on > t0 else ''}.mp4"
         make_clip(pieces, 0.0, 0.1, media / name)
         spec["shots"] = _cut_shots(spec["shots"], on, t1)
-        spec["layers"] = _cut_layers(spec["layers"], on, t1)
-        spec["shots"].append({"id": f"h{n:02d}{HOST_TAG}", "start": round(on, 3), "end": round(t1, 3), "exit": "cut", "kind": "video",
-                              "file": name, "loop": False, "purpose": "the host talking to camera"})
+        staged = side and any(L.get("type") == "pt_screen" and L.get("layout") == "stage" and float(L["start"]) < t1 and float(L["end"]) > on
+                              for L in spec["layers"])
+        spec["layers"] = _cut_layers(spec["layers"], on, t1, (BESIDE_TYPES + STAGE_KEEP) if staged else BESIDE_TYPES if side else ())
+        shot = {"id": f"h{n:02d}{HOST_TAG}", "start": round(on, 3), "end": round(t1, 3), "exit": "cut", "kind": "video",
+                "file": name, "loop": False, "purpose": "the host talking to camera"}
+        if side:
+            shot["purpose"] = "the host beside the screen"
+            place_beside(spec, shot, on, t1)
+        spec["shots"].append(shot)
         spec["shots"] = _tidy(spec["shots"])
-        notes.append(f"host on camera {on:.1f}-{t1:.1f}s: {str(g.get('text', ''))[:60]}")
+        notes.append(f"host {'beside the screen' if side else 'on camera'} {on:.1f}-{t1:.1f}s: {str(g.get('text', ''))[:60]}")
     spec.setdefault("product_trailer", {})["host"] = len([s for s in spec["shots"] if str(s.get("id", "")).endswith(HOST_TAG)])
     return notes
 

@@ -156,7 +156,7 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     ctk.CTkLabel(kind, text="Film type", font=ctk.CTkFont(size=12), text_color=T.MUTED).grid(row=0, column=0, padx=(0, 8))
     ctk.CTkSegmentedButton(kind, values=list(FILM_TYPES), variable=app._pt_type_var, command=lambda _v=None: _type_picked(app)).grid(row=0, column=1)
     ctk.CTkLabel(kind, text="Review look", font=ctk.CTkFont(size=12), text_color=T.MUTED).grid(row=0, column=2, padx=(16, 8))
-    ctk.CTkSegmentedButton(kind, values=["Mixed (auto)", "Cinematic", "Infographic"], variable=app._pt_style_var).grid(row=0, column=3)
+    ctk.CTkSegmentedButton(kind, values=["Mixed (auto)", "Cinematic", "Infographic", "Tech Help"], variable=app._pt_style_var).grid(row=0, column=3)
     ctk.CTkCheckBox(kind, text="Captions", variable=app._pt_captions_var).grid(row=0, column=4, padx=(16, 0))
     ctk.CTkCheckBox(body, text="Mixed look: download matching stock footage for real-world sentences (Pexels / Pixabay keys)", variable=app._pt_footage_var).grid(
         row=1, column=1, sticky="w", padx=(16, 0), pady=(8, 0))
@@ -374,7 +374,7 @@ def options(app: Any) -> Dict[str, Any]:
             "music": app._pt_music_var.get().strip(), "voiceover": app._pt_voice_var.get().strip(), "disclaimer_on": bool(app._pt_disclaimer_var.get()),
             "disclaimer": app._pt_disclaimer_box.get("1.0", "end-1c").strip(), "width": w, "height": h,
             "fps": 60 if app._pt_fps_var.get() == "60" else 30,
-            "film_type": app._pt_type_var.get() if app._pt_type_var.get() in FILM_TYPES else "Trailer", "use_ai": bool(app._pt_ai_var.get()), "style": {"Infographic": "infographic", "Cinematic": "cinematic"}.get(app._pt_style_var.get(), "mixed"), "footage": bool(app._pt_footage_var.get()),
+            "film_type": app._pt_type_var.get() if app._pt_type_var.get() in FILM_TYPES else "Trailer", "use_ai": bool(app._pt_ai_var.get()), "style": {"Infographic": "infographic", "Cinematic": "cinematic", "Tech Help": "techhelp"}.get(app._pt_style_var.get(), "mixed"), "footage": bool(app._pt_footage_var.get()),
             "captions": bool(app._pt_captions_var.get()),
             "script": app._pt_script_box.get("1.0", "end-1c").strip()}
 
@@ -514,8 +514,14 @@ def on_generate(app: Any) -> None:
         app._pt_status_var.set("")
         return
 
+    my_rec = trailer_host_section.recording(app) if (review_film and o.get("style") == "techhelp") else ""
+
     def job():
         host_info = None
+        if my_rec:                  # Tech Help with your own recording: its sound is the voice-over, its picture the presenter
+            log = lambda m: app.ui_call(lambda m=m: app._append_log(f"{TAG} {str(m).rstrip()}\n"))  # noqa: E731
+            o["voiceover"] = trailer_host_section.recording_voice(my_rec, app._workspace.audio_dir, log)
+            app.ui_call(lambda v=o["voiceover"]: app._pt_voice_var.set(v))
         if host_job:                # the host's clips and the whole review in his voice: that voice is the film's voice-over
             app.ui_call(lambda: app._pt_status_var.set("Making the host (Flow talking clips, then the review in his voice)…"))
             log = lambda m: app.ui_call(lambda m=m: app._append_log(f"{TAG} {str(m).rstrip()}\n"))  # noqa: E731
@@ -526,7 +532,7 @@ def on_generate(app: Any) -> None:
             app.ui_call(lambda v=host_info["voice"]: app._pt_voice_var.set(v))
             if not host_info.get("groups"):
                 app.ui_call(lambda: app._append_log(f"{TAG} Host: Flow made no talking clips (sign-in or credits); the review is voiced without him on screen.\n"))
-        if new_modes or host_job:   # Reveal, Review and AI scenes go through the film back end; a plain Trailer keeps the original call
+        if new_modes or host_job or my_rec:   # Reveal, Review and AI scenes go through the film back end; a plain Trailer keeps the original call
             from product_trailer import studio
 
             words = None
@@ -545,6 +551,10 @@ def on_generate(app: Any) -> None:
             if host_info and host_info.get("groups"):
                 from product_trailer import host as pt_host
                 for n in pt_host.apply_to_file(r["spec_path"], host_info):
+                    app.ui_call(lambda n=n: app._append_log(f"{TAG} {n}\n"))
+            if my_rec:
+                from product_trailer import techhelp as th
+                for n in th.apply_recording_to_file(r["spec_path"], my_rec):
                     app.ui_call(lambda n=n: app._append_log(f"{TAG} {n}\n"))
             planned.update(r)
             app.ui_call(lambda: app._pt_status_var.set(r["summary"]))

@@ -490,3 +490,23 @@ def test_voice_clone_installs_itself_when_missing(monkeypatch):
     import pytest
     with pytest.raises(RuntimeError, match="could not be installed"):
         fv.clone_ready(lambda m: None)
+
+
+class HostLineOnlyTests(unittest.TestCase):
+    """Owner 2026-12-07: the host repeated the narration said just before his clip -> only his own line is used."""
+
+    def test_words_before_his_line_are_cut(self):
+        from prepper_host import flowvoice as fv
+        heard = [["and", 0.1, 0.3], ["that", 0.3, 0.5], ["was", 0.5, 0.7], ["the", 0.7, 0.8], ["end", 0.8, 1.1],
+                 ["but", 1.4, 1.6], ["nobody", 1.6, 2.0], ["knew", 2.0, 2.3], ["why", 2.3, 2.7]]
+        a, b, floor, ceil = fv.match_line(heard, "But nobody knew why.")
+        self.assertEqual((a, b, floor, ceil), (1.4, 2.7, 1.1, None))
+
+    def test_clean_clip_is_untouched(self):
+        from prepper_host import flowvoice as fv
+        heard = [["but", 0.4, 0.6], ["nobody", 0.6, 1.0], ["knew", 1.0, 1.3], ["why", 1.3, 1.7]]
+        self.assertEqual(fv.match_line(heard, "But nobody knew why."), (0.4, 1.7, 0.0, None))
+
+    def test_unheard_line_gives_none(self):
+        from prepper_host import flowvoice as fv
+        self.assertIsNone(fv.match_line([["hello", 0.1, 0.4]], "But nobody knew why."))

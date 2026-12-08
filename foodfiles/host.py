@@ -8,6 +8,7 @@ Not the reference channel's host: different face, clothes, set and light. The pa
 A shipped pack in foodfiles/hosts/<name>/ (if any) is copied there once.
 """
 import json
+import re
 from pathlib import Path
 
 from prepper_host import host as _ph
@@ -159,6 +160,16 @@ def shows_host(prompt, meta=None):
     p = f" {str(prompt).lower()} "
     name = str((meta or THEO).get("name", "")).lower()
     return "{host}" in p or (bool(name) and f" {name} " in p)
+
+
+def no_host(prompt, meta=None):
+    """The prompt without the host in it ({host} / his name -> a plain person): video pictures never show him."""
+    p = str(prompt or "")
+    name = str((meta or THEO).get("name", "")).strip()
+    p = p.replace("{host}", "a person")
+    if name:
+        p = re.sub(rf"\b{re.escape(name)}\b", "a person", p)
+    return p
 
 
 def expand(prompt, meta):

@@ -2,7 +2,8 @@
 // Every item lands on the word that names it (`at`, s after the layer's start, from product_trailer/wordcue.py), else a stagger. Items marked
 // `done` were already said in an earlier sentence: they are on screen from the start, so one canvas keeps building across sentences.
 //
-//   pt_list      { title, mode: "check" | "risk" | "chips", items: [{ text, at?, done? }] }        a checklist, a list of risks, a row of names
+//   pt_list      { title, mode: "check" | "risk" | "chips", items: [{ text, at?, done? }], x?, w?, y? }  a checklist, a list of risks, a row of names
+//                (x / w / y: frame fractions; Tech Help puts it in the left half beside the phone or presenter)
 //   pt_steps     { title, n, total, text, target, app, steps: [short labels] }                       step n of a how-to, tapped on a drawn phone screen
 //   pt_breakdown { total, label, parts: [{ value, label }], inner?: { of, value, label } }            a total split into its parts (179 = 155 + 24)
 //   pt_ledger    { cols: [{ title, tone: "green"|"amber"|"red", items: [{ text, at?, done? }] }], active }   known / reported / unknown
@@ -50,14 +51,14 @@ const pt_list = {
     const d = inst.def, { g, W, H } = f, T = tm(g, W), S = T.S, m = begin(f, d, S);
     if (!m) return;
     const mode = d.mode || 'check', items = d.items.slice(0, mode === 'chips' ? 10 : 7), acc = mode === 'risk' ? TONE.amber : mode === 'chips' ? TONE.cyan : TONE.green;
-    const x0 = W * 0.12;
-    title(T, g, d.title, x0, H * 0.2, S, quartOut(m.age / 0.5), acc);
+    const x0 = W * (d.x ?? 0.12), top = d.y ?? 0.2, wide = W * (d.w ?? 0.66);
+    title(T, g, d.title, x0, H * top, S, quartOut(m.age / 0.5), acc);
     if (mode === 'chips') {                                    // names as pills flowing in rows, each with a round badge of its initials
-      let x = x0, y = H * 0.36; const ph = 92 * S, gap = 26 * S;
+      let x = x0, y = H * (top + 0.16); const ph = 92 * S, gap = 26 * S, right = d.w != null ? x0 + wide : W * 0.9;
       items.forEach((it, i) => {
         const age = itemAge(m, it, i, 0.35), k = overshoot(age / 0.45);
         const txt = String(it.text), px = 40, tw = T.measure(txt, T.sans(px, 700)), w = tw + ph + 40 * S;
-        if (x + w > W * 0.9) { x = x0; y += ph + gap; }
+        if (x + w > right && x > x0) { x = x0; y += ph + gap; }
         if (age > 0) {
           g.save(); g.globalAlpha *= clamp01(age / 0.25); g.translate(x + w / 2, y + ph / 2); g.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); g.translate(-(x + w / 2), -(y + ph / 2));
           g.fillStyle = 'rgba(20,26,36,0.92)'; g.strokeStyle = 'rgba(58,200,255,0.45)'; g.lineWidth = 2 * S; g.beginPath(); g.roundRect(x, y, w, ph, ph / 2); g.fill(); g.stroke();
@@ -71,19 +72,19 @@ const pt_list = {
       });
       g.restore(); return;
     }
-    const rowH = Math.min(104 * S, (H * 0.62) / items.length), y0 = H * 0.3;
+    const rowH = Math.min(104 * S, (H * 0.62) / items.length), y0 = H * (top + 0.1);
     items.forEach((it, i) => {
       const age = itemAge(m, it, i), k = quartOut(age / 0.5);
       if (age <= 0) return;
       const y = y0 + i * rowH, slide = (1 - k) * 60 * S, box = rowH * 0.62;
       g.save(); g.globalAlpha *= k; g.translate(slide, 0);
-      g.fillStyle = 'rgba(20,26,36,0.88)'; g.beginPath(); g.roundRect(x0, y, W * 0.66, rowH * 0.84, 16 * S); g.fill();
+      g.fillStyle = 'rgba(20,26,36,0.88)'; g.beginPath(); g.roundRect(x0, y, wide, rowH * 0.84, 16 * S); g.fill();
       if (mode === 'risk') warnIcon(g, x0 + rowH * 0.5, y + rowH * 0.42, box, acc);
       else {
         g.strokeStyle = acc; g.lineWidth = 3 * S; g.beginPath(); g.roundRect(x0 + rowH * 0.5 - box / 2, y + rowH * 0.42 - box / 2, box, box, 10 * S); g.stroke();
         tick(g, x0 + rowH * 0.5, y + rowH * 0.42, box * 0.8, (age - 0.25) / 0.35, acc);
       }
-      const px = ptFit(T, String(it.text), 44, W * 0.66 - rowH * 1.3, 700, 'sans');
+      const px = ptFit(T, String(it.text), 44, wide - rowH * 1.3, 700, 'sans');
       T.text(String(it.text), x0 + rowH, y + rowH * 0.42 + px * S * 0.36, { font: ptFont(S, px, 700, 'sans'), color: C.white, shadow: 0.3 });
       g.restore();
     });

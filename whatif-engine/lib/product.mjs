@@ -571,6 +571,7 @@ const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i
 //     phone's yaw / pitch (the "demo" move) shows true perspective; the live screen leaves those components out (liveScreen `lifted`), so nothing is drawn twice.
 //   shot.wall = { cols: 4, rows: 3, speed: 0.32, out_at: seconds the wall slides away (none = it stays), seed, hue: [colours] }
 //     rows of phones, each with its own lock screen, drifting vertically at different speeds and depths behind the hero phone.
+const LIVE_CARDS = new Set(['indicator', 'storage', 'map']);   // cards that animate by themselves (pulsing dots, a filling bar, pins dropping)
 const smoothE = (x) => ease(clamp01(x));
 function buildUiStage(THREE, shot, phone, holder, scene, envMap, dur) {
   const ui = shot.screen && shot.screen.ui, parts = [];
@@ -597,7 +598,7 @@ function buildUiStage(THREE, shot, phone, holder, scene, envMap, dur) {
           const a = clamp01(amount - 0.0 * n), z = zf + 0.004 + a * (depth * 0.6 + depth * n), appear = smoothE((t - 0.08 * n) / 0.45);
           mesh.position.set(cx * (1 + fan * a), cy * (1 + fan * 0.35 * a), z); mesh.material.opacity = appear;
           sh.position.set(mesh.position.x + 0.02 * a, mesh.position.y - 0.04 * a, z - 0.0015); sh.material.opacity = 0.24 * a * appear;
-          if (ui.script && ui.script.length) { const tq = Math.round(t * 30) / 30; if (mesh.userData.tq !== tq) { mesh.userData.tq = tq; uiCard(ui, ci, tq, 2, cv); tex.needsUpdate = true; } }
+          if ((ui.script && ui.script.length) || LIVE_CARDS.has((ui.components || [])[ci]?.type)) { const tq = Math.round(t * 30) / 30; if (mesh.userData.tq !== tq) { mesh.userData.tq = tq; uiCard(ui, ci, tq, 2, cv); tex.needsUpdate = true; } }
         });
       },
     });

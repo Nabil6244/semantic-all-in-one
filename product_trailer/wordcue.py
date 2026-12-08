@@ -72,8 +72,8 @@ def phrase_time(W: Sequence[Tuple[str, float, float]], phrase: str, a: float, b:
 
 
 def _cue_items(L: Dict[str, Any], W, key: str, fields: Tuple[str, ...]) -> None:
-    if L.get("hold"):
-        return                                   # a settled copy of the scene before it: its items are already on screen
+    if L.get("hold") or L.get("cued"):
+        return                                   # a settled copy of the scene before it, or a list its planner already timed on the words
     L[key] = [dict(it) if isinstance(it, dict) else it for it in (L.get(key) or [])]   # held copies share the list: write on our own copy
     items = [it for it in L[key] if isinstance(it, dict)]
     a, b = float(L.get("start", 0.0)), float(L.get("end", L.get("start", 0.0) + 5.0))

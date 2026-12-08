@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Settings skins preview</title>
+<style>body{margin:0;background:#3a2a6a;display:flex;flex-wrap:wrap;gap:14px;padding:14px}canvas{width:200px;height:433px;border-radius:26px;background:#000}div{color:#fff;font:12px sans-serif}</style>
+<script type="module">
+// Dev preview of the tech-help settings skins (lib/uikit_ios.mjs): the same script on iPhone and Samsung, light, at several moments.
+import { uiDraw } from '../lib/uikit.mjs';
+const many = (n, pre) => Array.from({ length: n }, (_, i) => ({ label: pre[i % pre.length], icon: ['gear','wifi','bluetooth','bell','sun','battery','camera','moon'][i % 8] }));
+const base = { theme: 'light', pages: [
+  { title: 'Settings', search: true, sections: [{ rows: many(4, ['Wi-Fi','Bluetooth','Cellular','Personal Hotspot']) }, { rows: [...many(7, ['General','Accessibility','Camera','Control Center','Display & Brightness','Home Screen','Search']), { label: 'Privacy & Security', icon: 'lock', color: '#0a84ff', to: 1 }] }] },
+  { title: 'Privacy & Security', back: 'Settings', sections: [{ header: 'Security', footer: 'Choose which wired accessories can connect to your phone while it is locked.',
+    rows: [{ label: 'Wired Accessories', icon: 'phone', color: '#8e8e93', value: 'Always Ask', to: 2 }, { label: 'Auto Blocker', icon: 'lock', color: '#30d158', toggle: false }, { label: 'Lockdown Mode', icon: 'lock', color: '#636366', value: 'Off' }] }] },
+  { title: 'Wired Accessories', back: 'Privacy', sections: [{ header: 'Allow accessories to connect', rows: [{ label: 'Always Ask', check: false }, { label: 'Ask for New Accessories', check: false }, { label: 'Automatically Allow When Unlocked', check: true }, { label: 'Always Allow', check: false }] }, { rows: [{ label: 'Auto Blocker', toggle: false, master: true }] }] },
+], script: [{ at: 3, page: 0, sec: 1, row: 7 }, { at: 5, page: 1, sec: 0, row: 1 }, { at: 6.5, page: 1, sec: 0, row: 0 }, { at: 8.5, page: 2, sec: 0, row: 0 }, { at: 9.5, page: 2, sec: 1, row: 0 }] };
+const draw = (ui, t, tag) => {
+  const c = document.createElement('canvas'); c.width = 540; c.height = 1170; const box = document.createElement('div');
+  box.append(c, document.createTextNode(` ${tag} t=${t}`)); document.body.append(box); uiDraw(c.getContext('2d'), ui, t, {});
+};
+const want = new URLSearchParams(location.search).get('ui');   // ?ui=file.json: a list of plans (techhelp.plan_steps output), drawn at and between their taps
+if (want) {
+  for (const ui of await (await fetch(want)).json()) for (const s of ui.script) for (const t of [s.at - 0.05, s.at + 0.7]) draw(ui, +t.toFixed(2), ui.skin);
+} else for (const skin of ['ios', 'oneui']) for (const t of [0.5, 2.6, 3.0, 3.35, 5.05, 5.6, 8.52, 10]) draw({ ...base, skin }, t, skin);
+</script>
