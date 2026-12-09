@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 import subprocess
 import tempfile
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -66,6 +67,34 @@ def filter_script_option() -> str:
     return _FILTER_SCRIPT_OPT
 
 
+class StderrTail:
+    """Reads an ffmpeg process's stderr on a thread while frames are written to its stdin. An undrained stderr fills its pipe (about
+    4 KB on Windows) and ffmpeg then blocks on it while Python blocks on stdin: a silent hang that ends in a BrokenPipeError with
+    ffmpeg's real error never read (War render, 16:48 film, 2026-12-09). text() is ffmpeg's last output, after the process ended."""
+
+    def __init__(self, proc: subprocess.Popen, keep: int = 64 * 1024):
+        self._buf = bytearray()
+        self._keep = keep
+        self._stream = proc.stderr
+        self._t = threading.Thread(target=self._run, name="ffmpeg-stderr", daemon=True)
+        self._t.start()
+
+    def _run(self) -> None:
+        if self._stream is None:
+            return
+        try:
+            for chunk in iter(lambda: self._stream.read1(4096) if hasattr(self._stream, "read1") else self._stream.read(4096), b""):
+                self._buf += chunk
+                if len(self._buf) > 2 * self._keep:
+                    del self._buf[:-self._keep]
+        except (OSError, ValueError):
+            pass
+
+    def text(self, timeout: float = 10.0) -> str:
+        self._t.join(timeout)
+        return bytes(self._buf[-self._keep:]).decode("utf-8", "replace")
+
+
 def filter_graph(shots: Sequence[Shot], layers: Sequence[Layer]) -> str:
     n = len(shots)
     parts = []
@@ -114,7 +143,8 @@ def _frame_bytes(t: float, layers: Sequence[Layer], blank: bytes, table: Optiona
     return img.tobytes(), len(active)
 
 
-def render(shots: Sequence[Shot], layers: Sequence[Layer], out_path: str, *, crf: int = 20, card_table: Optional[Dict[str, Any]] = None) -> Dict[str, float]:
+def render(shots: Sequence[Shot], layers: Sequence[Layer], out_path: str, *, crf: int = 20, card_table: Optional[Dict[str, Any]] = None,
+           progress_cb: Optional[Any] = None) -> Dict[str, float]:
     """Render the timeline. Returns timing stats {frames, seconds, fps_render, card_frames}."""
     import time
 
@@ -133,17 +163,32 @@ def render(shots: Sequence[Shot], layers: Sequence[Layer], out_path: str, *, crf
             "-movflags", "+faststart", "-frames:v", str(frames), out_path]
     t0 = time.time()
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    tail = StderrTail(proc)
     card_frames = 0
     try:
         assert proc.stdin is not None
         for f in range(frames):
             data, n = _frame_bytes(f / FPS, layers, blank, card_table)
             card_frames += 1 if n else 0
-            proc.stdin.write(data)
-        proc.stdin.close()
-        err = proc.stderr.read().decode("utf-8", "replace") if proc.stderr else ""
+            try:
+                proc.stdin.write(data)
+            except (BrokenPipeError, OSError) as exc:      # ffmpeg exited: say why (its own error), never a bare "Broken pipe"
+                try: proc.wait(timeout=30)
+                except subprocess.TimeoutExpired: proc.kill()
+                raise RuntimeError(f"ffmpeg stopped at frame {f}/{frames} (rc {proc.returncode}, {len(shots)} inputs): "
+                                   f"{tail.text()[-800:].strip() or type(exc).__name__}") from exc
+            if progress_cb and f % (FPS * 10) == 0:
+                try: progress_cb(f / frames, f"single-pass render {f * 100 // max(1, frames)}%")
+                except Exception: pass
+        try: proc.stdin.close()
+        except (BrokenPipeError, OSError): pass
         try: rc = proc.wait(timeout=3600)
         except subprocess.TimeoutExpired: proc.kill(); proc.wait(timeout=30); raise RuntimeError('ffmpeg timed out after 3600 s')
+        err = tail.text()
+    except BaseException:
+        if proc.poll() is None:
+            proc.kill()
+        raise
     finally:
         Path(script).unlink(missing_ok=True)
     if rc != 0:

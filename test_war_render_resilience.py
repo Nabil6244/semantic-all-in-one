@@ -118,3 +118,69 @@ class PicturelessClipTests(unittest.TestCase):
         res = SG.render_with_fallback(shots, [Layer("bc_label", 2.2, 3.8, {"text": "44 missiles"}, dim=False)], out, backdrop_path=self.plate)
         self.assertTrue(res["ok"])
         self.assertFalse(res["fallback"])
+
+
+class JoinStageTests(unittest.TestCase):
+    """2026-12-09: a 16:48 film (312 scenes) reached 'segments 218/218', sat at 100% for minutes and died with a bare BrokenPipeError: the
+    join failed after every piece was rendered, the whole film went to the single-pass fallback (one ffmpeg, an input per shot) and that
+    ffmpeg died. The join now reports, retries the safer ways, and a failure there says ffmpeg's own words."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        d = Path(cls.tmp.name)
+        cls.clip = str(d / "c.mp4")
+        cls.voice = str(d / "v.wav")
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:d=6", "-r", "25", cls.clip], check=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=f=220:d=4", cls.voice], check=True)
+        cls.shots = [Shot(cls.clip, 0.0, 2.0, 0.0), Shot(cls.clip, 2.0, 4.0, 2.0)]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_a_failed_join_retries_and_reports(self):
+        real = SG._join
+        calls, msgs = [], []
+
+        def flaky(parts, out, audio=None, duration=None):
+            calls.append(audio)
+            if audio and len(calls) == 1:
+                raise SG.RenderError("join failed: Invalid data found when processing input")
+            return real(parts, out, audio=audio, duration=duration)
+
+        out = str(Path(self.tmp.name, "j.mp4"))
+        with mock.patch.object(SG, "_join", side_effect=flaky):
+            res = SG.render_segmented(self.shots, [], out, audio_path=self.voice, progress_cb=lambda k, m: msgs.append(m))
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["join"], "picture first, sound attached after")
+        self.assertIn("Invalid data", res["join_warnings"][0])
+        self.assertTrue(_probe_audio(out))
+        self.assertTrue(any(m.startswith("joining 2 pieces") for m in msgs))      # the 100% stage says what it is doing
+        self.assertFalse(Path(self.tmp.name, "j.part.mp4").exists())
+
+    def test_join_failure_is_not_handed_to_the_single_pass_renderer(self):
+        with mock.patch.object(SG, "_join", side_effect=SG.RenderError("join failed: Too many open files")), \
+                mock.patch("cinematic_explainer.render.render") as phase1:
+            with self.assertRaises(SG.JoinError) as cm:
+                SG.render_with_fallback(self.shots, [], str(Path(self.tmp.name, "k.mp4")), audio_path=self.voice)
+        phase1.assert_not_called()
+        self.assertIn("Too many open files", str(cm.exception))
+
+    def test_long_film_never_goes_to_the_single_pass_renderer(self):
+        shots = [Shot(self.clip, i * 2.0, i * 2.0 + 2.0, 0.0) for i in range(SG.PHASE1_MAX_SHOTS + 1)]
+        with mock.patch.object(SG, "render_segmented", side_effect=SG.RenderError("boom")), \
+                mock.patch("cinematic_explainer.render.render") as phase1:
+            with self.assertRaises(SG.RenderError) as cm:
+                SG.render_with_fallback(shots, [], str(Path(self.tmp.name, "l.mp4")))
+        phase1.assert_not_called()
+        self.assertIn("boom", str(cm.exception))
+
+    def test_single_pass_renderer_says_why_ffmpeg_stopped(self):
+        from cinematic_explainer import render as R
+
+        bad = [Shot(str(Path(self.tmp.name, "missing.mp4")), 0.0, 4.0, 0.0)]
+        with self.assertRaises(RuntimeError) as cm:
+            R.render(bad, [], str(Path(self.tmp.name, "p.mp4")))
+        self.assertNotIsInstance(cm.exception, BrokenPipeError)
+        self.assertIn("missing.mp4", str(cm.exception))

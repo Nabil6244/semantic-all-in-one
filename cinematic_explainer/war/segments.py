@@ -43,7 +43,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from .. import look as L
-from ..render import Layer, Shot, dim_spans, filter_script_option
+from ..render import Layer, Shot, StderrTail, dim_spans, filter_script_option
 from .. import cards as _phase1_cards
 
 log = logging.getLogger("cinematic_explainer.war.segments")
@@ -73,6 +73,12 @@ class RenderCancelled(RuntimeError):
 
 class MissingInput(RenderError):
     """A footage file named by a shot does not exist."""
+
+
+class JoinError(RenderError):
+    """Every piece was rendered, but joining them with the sound (or a check on the joined film) failed. The single-pass fallback would
+    redo the whole film in one ffmpeg with an input per shot (it died with a bare BrokenPipeError on a 312-shot film), so this is raised
+    as it is, with ffmpeg's own words."""
 
 
 # --------------------------------------------------------------------------- planning
@@ -622,6 +628,7 @@ def _render_piece(piece: Piece, layers: Sequence[Layer], out_path: Path, codec: 
     active_all = [ly for ly in layers if ly.end > piece.start and ly.start < piece.end]
     blank = bytes(W * H * 4)
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    tail = StderrTail(proc)                    # read while frames are written: a full stderr pipe would stall ffmpeg and this writer
     with procs_lock:
         procs.add(proc)
     prev_img_sig: Optional[bytes] = None
@@ -669,14 +676,13 @@ def _render_piece(piece: Piece, layers: Sequence[Layer], out_path: Path, codec: 
             proc.stdin.write(data)
             f += 1
         proc.stdin.close()
-        err = proc.stderr.read().decode("utf-8", "replace") if proc.stderr else ""
         try: rc = proc.wait(timeout=900)
         except subprocess.TimeoutExpired: raise RenderError(f"ffmpeg timed out on piece {piece.index}")   # the BaseException handler below kills it
-    except BrokenPipeError:
-        err = proc.stderr.read().decode("utf-8", "replace") if proc.stderr else ""
+        err = tail.text()
+    except (BrokenPipeError, ConnectionResetError):
         try: rc = proc.wait(timeout=60)
         except subprocess.TimeoutExpired: proc.kill(); rc = -9
-        raise RenderError(f"ffmpeg stopped early on piece {piece.index}: {err[-600:]}")
+        raise RenderError(f"ffmpeg stopped early on piece {piece.index} (rc {rc}): {tail.text()[-600:]}")
     except RenderCancelled:
         _kill(proc)
         raise
@@ -859,6 +865,7 @@ def bake_cards(piece: Piece, layers: Sequence[Layer], out_path: Path, codec: str
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
                             "-vf", f"scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,{TAG}", "-an"] + _encoder_args(codec)
                            + ["-frames:v", str(piece.frames), str(out_path)], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    tail = StderrTail(enc)
     with procs_lock:
         procs.update((dec, enc))
     try:
@@ -881,10 +888,16 @@ def bake_cards(piece: Piece, layers: Sequence[Layer], out_path: Path, codec: str
                 if over.size != frame.size:
                     over = over.resize(frame.size, Image.LANCZOS)
                 frame = Image.alpha_composite(frame, over)
-            enc.stdin.write(frame.tobytes())
+            try:
+                enc.stdin.write(frame.tobytes())
+            except (BrokenPipeError, ConnectionResetError):
+                try: enc.wait(timeout=30)
+                except subprocess.TimeoutExpired: pass
+                raise RenderError(f"painting the cards on piece {piece.index}: ffmpeg stopped (rc {enc.returncode}): {tail.text()[-400:]}")
         enc.stdin.close()
-        err = enc.stderr.read().decode("utf-8", "replace") if enc.stderr else ""
-        if enc.wait(timeout=900) != 0:
+        rc = enc.wait(timeout=900)
+        err = tail.text()
+        if rc != 0:
             raise RenderError(f"painting the cards on piece {piece.index} failed: {err[-400:]}")
     except BaseException:
         _kill(enc)
@@ -942,6 +955,95 @@ def _mux_audio(video: Path, audio: str, out_path: Path, duration: float) -> None
         raise RenderError("audio mux timed out")
     if r.returncode != 0:
         raise RenderError(f"audio mux failed: {r.stderr[-600:]}")
+
+
+class _Heartbeat:
+    """Says `msg (N s)` every `every` seconds while a long ffmpeg step runs, so the last stage never sits silent at 100%."""
+
+    def __init__(self, say: Callable[[str], None], msg: str, every: float = 15.0):
+        self._say, self._msg, self._every = say, msg, every
+        self._stop = threading.Event()
+        self._t = threading.Thread(target=self._run, name="war-join-heartbeat", daemon=True)
+
+    def _run(self) -> None:
+        t0 = time.time()
+        while not self._stop.wait(self._every):
+            self._say(f"{self._msg} ({int(time.time() - t0)} s)")
+
+    def __enter__(self) -> "_Heartbeat":
+        self._say(self._msg)
+        self._t.start()
+        return self
+
+    def __exit__(self, *exc: Any) -> None:
+        self._stop.set()
+
+
+def _joined_problems(part: Path, duration: float, total_frames: int, audio: Optional[str]) -> Tuple[List[str], bool]:
+    """What is wrong with a joined film (empty list: nothing), and whether the problems are small enough to keep the film (within half a
+    second of the plan, sound within 0.1 s of the picture and starting with it)."""
+    got = _probe_duration(part)
+    frames_out, v_dur, a_dur, v_start, a_start = _probe_sync(part)
+    probs: List[str] = []
+    if got and abs(got - duration) > 2.5 / FPS:
+        probs.append(f"output duration {got:.3f}s differs from the plan {duration:.3f}s")
+    if frames_out and frames_out != total_frames:
+        probs.append(f"output has {frames_out} frames, the plan has {total_frames}")
+    if audio and not a_dur:
+        probs.append("the joined film has no sound")
+    elif audio and (abs(a_dur - v_dur) > 1.0 / FPS or abs(v_start) > 1e-3 or abs(a_start) > 1e-3):
+        probs.append(f"audio and video are out of step: video {v_dur:.3f}s from {v_start:.3f}, audio {a_dur:.3f}s from {a_start:.3f}")
+    small = bool(part.is_file() and part.stat().st_size > 0 and (got or v_dur)
+                 and abs((got or v_dur) - duration) <= 0.5 and (not frames_out or abs(frames_out - total_frames) <= FPS / 2)
+                 and (not audio or (a_dur and abs(a_dur - v_dur) <= 0.1 and abs(a_start - v_start) <= 0.05)))
+    return probs, small
+
+
+def finish_film(outs: Sequence[Path], part: Path, duration: float, total_frames: int, audio_path: Optional[str] = None,
+                audio_fallback: Optional[str] = None, say: Callable[[str], None] = lambda m: None) -> Dict[str, Any]:
+    """Join the rendered pieces into `part` with the sound and check it. Tries, in order: the mixed sound in one pass, the plain voiceover
+    in one pass, then picture joined first and the sound attached in a second pass. The first attempt that passes every check wins; if
+    none does, the best one that is only slightly off (_joined_problems' `small`) is kept with a warning. Otherwise JoinError, carrying
+    each attempt's own ffmpeg error. Returns {audio, attempt, warnings}."""
+    n = len(outs)
+    attempts: List[Tuple[str, Optional[str], bool]] = [("mixed sound", audio_path, False)] if audio_path else [("no sound", None, False)]
+    if audio_fallback and audio_fallback != audio_path:
+        attempts.append(("plain voiceover", audio_fallback, False))
+    if audio_path or audio_fallback:
+        attempts.append(("picture first, sound attached after", audio_fallback or audio_path, True))
+    failures: List[str] = []
+    kept: Optional[Tuple[str, Optional[str], List[str]]] = None
+    for label, audio, two_pass in attempts:
+        try:
+            with _Heartbeat(say, f"joining {n} pieces ({label})"):
+                if two_pass:
+                    silent = part.with_name(part.stem + ".video" + part.suffix)
+                    try:
+                        _join(outs, silent)
+                        _mux_audio(silent, str(audio), part, duration)
+                    finally:
+                        silent.unlink(missing_ok=True)
+                else:
+                    _join(outs, part, audio=audio, duration=duration)
+        except (RenderError, OSError, subprocess.SubprocessError) as exc:
+            failures.append(f"{label}: {str(exc)[-400:]}")
+            log.warning("join (%s) failed: %s", label, str(exc)[-400:])
+            continue
+        say(f"checking the joined film ({label})")
+        probs, small = _joined_problems(part, duration, total_frames, audio)
+        if not probs:
+            return {"audio": audio, "attempt": label, "warnings": [f"{f} (then fixed)" for f in failures]}
+        failures.append(f"{label}: {'; '.join(probs)}")
+        log.warning("joined film (%s) failed its check: %s", label, "; ".join(probs))
+        if small and kept is None:
+            kept = (label, audio, probs)
+            keep_copy = part.with_name(part.stem + ".kept" + part.suffix)
+            os.replace(part, keep_copy)
+    if kept is not None:
+        os.replace(part.with_name(part.stem + ".kept" + part.suffix), part)
+        log.warning("keeping the joined film (%s) although: %s", kept[0], "; ".join(kept[2]))
+        return {"audio": kept[1], "attempt": kept[0], "warnings": failures}
+    raise JoinError(f"all {n} pieces rendered, but joining them failed: " + " | ".join(failures))
 
 
 def _probe_duration(path: Path) -> float:
@@ -1136,36 +1238,39 @@ def render_segmented(shots: Sequence[Shot], layers: Sequence[Layer], out_path: s
         final.parent.mkdir(parents=True, exist_ok=True)
         part = final.with_name(final.stem + ".part" + final.suffix)
         # 2026-11-12 (27.7-min Novorossiysk render: 'No space left on device' at the last step): the pieces are joined and the sound
-        # attached in ONE ffmpeg pass straight into the final file, so the film is never on disk twice (joined copy + muxed copy)
-        _join(outs, part, audio=audio_path, duration=duration)
-        if audio_path and audio_fallback and audio_fallback != audio_path:
-            frames_chk, v_chk, a_chk, vs_chk, as_chk = _probe_sync(part)
-            if not a_chk or abs(a_chk - v_chk) > 1.0 / FPS or abs(vs_chk) > 1e-3 or abs(as_chk) > 1e-3:
-                log.warning("mixed sound out of step with the picture; using the plain voiceover")
-                _join(outs, part, audio=audio_fallback, duration=duration)
-                audio_path = audio_fallback
-        got = _probe_duration(part)
-        if got and abs(got - duration) > 2.5 / FPS:
-            raise RenderError(f"output duration {got:.3f}s differs from the plan {duration:.3f}s")
-        frames_out, v_dur, a_dur, v_start, a_start = _probe_sync(part)
-        if frames_out and frames_out != total_frames:
-            raise RenderError(f"output has {frames_out} frames, the plan has {total_frames}")
-        if audio_path and a_dur and (abs(a_dur - v_dur) > 1.0 / FPS or abs(v_start) > 1e-3 or abs(a_start) > 1e-3):
-            raise RenderError(f"audio and video are out of step: video {v_dur:.3f}s from {v_start:.3f}, audio {a_dur:.3f}s from {a_start:.3f}")
+        # attached in ONE ffmpeg pass straight into the final file, so the film is never on disk twice (joined copy + muxed copy).
+        # 2026-12-09 (16:48, 312 scenes, failed twice after 218/218): the join reports while it runs, tries the safer ways before giving
+        # up, and a failure here says ffmpeg's own words instead of handing the whole film to the single-pass fallback.
+
+        def say(msg: str) -> None:
+            log.warning("%s", msg)
+            if progress_cb:
+                try:
+                    progress_cb(1.0, msg)
+                except Exception:
+                    pass
+
+        joined = finish_film(outs, part, duration, total_frames, audio_path=audio_path, audio_fallback=audio_fallback, say=say)
+        audio_path = joined["audio"]
         os.replace(part, final)
         result = {"ok": True, "out": str(final), "frames": total_frames, "duration_s": duration, "segments": len(pieces),
                   "cache_hits": hits, "cache_misses": misses, "workers": n_workers, "reused_frames": int(stats.get("reused_frames", 0)),
                   "card_errors": list(errors), "fallback": False, "seconds": time.time() - t_start, "retried_pieces": sorted(retried),
-                  "cards_repainted": sorted(baked, key=lambda b: b["piece"])}
+                  "cards_repainted": sorted(baked, key=lambda b: b["piece"]), "join": joined["attempt"], "join_warnings": joined["warnings"]}
         if baked:
             result["ffmpeg"] = ffmpeg_version()
     finally:
         shutil.rmtree(work, ignore_errors=True)
-        try:
-            Path(out_path).with_name(Path(out_path).stem + ".part" + Path(out_path).suffix).unlink(missing_ok=True)
-        except OSError:
-            pass
+        for suf in (".part", ".part.kept", ".part.video"):
+            try:
+                Path(out_path).with_name(Path(out_path).stem + suf + Path(out_path).suffix).unlink(missing_ok=True)
+            except OSError:
+                pass
     return result
+
+
+PHASE1_MAX_SHOTS = 60           # the single-pass fallback opens every shot's clip at once in one ffmpeg
+PHASE1_MAX_SECONDS = 600.0
 
 
 def render_with_fallback(shots: Sequence[Shot], layers: Sequence[Layer], out_path: str, **kw: Any) -> Dict[str, Any]:
@@ -1174,10 +1279,21 @@ def render_with_fallback(shots: Sequence[Shot], layers: Sequence[Layer], out_pat
     shots = swap_pictureless(shots, kw.get("backdrop_path"))          # an empty download stops neither renderer
     try:
         return render_segmented(shots, layers, out_path, **kw)
-    except (RenderCancelled, MissingInput):
+    except (RenderCancelled, MissingInput, JoinError):
         raise
     except Exception as exc:
-        log.error("segmented render failed (%s); falling back to the Phase 1 renderer", exc)
+        reason = f"{type(exc).__name__}: {str(exc)[-400:]}"
+        if len(shots) > PHASE1_MAX_SHOTS or (shots and shots[-1].end > PHASE1_MAX_SECONDS):
+            # one ffmpeg with an input per shot: a long film runs it out of memory/handles and it dies with a bare BrokenPipeError
+            raise RenderError(f"segmented render failed ({reason}); the single-pass fallback is not tried on a film of {len(shots)} shots / "
+                              f"{shots[-1].end / 60:.1f} min") from exc
+        log.error("segmented render failed (%s); falling back to the Phase 1 renderer", reason)
+        pcb = kw.get("progress_cb")
+        if pcb:
+            try:
+                pcb(0.0, f"main renderer failed ({reason[-200:]}); trying the single-pass renderer")
+            except Exception:
+                pass
         from ..render import render as phase1_render
 
         table = all_cards()                          # the War cards too: a fallback film keeps its graphics
@@ -1186,7 +1302,7 @@ def render_with_fallback(shots: Sequence[Shot], layers: Sequence[Layer], out_pat
         t0 = time.time()
         audio = kw.get("audio_fallback") or kw.get("audio_path")
         silent = out_path + ".silent.mp4" if audio else out_path
-        stats = phase1_render(list(shots), usable, silent, card_table=table)
+        stats = phase1_render(list(shots), usable, silent, card_table=table, progress_cb=pcb)
         if audio:                                    # the narration is attached here too (the Phase 1 renderer writes picture only)
             try:
                 _mux_audio(Path(silent), str(audio), Path(out_path), shots[-1].end)
