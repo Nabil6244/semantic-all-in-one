@@ -93,7 +93,9 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
         clips, cloned, sample = fv.with_voiceover_file(rows2, clips, file_vo, log=log, cancel=cancel)
     else:
         clips, sample = fv.host_voice(meta, clips, my_voice, log=log, cancel=cancel)   # Flow's voice, or the owner's cloned voice
-    if sample and file_vo is None:
+    if sample and file_vo is None and os.environ.get("FOOD_FILES_NO_CLONE") == "1":
+        log("food files: voice clone off (FOOD_FILES_NO_CLONE=1); every line without a clip uses the Edge voice")
+    elif sample and file_vo is None:
         try:
             cloned = fv.clone_lines([r["line"] for k, r in enumerate(rows2) if k not in clips], sample, log=log, cancel=cancel)
         except Exception as e:  # noqa: BLE001

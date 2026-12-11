@@ -333,19 +333,49 @@ def clone_lines(texts, sample, log=print, cancel=None):
     todo = [{"text": t, "out": str(w)} for t, w in out.items() if not (w.is_file() and w.stat().st_size > 1000)]
     if todo:
         log(f"prepper host: speaking {len(todo)} line(s) in his Flow voice (voice clone)")
+    import os as _os
+    device = _os.environ.get("FLOW_CLONE_DEVICE", "")      # "cpu" skips the GPU try when it is known to hang
+    for attempt in (0, 1):
+        todo = [it for it in todo if not (Path(it["out"]).is_file() and Path(it["out"]).stat().st_size > 1000)]
+        if not todo:
+            break
+        if attempt and device == "cpu":
+            break
+        if attempt:
+            # 2026-12-11: two runs cloning at once hung the Apple GPU (Metal waitUntilCompleted forever, 2 of 124
+            # lines in 40 min): the lines still missing are made on the CPU, slower but they finish.
+            device = "cpu"
+            log(f"prepper host: the voice clone stalled on the GPU; making the last {len(todo)} line(s) on the CPU")
+        if not _clone_pass(cb, sample, tag, todo, device, log, cancel):
+            break
+    bad = [t for t, w in out.items() if not (w.is_file() and w.stat().st_size > 1000)]
+    if bad:
+        log(f"prepper host: the voice clone missed {len(bad)} line(s); those use the Edge voice")
+    return {t: w for t, w in out.items() if w.is_file() and w.stat().st_size > 1000}
+
+
+CLONE_STALL_S = 900      # no new line for this long (after the first one) = the worker is stuck (a busy Mac: ~4 min a line)
+CLONE_FIRST_S = 900      # model load + first line
+
+
+def _clone_pass(cb, sample, tag, todo, device, log, cancel):
+    """One round of Chatterbox workers over `todo`. -> True when it stalled (no new line for CLONE_STALL_S)."""
+    import os
+    if True:
         # Several workers at once (owner, 2026-12-03: "cloning ultra fast"): one worker speaks one line at a time and
         # leaves the Apple GPU half idle; the lines are dealt out round-robin, each worker loads the model once.
         n = clone_workers(len(todo))
         procs = []
         for k in range(n):
             job = CACHE / f"clone_job_{tag}_{k}.json"
-            job.write_text(json.dumps({"ref": str(sample), "device": "", "pieces": todo[k::n]}))
+            job.write_text(json.dumps({"ref": str(sample), "device": device, "pieces": todo[k::n]}))
             procs.append(subprocess.Popen([str(cb.env_python()), str(cb.worker_path()), str(job)], stdout=subprocess.PIPE,
                                           stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
                                           errors="replace", env=cb._child_env()))
         if n > 1:
             log(f"prepper host: {n} voice-clone workers in parallel")
         errs = []
+        last = {"t": time.time(), "done": 0}
         import threading
 
         def _read(proc):
@@ -356,13 +386,20 @@ def clone_lines(texts, sample, log=print, cancel=None):
                     continue
                 if ev.get("error"):
                     errs.append(ev["error"])
+                if "done" in ev:
+                    last["t"], last["done"] = time.time(), last["done"] + 1
         readers = [threading.Thread(target=_read, args=(q,), daemon=True) for q in procs]
         for t in readers:
             t.start()
+        stalled = False
         try:
             while any(q.poll() is None for q in procs):
                 if cancel and cancel():
                     raise RuntimeError("stopped")
+                limit = (CLONE_STALL_S if last["done"] else CLONE_FIRST_S) * (3 if device == "cpu" else 1)
+                if time.time() - last["t"] > limit:     # the CPU takes 2-5 min a line: three times the room
+                    stalled = True
+                    break
                 time.sleep(0.5)
             for t in readers:
                 t.join(timeout=5)
@@ -371,12 +408,10 @@ def clone_lines(texts, sample, log=print, cancel=None):
                 if q.poll() is None:
                     q.kill()
                     q.wait()
-        err = errs[-1] if errs else ""
-        bad = [t for t, w in out.items() if not (w.is_file() and w.stat().st_size > 1000)]
-        if bad:
-            log(f"prepper host: the voice clone missed {len(bad)} line(s){': ' + err if err else ''}; those use the Edge voice")
+        if errs:
+            log(f"prepper host: voice clone said: {errs[-1][:200]}")
         _ = os
-    return {t: w for t, w in out.items() if w.is_file() and w.stat().st_size > 1000}
+        return stalled
 
 
 # ------------------------------------------------------------------ the owner's own cloned voice
