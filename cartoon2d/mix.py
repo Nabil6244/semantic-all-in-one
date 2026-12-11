@@ -44,7 +44,9 @@ for ln in tl["lines"]:
         sfx.append({"t": t0, "name": "pop", "gain_db": -6})
     if ln.get("give"):
         sfx.append({"t": ln["start"] + 0.35, "name": "sparkle", "gain_db": -6})
-    if ln.get("chant"):
+    if ln.get("song"):                                   # a real sung song brings its own music: the bed steps out
+        duck.append({"t0": ln["start"] - 0.3, "t1": ln["end"] + 0.3, "duck_db": -40})
+    elif ln.get("chant"):
         duck.append({"t0": ln["start"], "t1": ln["end"], "duck_db": -4})
 sfx += games.sfx(tl)
 # the mixer sets the music and the effects relative to voice_lufs, so it must be the voice's real level: Edge dialogue

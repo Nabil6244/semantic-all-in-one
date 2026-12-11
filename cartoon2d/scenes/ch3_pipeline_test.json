@@ -5,6 +5,11 @@
    "rate": "-4%",
    "pitch": "+0Hz"
   },
+  "molly": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
   "nia": {
    "voice": "en-US-AnaNeural",
    "rate": "-2%",

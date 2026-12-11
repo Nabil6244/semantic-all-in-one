@@ -11,6 +11,7 @@
 //            { type: "indicator", cam: true, mic: true, title: "Microphone in use", body: "Instagram · just now" }   (the green / orange privacy dots, pulsing),
 //            { type: "storage", title: "iPhone Storage", total: 128, unit: "GB", parts: [{ label: "Apps", value: 41, color: "#ff453a" }, ...], warn: "Almost Full" }  (the bar fills in),
 //            { type: "map", title: "Significant Locations", body: "214 places recorded", pins: 6 }   (a street map, a trail of pins dropping one by one),
+//            { type: "search", query: "chest pain at night", to: ["Google", "Apple"] }   (a search typed letter by letter, each letter flying off to whoever receives it),
 //            { type: "dock",   icons: [{ label: "Phone", color: "#34c759" }, ...] },
 //            { type: "grid",   icons: [...] },   { type: "slider", label: "Brightness", value: 0.6 },   { type: "clock", time: "9:41", date: "Tuesday, October 21" } ],
 //          script: [{ at: 1.2, comp: 1, row: 0 }, ...]   scripted taps: the cursor glides to the row, presses, and a toggle row flips
@@ -106,6 +107,7 @@ function compH(c) {
     case 'indicator': return 104;
     case 'storage': return 196;
     case 'map': return 310;
+    case 'search': return 330;
     case 'dock': return 116;
     case 'grid': return Math.ceil(((c.icons || []).length || 1) / 4) * 128;
     case 'slider': return 92;
@@ -294,6 +296,39 @@ function drawComponent(g, c, ci, r, ui, t, T, acc, solo) {
         g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y - 22 - drop, 5, 0, TAU); g.fill(); g.globalAlpha /= a || 1;
       });
       g.restore();
+      break;
+    }
+    case 'search': {   // a search being typed letter by letter; each letter flies out to the companies that receive it, whose counters tick up
+      panel(g, r, T, 28);
+      const q = String(c.query || 'how to lower blood pressure'), rate = 0.085, t0 = 0.35, n = Math.max(0, Math.min(q.length, Math.floor((t - t0) / rate)));
+      const fx = px + 20, fy = py + 22, fw = r.w - 40, fh = 64;
+      g.fillStyle = T.off; g.beginPath(); g.roundRect(fx, fy, fw, fh, 18); g.fill();
+      g.strokeStyle = T.sub; g.lineWidth = 3.5; g.beginPath(); g.arc(fx + 34, fy + 30, 11, 0, TAU); g.moveTo(fx + 42, fy + 38); g.lineTo(fx + 51, fy + 47); g.stroke();
+      const typed = q.slice(0, n), tp = fit(g, q, 27, 600, fw - 90);
+      text(g, typed, fx + 66, fy + fh / 2, tp, 600, T.ink);
+      g.font = FONT(600, tp); const cw = g.measureText(typed).width;
+      if (Math.floor(t * 2.2) % 2 === 0 || n < q.length) { g.fillStyle = acc; g.fillRect(fx + 68 + cw, fy + 16, 3, fh - 32); }
+      // suggestions under the field, guessed from the letters so far
+      const sug = (c.suggest || [q, `${q.split(' ').slice(0, 3).join(' ')} symptoms`, `${q.split(' ').slice(0, 2).join(' ')} near me`]).slice(0, 3);
+      sug.forEach((sg, i) => {
+        const a = smooth((n - 3 - i * 2) / 3); if (a <= 0) return;
+        g.globalAlpha *= a; text(g, sg.slice(0, Math.max(n, 4)), fx + 18, fy + fh + 34 + i * 40, fit(g, sg, 23, 500, fw - 30), 500, T.sub); g.globalAlpha /= a || 1;
+      });
+      // who receives it: one chip each, a counter of the letters it has been sent
+      const to = (c.to || ['Google', 'Apple']).slice(0, 3), cy = py + r.h - 46, chipW = (r.w - 40 - (to.length - 1) * 14) / to.length;
+      to.forEach((who, i) => {
+        const cx0 = px + 20 + i * (chipW + 14), ccx = cx0 + chipW / 2;
+        const got = Math.max(0, Math.min(n, Math.floor((t - t0 - 0.35 - i * 0.05) / rate)));
+        g.fillStyle = got ? 'rgba(255,69,58,0.14)' : T.off; g.beginPath(); g.roundRect(cx0, cy - 26, chipW, 52, 26); g.fill();
+        text(g, `${who} · ${got}`, ccx, cy, fit(g, `${who} · ${q.length}`, 23, 700, chipW - 20), 700, got ? '#ff453a' : T.sub, 'center');
+        for (let k = Math.max(0, n - 4); k < n; k++) {   // the last few letters still in flight
+          const age = (t - t0 - k * rate - i * 0.05) / 0.35; if (age < 0 || age > 1) continue;
+          const sx = fx + 68 + Math.min(cw, fw - 120), sy = fy + fh / 2, ex = ccx, ey = cy - 26, e = smooth(age);
+          const x = lerp(sx, ex, e), y = lerp(sy, ey, e) - Math.sin(Math.PI * e) * 40;
+          g.globalAlpha *= 1 - age * 0.6; text(g, q[k] === ' ' ? '·' : q[k], x, y, 24, 800, '#ff453a', 'center'); g.globalAlpha /= (1 - age * 0.6) || 1;
+        }
+      });
+      if (c.title) text(g, c.title, px + 24, cy - 52, fit(g, c.title, 20, 600, r.w - 48), 600, T.sub);
       break;
     }
     case 'dock': case 'grid': {

@@ -101,6 +101,11 @@ def _sfx():
     tone = sum(np.sign(np.sin(2 * np.pi * f * t)) * 0.22 + np.sin(2 * np.pi * f * t) * 0.5 for f in (311.1, 392.0))
     S.place(b, tone * env * 0.5, 0)
     out["horn"] = S.reverb_tail(b, 0.15)
+    b = S.one_shot(1.9); n = int(1.6 * SR); t = np.arange(n) / SR                     # siren: a soft toy nee-naw, two times
+    f = np.where((t % 0.8) < 0.4, 660.0, 880.0)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    S.place(b, (np.sin(ph) * 0.6 + np.sin(2 * ph) * 0.15) * S._env(n, 0.02, 0.2) * 0.45, 0)
+    out["siren"] = S.reverb_tail(b, 0.15)
     b = S.one_shot(0.6)                                                                # thud: a heavy wheel landing
     S.place(b, S.kick(1.0), 0); S.place(b, S.kick(0.6), 0.012)
     n = int(0.16 * SR); S.place(b, np.random.default_rng(21).standard_normal(n) * S._env(n, 0.001, 0.05) * 0.25, 0)

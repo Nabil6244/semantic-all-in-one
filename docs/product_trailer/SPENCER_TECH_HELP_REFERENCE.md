@@ -298,3 +298,12 @@ This is the reference L4 bubble.
   - `_seal` leaves no holes or overlaps between shots.
   - Host clips end one frame early, so a clip never runs out of frames.
 - **Check:** a frame audit (every 1/30 s: a shot exists, and a plate is always under a screen) found 0 bad frames.
+
+### Motion and type on the stage (2026-12-09, owner: "the screen is stuck, no animation, no graphics, no typography")
+- **Hook to the first walk:** a long film's hook now runs up to its first walk (at most 45 s, `HOOK_MAX_LONG_S`), so the problem screen and the roadmap fill it instead of one Settings page.
+- **Search hook screen:** `problem_of` → "search": a uikit `search` card types a private query letter by letter, each letter flying to "Google" and "Apple" chips whose counters tick up.
+- **One-phone roadmap:** the "In this video" chips are the parts of Settings the walks enter (`_walk_sections`: "Search · Safari · Privacy & Security"), each on its spoken word.
+- **Camera:** the stage phone breathes (a slow push, `stage_breathe`) and punches in onto the exact switch as it flips (`stage_zoom`, 0.55), the switch drawn toward the frame's centre-left.
+- **Cards:** an explaining line with nothing else to show gets a "GOOD TO KNOW" card; data words (typed, profile, cookies, location, ads…) count as risk words.
+- **Big type:** a short punchy or data line (at most 9 words, not a step) slams in as 2-3 lines of italic display type beside the phone, a line per beat, the last in yellow (`pt_bigtype` `lines`).
+- **Engine fixes:** clip footage numbers are fixed before the page sorts shots (a host clip added at the end showed stars); a setting name split across two lines ("Duck Duck | Go") still taps.

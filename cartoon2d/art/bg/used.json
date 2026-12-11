@@ -208,5 +208,101 @@
  ],
  "cartoon2d/art/bg/baby_melon.png": [
   "baby04_toy_time_with_ms_molly"
+ ],
+ "cartoon2d/art/bg/find5e1_gate.png": [
+  "find5_ep01_piglets"
+ ],
+ "cartoon2d/art/bg/find5e1_hay.png": [
+  "find5_ep01_piglets"
+ ],
+ "cartoon2d/art/bg/find5e1_coop.png": [
+  "find5_ep01_piglets"
+ ],
+ "cartoon2d/art/bg/find5e1_pond.png": [
+  "find5_ep01_piglets"
+ ],
+ "cartoon2d/art/bg/find5e1_orchard.png": [
+  "find5_ep01_piglets"
+ ],
+ "cartoon2d/art/bg/find5e1_garden.png": [
+  "find5_ep01_piglets"
+ ],
+ "cartoon2d/art/bg/find5e1_mud.png": [
+  "find5_ep01_piglets"
+ ],
+ "cartoon2d/art/bg/find5e1_sunset.png": [
+  "find5_ep01_piglets"
+ ],
+ "cartoon2d/art/bg/find5e2_nest.png": [
+  "find5_ep02_dinos"
+ ],
+ "cartoon2d/art/bg/find5e2_ferns.png": [
+  "find5_ep02_dinos"
+ ],
+ "cartoon2d/art/bg/find5e2_lagoon.png": [
+  "find5_ep02_dinos"
+ ],
+ "cartoon2d/art/bg/find5e2_trees.png": [
+  "find5_ep02_dinos"
+ ],
+ "cartoon2d/art/bg/find5e2_dig.png": [
+  "find5_ep02_dinos"
+ ],
+ "cartoon2d/art/bg/find5e2_cliff.png": [
+  "find5_ep02_dinos"
+ ],
+ "cartoon2d/art/bg/find5e2_cave.png": [
+  "find5_ep02_dinos"
+ ],
+ "cartoon2d/art/bg/find5e2_sunset.png": [
+  "find5_ep02_dinos"
+ ],
+ "cartoon2d/art/bg/find5e3_bedroom.png": [
+  "find5_ep03_potty"
+ ],
+ "cartoon2d/art/bg/find5e3_bathroom.png": [
+  "find5_ep03_potty"
+ ],
+ "cartoon2d/art/bg/find5e3_kitchen.png": [
+  "find5_ep03_potty"
+ ],
+ "cartoon2d/art/bg/find5e3_playroom.png": [
+  "find5_ep03_potty"
+ ],
+ "cartoon2d/art/bg/find5e3_garden.png": [
+  "find5_ep03_potty"
+ ],
+ "cartoon2d/art/bg/find5e3_playground.png": [
+  "find5_ep03_potty"
+ ],
+ "cartoon2d/art/bg/find5e3_parkloo.png": [
+  "find5_ep03_potty"
+ ],
+ "cartoon2d/art/bg/find5e3_bedtime.png": [
+  "find5_ep03_potty"
+ ],
+ "cartoon2d/art/bg/find5e5_kitchen.png": [
+  "find5_ep05_fruits"
+ ],
+ "cartoon2d/art/bg/find5e5_market.png": [
+  "find5_ep05_fruits"
+ ],
+ "cartoon2d/art/bg/find5e5_vegpatch.png": [
+  "find5_ep05_fruits"
+ ],
+ "cartoon2d/art/bg/find5e5_berries.png": [
+  "find5_ep05_fruits"
+ ],
+ "cartoon2d/art/bg/find5e5_bananas.png": [
+  "find5_ep05_fruits"
+ ],
+ "cartoon2d/art/bg/find5e5_greenhouse.png": [
+  "find5_ep05_fruits"
+ ],
+ "cartoon2d/art/bg/find5e5_vineyard.png": [
+  "find5_ep05_fruits"
+ ],
+ "cartoon2d/art/bg/find5e5_picnic.png": [
+  "find5_ep05_fruits"
  ]
 }

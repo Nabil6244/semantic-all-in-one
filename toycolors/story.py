@@ -39,8 +39,8 @@ CACHE = os.path.join(ROOT, "toycolors/out/shot_cache")
 CODE = ["toycolors/story_scene.py", "toycolors/toy.py", "toycolors/kit.py", "toycolors/templates.py"]
 ACTION_FN = {"idle": "a_idle", "drive_in": "a_drive_in", "spot": "a_spot", "stuck": "a_stuck", "tow": "a_tow",
              "wash": "a_wash", "dance": "a_dance", "race": "a_race", "jump": "a_jump", "flat": "a_flat", "hide": "a_hide",
-             "template": "template_shot"}
-MIN_DUR = {"idle": 2.0, "drive_in": 3.2, "spot": 3.0, "stuck": 4.5, "tow": 6.0, "wash": 5.5, "dance": 4.0,
+             "template": "template_shot", "dig": "a_dig", "mix": "a_mix", "siren": "a_siren", "parade": "a_parade"}
+MIN_DUR = {"dig": 5.5, "mix": 6.0, "siren": 3.5, "parade": 7.0, "idle": 2.0, "drive_in": 3.2, "spot": 3.0, "stuck": 4.5, "tow": 6.0, "wash": 5.5, "dance": 4.0,
            "template": 16 * 60 / 112, "race": 6.0, "jump": 5.0, "flat": 6.5, "hide": 6.0,
            "convoy_line": 4.0, "convoy_drive": 7.5, "convoy_lift": 7.0}
 CONVOY = ("convoy_line", "convoy_drive", "convoy_lift")      # Truck Convoy shots: toycolors/convoy.py, own runner
@@ -76,7 +76,7 @@ def load(path):
     if "parts" not in st:
         st["shots"][0].setdefault("title", st["title"])
         return st
-    ep = {"title": st["title"], "set": st.get("set", "mud"), "voices": dict(st.get("voices", {})),
+    ep = {"title": st["title"], "set": st.get("set", "mud"), "goal_total": st.get("goal_total", 5), "voices": dict(st.get("voices", {})),
           "cast": dict(st.get("cast", {})), "shots": []}
     for part in st["parts"]:
         ps = load(os.path.join(os.path.dirname(os.path.abspath(path)), part))
@@ -118,13 +118,19 @@ def layout(story, mp3s):
             if ln[0] != "narrator":
                 talk.setdefault(ln[0], []).extend([[round(start + w["t0"], 3), round(start + w["t1"], 3)] for w in words])
             t = end + GAP
+        song = sh.get("song")             # {"file", "from", "to", "at"}: a sung slice of a real song plays in this shot
+        if song:
+            at = song.get("at", 0.2)
+            voice.append({"t": t_song + at, "file": os.path.join(ROOT, song["file"]), "who": "song",
+                          "text": "(song)", "song": [song.get("from", 0.0), song["to"]]})
+            t = max(t, at + song["to"] - song.get("from", 0.0) + GAP)
         dur = round(max(MIN_DUR[sh["action"]], t - GAP + TAIL, sh.get("min", 0)), 2)
         cast = []
         for cid, c in sh.get("cast", {}).items():
             cast.append({"id": cid, **story["cast"][cid], **c})
         spec = {"set": sh.get("set", story.get("set", "mud")), "dur": dur, "action": sh["action"],
                 "args": sh.get("args", {}), "cast": cast, "talk": talk, "camera": sh.get("camera", {})}
-        specs.append({"t0": round(t_song, 3), "spec": spec, "title": sh.get("title")})
+        specs.append({"t0": round(t_song, 3), "spec": spec, "title": sh.get("title"), "count": sh.get("count")})
         t_song += dur
     return specs, voice, round(t_song, 3)
 
@@ -205,19 +211,29 @@ def stills(specs, out):
 def audio(specs, voice, events, dur, out):
     L.build()
     track = np.zeros((2, int((dur + 1) * SR)))
+    songs = np.zeros_like(track)
+    duck = []
     for v in voice:
         y = L.read_audio(v["file"])
+        if v.get("song"):                 # each song slice on its own level, with short fades, and the bed goes quiet under it
+            y = y[:, int(v["song"][0] * SR):int(v["song"][1] * SR)]
+            fade = min(int(0.25 * SR), y.shape[1] // 4)
+            if fade:
+                y[:, :fade] *= np.linspace(0, 1, fade)
+                y[:, -fade:] *= np.linspace(1, 0, fade)
+            y = y * 10 ** ((-15.0 - L.lufs(y)) / 20)
+            duck.append({"t0": round(v["t"] - 0.3, 3), "t1": round(v["t"] + y.shape[1] / SR + 0.3, 3), "duck_db": -40})
         a = int(v["t"] * SR)
         n = min(y.shape[1], track.shape[1] - a)
-        track[:, a:a + n] += y[:, :n]
+        (songs if v.get("song") else track)[:, a:a + n] += y[:, :n]
     g = 10 ** ((-14.0 - L.lufs(track)) / 20)
     vp = os.path.join(out, "voice.wav")
-    L.write_wav(vp, np.clip(track * g, -1, 1))
+    L.write_wav(vp, np.clip(track * g + songs, -1, 1))
     sfx = [{"t": round(s["t0"] + e["t"], 3), "name": e["sfx"], "gain_db": -6} for s, ev in zip(specs, events) for e in ev]
     sfx += [{"t": round(s["t0"] + 0.3, 3), "name": "chime", "gain_db": -4} for s in specs if s.get("title")]
     mix({"voice": vp, "out": os.path.join(out, "mix.wav"), "duration": dur,
          "music": {"bed": "playroom", "gap_db": -10, "duck_db": -9, "fade_in": 0.5, "fade_out": 2.0},
-         "sfx": sfx, "voice_lufs": -14, "target_lufs": -14})
+         "sfx": sfx, "voice_lufs": -14, "target_lufs": -14, **({"duck_regions": duck} if duck else {})})
     return os.path.join(out, "mix.wav")
 
 
@@ -250,6 +266,17 @@ def render(story, specs, voice, dur, out, fast=False):
         a0, a1 = s["t0"] + 0.3, s["t0"] + min(3.6, s["spec"]["dur"] - 0.2)
         fc += f"[{k + 2}:v]scale={size}[t{k}];[{last}][t{k}]overlay=0:0:enable='between(t,{a0:.2f},{a1:.2f})'[g{k + 1}];"
         last = f"g{k + 1}"
+    counts = [(s["t0"], s["count"]) for s in specs if s.get("count") is not None]   # "found 3 / 5" badge
+    for j, (c0, n) in enumerate(counts):
+        c1 = counts[j + 1][0] if j + 1 < len(counts) else dur
+        if not n:
+            continue
+        cp = os.path.join(out, f"count_{j:02d}.png")
+        O.count_badge(n, story.get("goal_total", 5)).save(cp)
+        k = len(ins) // 6 + 2
+        ins += ["-loop", "1", "-t", str(dur), "-i", cp]
+        fc += f"[{k}:v]scale={size}[c{j}];[{last}][c{j}]overlay=0:0:enable='between(t,{c0:.2f},{c1:.2f})'[q{j}];"
+        last = f"q{j}"
     mp4 = os.path.join(out, {"ultra": "story_540p.mp4", True: "story_720p.mp4"}.get(fast, "story_1080p.mp4"))
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-i", mixp]
                    + ins + ["-filter_complex", fc.rstrip(";"),

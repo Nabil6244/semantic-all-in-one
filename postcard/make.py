@@ -45,6 +45,9 @@ RADIUS = 36
 YELLOW = (255, 210, 31)
 GREY = (139, 152, 165)
 TICK_BLUE = (29, 155, 240)
+# Fact-look text keeps this far from the sides: taller phones crop ~8% off each side of a
+# Shorts frame, and text at 64 px was cut off on YouTube.
+FACT_SAFE_X = 150
 
 
 def _font(name: str, size: int) -> ImageFont.FreeTypeFont:
@@ -198,7 +201,7 @@ def build_card(caption: str, name: str, handle: str, avatar: str | None,
     fact = look == "fact"
     img = Image.new("RGB", (W, H), (0, 0, 0))
     d = ImageDraw.Draw(img)
-    margin = 64 if fact else MARGIN
+    margin = FACT_SAFE_X if fact else MARGIN
 
     # header: logo, NAME + tick, @handle (centred as a block in the fact look)
     f_name = _font("Inter-Bold.ttf", 40)

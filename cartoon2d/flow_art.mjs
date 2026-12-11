@@ -113,7 +113,7 @@ ws.on("message", d => { let m; try { m = JSON.parse(String(d)); } catch { return
 await new Promise((r, j) => { ws.on("open", r); ws.on("error", j); });
 ws.send(JSON.stringify({ type: "GENERATE", prompts: prompts.join("\n"), accountIds, settings: {
   mediaKind: "image", model: "BELUGA", aspectRatio: (kind === "bg" || kind === "garden" || kind === "farm" || kind === "places") ? "IMAGE_ASPECT_RATIO_LANDSCAPE" : (kind === "props" || kind === "ep1props" || kind === "hands" || kind === "ep34props" || kind === "propsfile" || kind === "photos") ? "IMAGE_ASPECT_RATIO_SQUARE" : "IMAGE_ASPECT_RATIO_PORTRAIT",
-  imageCount: (kind === "ep1props" || kind === "ep34props" || kind === "propsfile" || kind === "photos") ? 1 : 2, autoDownload: true, ...(kind === "side" && !process.env.NOREF ? { referenceImages: [path.resolve("..", "cartoon2d", "cast", process.env.CHAR, "source.png")] } : {}), outputDir: outDir, folder: kind, generationMode: "rpc", delayMin: 2, delayMax: 4, refreshFrequency: 50 } }));
+  imageCount: process.env.IMG_COUNT ? Number(process.env.IMG_COUNT) : ((kind === "ep1props" || kind === "ep34props" || kind === "propsfile" || kind === "photos") ? 1 : 2), autoDownload: true, ...(kind === "side" && !process.env.NOREF ? { referenceImages: [path.resolve("..", "cartoon2d", "cast", process.env.CHAR, "source.png")] } : {}), outputDir: outDir, folder: kind, generationMode: "rpc", delayMin: 2, delayMax: 4, refreshFrequency: 50 } }));
 const deadline = Date.now() + 10 * 60 * 1000;
 while (!done && Date.now() < deadline) await new Promise(r => setTimeout(r, 1000));
 fs.writeFileSync(path.join(outDir, `${kind}_results.json`), JSON.stringify(res, null, 1));

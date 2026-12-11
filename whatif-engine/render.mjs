@@ -90,6 +90,7 @@ async function main() {
       s.kind = 'plate';
     }
   }
+  spec.shots?.forEach((s, i) => { s.i = i; });   // the footage number of each shot, shared by the cutter and the page (page.js)
   const cutter = createCutter({ spec, mediaDir: mediaDirOf(spec, specDir), ffmpeg: spec.ffmpeg || 'ffmpeg' });
   if (cutter.problems.length) { cutter.cleanup(); throw new Error(`footage: ${cutter.problems.join('; ')}`); }
   const server = await startServer(spec, specDir, cutter);

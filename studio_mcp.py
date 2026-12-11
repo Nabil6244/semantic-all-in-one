@@ -118,7 +118,7 @@ def job_status(job: str, log_lines: int = 15) -> str:
         info = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         info = {}
-    if info.get("kind") == "ai_director":
+    if info.get("kind") in ("ai_director", "home_countdown"):
         return json.dumps(_ai_status(p, info, max(0, min(int(log_lines), 80))), indent=2)
     st = M.read_status(p) or {"state": "starting"}
     st["job"] = p.name
@@ -139,7 +139,8 @@ def list_jobs(limit: int = 10) -> str:
     for p in sorted(JOBS_DIR.glob("ai_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:5]:
         try:
             st = _ai_status(p, json.loads(p.read_text(encoding="utf-8")), 0)
-            rows.append({"job": p.name, "state": st["state"], "step": "AI Director", "video": st.get("video", "")})
+            rows.append({"job": p.name, "state": st["state"], "step": "Home Countdown" if p.name.startswith("ai_hc_") else "AI Director",
+                         "video": st.get("video", "")})
         except (OSError, ValueError, KeyError):
             pass
     batches = sorted(JOBS_DIR.glob("batch_*_report.txt"), key=lambda p: p.stat().st_mtime, reverse=True)[:3]
@@ -236,6 +237,46 @@ def start_ai_director(script: str, voice: str = "", look_pack: str = "doodle_dar
                        "next": "check it with job_status (it takes a while: the AI plans, draws and renders every scene)"}, indent=2)
 
 
+def start_home_countdown(topic: str = "", links: str = "", folder: str = "", count: int = 10, talking: str = "flow",
+                         preview: bool = False, out: str = "") -> str:
+    """Home Countdown headless: python -m home_countdown.runner (houses -> script -> voice -> host -> render)."""
+    folder = _path(folder)
+    if not (topic or links or folder):
+        raise ValueError("give a topic (e.g. '10 cheapest homes in Texas'), Zillow links, or a folder of houses")
+    if folder and not Path(folder).is_dir():
+        raise ValueError(f"folder not found: {folder}")
+    if talking not in ("flow", "clips", "off"):
+        raise ValueError("talking must be flow, clips or off")
+    if not folder:
+        from home_countdown import listings
+        if not listings.api_key():
+            raise ValueError("no RealtyAPI key: the user adds it in the app (Research tab, RealtyAPI box), or give a folder of houses")
+    JOBS_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    name = "".join(c if c.isalnum() else "_" for c in (topic or "houses"))[:40]
+    project = Path(_path(out)) if out else Path.home() / "Downloads" / M.APP_NAME / f"Home_Countdown_{stamp}_{name}"
+    project.mkdir(parents=True, exist_ok=True)
+    cmd = [sys.executable, "-u", "-m", "home_countdown.runner", topic, "--count", str(int(count or 10)), "--talking", talking,
+           "--out", str(project / "final.mp4")]
+    if links:
+        cmd += ["--links", links]
+    if folder:
+        cmd += ["--folder", folder]
+    if preview:
+        cmd += ["--preview"]
+    job = JOBS_DIR / f"ai_hc_{stamp}.json"
+    log = job.with_suffix(".log")
+    job.write_text(json.dumps({"kind": "home_countdown", "project": str(project), "started": time.time(), "command": cmd}, indent=2),
+                   encoding="utf-8")
+    proc = _spawn(cmd, env=dict(os.environ, PYTHONUNBUFFERED="1"), log=log)
+    _pid_file(job).write_text(str(proc.pid), encoding="utf-8")
+    time.sleep(3)
+    if proc.poll() not in (None, 0):
+        raise ValueError("Home Countdown did not start:\n" + "\n".join(_tail(log, 20)))
+    return json.dumps({"job": job.name, "project": str(project), "video": str(project / "final.mp4"), "log": str(log), "pid": proc.pid,
+                       "next": "check it with job_status (houses, voice, host clips, then the render)"}, indent=2)
+
+
 def _alive(pid: int) -> bool:
     if os.name == "nt":
         out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}"], capture_output=True, text=True, timeout=20).stdout
@@ -313,6 +354,12 @@ TOOLS = {
                           "for job_status / stop_job.",
                           {"script": S, "voice": S, "look_pack": S, "agent": S, "minutes": N, "model": S, "notes": S, "out": S},
                           ["script"]),
+    "start_home_countdown": (start_home_countdown, "Make a Home Countdown video ('Top 10 homes for sale' with a talking host) headless: "
+                             "topic like '10 cheapest homes in Texas' (the app finds the listings with RealtyAPI), or links (Zillow listing "
+                             "links, comma separated), or folder (one sub-folder per house: photos + facts.json). talking: flow (host says his "
+                             "own lines, uses Flow video credits), clips, or off. Only call this when the user asked for the video. Returns a "
+                             "job id for job_status / stop_job.",
+                             {"topic": S, "links": S, "folder": S, "count": I, "talking": S, "preview": B, "out": S}, []),
     "techhelp_script_prompt": (techhelp_script_prompt, "The writer prompt for a long (8-15 min) Tech Help script in the Call Spencer style: the recipe "
                                "(hook with a payoff saved for the end, a tour of every related setting in order, re-hook, short outro), the word budget "
                                "and the exact settings stops the film can show for the topic. Write the script from it yourself, then call "

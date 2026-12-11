@@ -31,8 +31,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LINA, NIA, POPPY, TOBI, ROSIE, FIZZ, PIP, DOT = "lina", "nia", "poppy", "tobi", "rosie", "fizz", "pip", "dot"
+MOLLY = "molly"                      # Ms Molly (Ch1/Ch2 host), the toddler "Find the 5" host from 2026-12-10
 CAST = {   # height (share of the world height), head tilt, the hand that holds things, Edge voice, rate, pitch
     LINA: (0.7, 0.35, "sl", "en-US-AvaNeural", "-4%", "+0Hz"),
+    MOLLY: (0.7, 0.35, "sl", "en-US-AvaNeural", "-4%", "+6Hz"),
     NIA: (0.55, 0.5, "sl", "en-US-AnaNeural", "-2%", "-6Hz"),
     POPPY: (0.55, 0.5, "sr", "en-US-AnaNeural", "+2%", "+4Hz"),
     TOBI: (0.4, 0.9, "sr", "en-US-AnaNeural", "+8%", "-16Hz"),

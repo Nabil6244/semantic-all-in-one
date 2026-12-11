@@ -29,7 +29,7 @@ RHUBARB = (_TOOLS / "Rhubarb-Lip-Sync-1.14.0-Windows" / "rhubarb.exe" if sys.pla
            else _TOOLS / "Rhubarb-Lip-Sync-1.14.0-macOS" / "rhubarb")
 PASS = ("act", "also", "cam", "card", "card_at", "pic", "sfx", "place", "hold", "drop", "give", "title", "endcard", "chapter",
         "word_cards", "chant", "go", "run", "game", "your_turn", "face", "hand", "fx", "tr", "goal", "map", "find", "found", "calm", "teaser", "sign",
-        "lost", "beat", "setback", "waiting", "funny")
+        "lost", "beat", "setback", "waiting", "funny", "song")
 
 
 def sig(*parts):
@@ -87,6 +87,26 @@ VOICE_FX = ",".join([
 FX_TAG = "fx2"                                   # bump when VOICE_FX changes: cached wavs are re-made, the mp3s are reused
 
 
+def song_wav(src, wav):
+    """A finished sung song (e.g. ACE-Step from acemusic.ai) as a dialogue clip: no voice effects, brought to the Edge
+    voices' level so the mixer treats it like speech (its own music comes with it; mix.py drops the bed under it)."""
+    if not wav.exists():
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(src), "-af", "loudnorm=I=-24:TP=-2:LRA=11",
+                        "-ar", str(SR), "-ac", "2", str(wav)], check=True)
+
+
+def song_words(wav, lyrics, out_json):
+    """Word timings of a sung song (Whisper, lyrics as the hint), cached next to the clip."""
+    if out_json.exists():
+        return json.loads(out_json.read_text())
+    import whisper_backend as wb
+    segs, _ = wb.transcribe(str(wav), "small", language="en", log=lambda *a: None, initial_prompt=lyrics[:400])
+    words = [{"text": w.word.strip(), "t0": round(w.start, 3), "t1": round(w.end, 3)} for s in segs for w in (s.words or [])
+             if w.word.strip()]
+    out_json.write_text(json.dumps(words))
+    return words
+
+
 def to_wav(mp3, wav):
     if not wav.exists():
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(mp3), "-af", VOICE_FX, "-ar", str(SR), "-ac", "1", str(wav)], check=True)
@@ -132,11 +152,19 @@ def main():
     beat = 60.0 / bpm
     lines = script["lines"]
     # 1) every (line, speaker) voice, in parallel
-    jobs = []
+    jobs, songs = [], []
     for i, ln in enumerate(lines):
         whos = ln["who"] if isinstance(ln["who"], list) else [ln["who"]]
         ln["_whos"] = whos
         ln["_parts"] = []
+        if ln.get("song"):                       # a real sung song: one clip for everyone on the line, no Edge voice
+            src = (ROOT / ln["song"]) if not Path(ln["song"]).is_absolute() else Path(ln["song"])
+            key = sig("song", str(src), src.stat().st_size)
+            j = {"text": ln["text"], "song": src, "wav": cache / f"{key}_song.wav", "key": key, "who": whos[0]}
+            song_wav(src, j["wav"])
+            ln["_parts"].append(j)
+            songs.append(j)
+            continue
         for w in whos:
             v = voices[w]
             key = sig(ln["text"], v)
@@ -151,6 +179,12 @@ def main():
     for ln in lines:
         if not ln.get("chant"):
             continue
+        if ln.get("song"):                       # sung songs keep their own timing: beats from the song's bpm
+            j = ln["_parts"][0]
+            d = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(j["wav"])]))
+            b = 60.0 / float(ln.get("song_bpm", bpm))
+            j["chant"] = {"beat": b, "beats": int(d / b), "words": song_words(j["wav"], ln["text"], j["wav"].with_suffix(".words.json"))}
+            continue
         for j in ln["_parts"]:
             words = json.loads(j["mp3"].with_suffix(".words.json").read_text())
             cw = cache / f"{j['key']}_chant{int(bpm)}.wav"
@@ -158,8 +192,8 @@ def main():
             j["wav"], j["chant"] = cw, res
     # 3) mouths for every clip, in parallel
     with ThreadPoolExecutor(6) as ex:
-        cues = list(ex.map(lambda j: mouths(j["wav"], j["text"], j["wav"].with_suffix(".mouth.json")), jobs))
-    for j, c in zip(jobs, cues):
+        cues = list(ex.map(lambda j: mouths(j["wav"], j["text"], j["wav"].with_suffix(".mouth.json")), jobs + songs))
+    for j, c in zip(jobs + songs, cues):
         j["cues"] = c
     # 4) timeline
     t = float(script.get("lead_in", 0.8))
@@ -176,6 +210,8 @@ def main():
                 "wavs": [str(j["wav"]) for j in ln["_parts"]],
                 "cues_by": {j["who"]: [{"t0": round(t + c["start"], 3), "t1": round(t + c["end"], 3), "shape": c["value"]} for c in j["cues"]]
                             for j in ln["_parts"]}}
+        if ln.get("song"):                           # everyone on a sung line mouths the same song
+            item["cues_by"] = {w: item["cues_by"][ln["_whos"][0]] for w in ln["_whos"]}
         for k in PASS:
             if k in ln:
                 item[k] = ln[k]

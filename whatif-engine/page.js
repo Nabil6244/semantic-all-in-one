@@ -13,8 +13,10 @@ const W = spec.width, H = spec.height;
 // never stop on a bad shot or layer: it is repaired or left out, and every repair is reported (render.mjs prints the warnings)
 const warnings = [];
 const warn = (m) => { if (warnings.length < 200) warnings.push(m); console.warn(`[whatif] ${m}`); };
+// a clip's frames are served as /footage/<its number>/<k>.jpg (cutter.mjs): the number is the shot's place in the spec as written, fixed
+// before sanitizeShots sorts the shots -- numbered after the sort, a host clip added at the end asked for another shot's frames (404 -> plate)
+spec.shots.forEach((s, i) => { if (s.i == null) s.i = i; });
 for (const m of sanitizeShots(spec)) warn(m);
-spec.shots.forEach((s, i) => { s.i = i; });   // a clip's frames are served as /footage/<its index in spec.shots>/<k>.jpg (cutter.mjs)
 await Promise.all(['900 30px StarMapSans', '700 30px TMSans', '600 30px TMSans', '600 30px WIMono', '700 30px WIMono'].map((f) => document.fonts.load(f)));
 
 const out = document.createElement('canvas'); out.width = W; out.height = H;

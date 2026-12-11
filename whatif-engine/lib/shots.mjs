@@ -75,7 +75,8 @@ export function driftAt(s, t) {
 
 /** Which video shots need frames cut, and from where (see cutter.mjs). */
 export function videoShots(spec) {
-  return (spec.shots || []).map((s, i) => ({ s, i })).filter(({ s }) => s.kind === 'video');
+  // a shot's footage number is fixed once, in file order (render.mjs), and kept when the page sorts the shots (sanitizeShots)
+  return (spec.shots || []).map((s, i) => ({ s, i: s.i ?? i })).filter(({ s }) => s.kind === 'video');
 }
 export function clipFrameIndex(s, t, fps) {
   const sp = s.speed || 1;

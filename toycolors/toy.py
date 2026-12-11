@@ -15,7 +15,8 @@ from mathutils import Vector
 
 from toycolors import kit
 
-NAMES = {"fire": "Rolly", "bus": "Toot", "dump": "Bumpy", "tanker": "Splash", "crane": "Hooky", "car": "Zip"}
+NAMES = {"fire": "Rolly", "bus": "Toot", "dump": "Bumpy", "tanker": "Splash", "crane": "Hooky", "car": "Zip",
+         "digger": "Diggy", "mixer": "Mixie", "ambulance": "Medi"}
 
 
 # ================================================================ look
@@ -264,7 +265,7 @@ def blink(v, t_frame, dur=5):
 # ================================================================ chibi vehicles
 def chibi(kind, rgb, loc=(0, 0, 0), yaw=0.0, name=None, monster=False, iris=(0.15, 0.45, 0.85), rim=None,
           decal_name=True, art=True):
-    """kind: fire, bus, dump, tanker, crane, car. monster=True lifts it on huge tyres with a coloured chassis."""
+    """kind: fire, bus, dump, tanker, crane, car, digger, mixer, ambulance. monster=True lifts it on huge tyres with a coloured chassis."""
     root = kit.empty(name or kind, loc)
     root.rotation_euler = (0, 0, yaw)
     v = kit.Vehicle(kind, root)
@@ -314,7 +315,9 @@ def chibi(kind, rgb, loc=(0, 0, 0), yaw=0.0, name=None, monster=False, iris=(0.1
     # roof beacon
     kit.cyl("beacon_base", (front - 0.45, 0, roof_z + 0.02), 0.08, 0.04, grey, verts=20, parent=up)
     kit.sphere("beacon", (front - 0.45, 0, roof_z + 0.06), 0.075,
-               kit.mat("beacon_glow", (1.0, 0.45, 0.05), rough=0.15, emit=3.0), scale=(1, 1, 0.9), parent=up, segs=20)
+               kit.mat("beacon_glow" + ("_blue" if kind == "ambulance" else ""),
+                       (0.1, 0.35, 1.0) if kind == "ambulance" else (1.0, 0.45, 0.05), rough=0.15, emit=3.0),
+               scale=(1, 1, 0.9), parent=up, segs=20)
     if decal_name:
         nm = NAMES.get(kind, kind.title()) if name is None else name
         for sy in (-1, 1):
@@ -385,6 +388,46 @@ def _rear(kind, v, body, dark, up):
         for k in range(7):
             kit.box("boom_strut", (0.15 + k * 0.2, 0, 0), (0.03, 0.26, 0.06), yel, 0.01, boom)
         v.parts["turret"], v.parts["boom"] = turret, boom
+    elif kind == "digger":                       # excavator arm on a turret: boom up, stick down, bucket (dig action)
+        sbox("dig_deck", (-0.45, 0, 0.92), (0.86, 1.0, 0.12), dark, 0.03, up)
+        turret = kit.empty("turret", (-0.45, 0, 1.0), up)
+        turret.rotation_euler = (0, 0, math.pi)  # the arm reaches out behind, so it never hides the face
+        sbox("dig_house", (0, 0, 0.2), (0.6, 0.7, 0.4), body, 0.1, turret)
+        arm = plastic("arm_dark", (0.18, 0.18, 0.2), rough=0.4)
+        boom = kit.empty("boom", (0.0, 0, 0.36), turret)
+        boom.rotation_euler = (0, math.radians(-40), 0)
+        sbox("boom_beam", (0.55, 0, 0), (1.1, 0.16, 0.16), body, 0.05, boom)
+        stick = kit.empty("stick", (1.1, 0, 0), boom)
+        stick.rotation_euler = (0, math.radians(95), 0)
+        sbox("stick_beam", (0.42, 0, 0), (0.84, 0.13, 0.13), body, 0.04, stick)
+        for sy in (-0.1, 0.1):
+            kit.cyl("piston", (0.5, sy, 0.12), 0.03, 0.7, arm, verts=12, rot=(0, math.radians(90), 0), parent=boom)
+        bucket = kit.empty("bucket", (0.84, 0, 0), stick)
+        sbox("bucket_back", (0.1, 0, 0), (0.08, 0.42, 0.3), arm, 0.03, bucket)
+        sbox("bucket_floor", (0.22, 0, -0.14), (0.28, 0.42, 0.06), arm, 0.02, bucket)
+        for k in range(4):
+            sbox("tooth", (0.38, -0.15 + k * 0.1, -0.14), (0.06, 0.04, 0.05), arm, 0.01, bucket)
+        v.parts["turret"], v.parts["boom"], v.parts["stick"], v.parts["bucket"] = turret, boom, stick, bucket
+    elif kind == "mixer":                        # a tilted striped drum that turns (mix action)
+        sbox("mix_deck", (-0.45, 0, 0.9), (0.86, 1.0, 0.1), dark, 0.03, up)
+        piv = kit.empty("drum_pivot", (-0.42, 0, 1.32), up)
+        piv.rotation_euler = (0, math.radians(-14), 0)
+        drum = kit.empty("drum", (0, 0, 0), piv)
+        d = kit.cyl("drum_body", (0, 0, 0), 0.42, 0.92, body, verts=48, rot=(0, math.radians(90), 0), parent=drum,
+                    bevel=0.16)
+        soft(d, 1)
+        for k, x in enumerate((-0.3, -0.1, 0.1, 0.3)):
+            kit.cyl("drum_stripe", (x, 0, 0), 0.43, 0.06, white if k % 2 else dark, verts=48,
+                    rot=(math.radians(18), math.radians(90), 0), parent=drum)
+        kit.cyl("chute", (-0.55, 0, -0.18), 0.1, 0.3, dark, verts=16, rot=(0, math.radians(60), 0), parent=piv)
+        v.parts["drum"] = drum
+    elif kind == "ambulance":                    # a tall white box with red stripes and red crosses
+        sbox("amb_box", (-0.45, 0, 1.18), (0.9, 1.04, 0.86), body, 0.16, up)
+        red = plastic("amb_red", (0.9, 0.06, 0.06), rough=0.3)
+        for sy in (-1, 1):
+            kit.box("amb_stripe", (-0.1, sy * 0.53, 0.9), (1.7, 0.012, 0.09), red, 0.0, up)
+            kit.box("cross_v", (-0.45, sy * 0.525, 1.32), (0.1, 0.012, 0.34), red, 0.0, up)
+            kit.box("cross_h", (-0.45, sy * 0.525, 1.32), (0.34, 0.012, 0.1), red, 0.0, up)
     elif kind == "car":
         pass
 
@@ -647,7 +690,8 @@ def ball(colour, loc, r=0.45, parent=None, name="ball"):
 # ================================================================ one entry point for templates
 SPOKEN = {"car": "car", "bus": "bus", "dump": "dump truck", "monster": "monster truck", "tanker": "water truck",
           "crane": "crane truck", "fire": "fire truck"}
-TOP = {"car": 1.62, "bus": 1.68, "dump": 1.62, "tanker": 1.62, "crane": 1.62, "fire": 1.7, "monster": 2.05}
+TOP = {"car": 1.62, "bus": 1.68, "dump": 1.62, "tanker": 1.62, "crane": 1.62, "fire": 1.7, "monster": 2.05,
+       "digger": 1.7, "mixer": 1.75, "ambulance": 1.66}
 
 
 def vehicle(kind, rgb, loc=(0, 0, 0), yaw=0.0, name=None, rim=None, iris=None, **_):

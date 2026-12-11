@@ -657,6 +657,8 @@ def align_rows(rows, whisper_words):
 
     results[-1]["end_time"] = max(results[-1]["end_time"], audio_end)
 
+    _retime_short_rows(results, row_words, whisper_words)
+
     # Guard against zero/negative durations from rounding
     min_dur = 0.15
     for r in results:
@@ -673,6 +675,74 @@ def align_rows(rows, whisper_words):
         print("       (still monotonic/proportional, but spot-check these if timing looks off)")
 
     return results, audio_end
+
+
+def _retime_short_rows(results, row_words, whisper_words):
+    """Repair pass for rows the anchor walk left far shorter than their words need (2026-12-09, Reko Diq: 15 of 148
+    Urdu rows under 1.5 s). A row's key word also said in the row before (گاڑی) anchors the next row too early, and
+    rows over a stretch Whisper skipped get squeezed together. A word-by-word sequence match of the whole script
+    against the transcript gives each row's start; a run of short rows takes those starts when they fit between its
+    neighbours. Rows that already land are left as they are."""
+    import difflib
+
+    n = len(results)
+    if n < 2 or not whisper_words:
+        return
+    toks, owner, first_tok = [], [], []
+    for r, words in enumerate(row_words):
+        first_tok.append(len(toks))
+        for w in words:
+            toks.append(normalize_word(w))
+            owner.append(r)
+    heard = [normalize_word(w[0]) for w in whisper_words]
+    seq = [None] * n
+    for a, b, size in difflib.SequenceMatcher(None, toks, heard, autojunk=False).get_matching_blocks():
+        for k in range(size):
+            r = owner[a + k]
+            if seq[r] is None:
+                seq[r] = whisper_words[max(0, b + k - (a + k - first_tok[r]))][1]
+    # rows the match missed (a stretch Whisper skipped): shared out by word count between matched rows
+    known = [r for r in range(n) if seq[r] is not None]
+    if not known:
+        return
+    for r in range(n):
+        if seq[r] is None:
+            lo = max((k for k in known if k < r), default=None)
+            hi = min((k for k in known if k > r), default=None)
+            if lo is None or hi is None:
+                continue
+            words_lo_hi = sum(len(row_words[k]) for k in range(lo, hi)) or 1
+            seq[r] = seq[lo] + (seq[hi] - seq[lo]) * sum(len(row_words[k]) for k in range(lo, r)) / words_lo_hi
+    total_words = sum(len(w) for w in row_words) or 1
+    sec_per_word = max(0.05, (whisper_words[-1][2] - whisper_words[0][1]) / total_words)
+
+    def short(r):
+        need = len(row_words[r]) * sec_per_word
+        return results[r]["end_time"] - results[r]["start_time"] < max(0.5, 0.45 * need)
+
+    r = 0
+    while r < n:
+        if not short(r):
+            r += 1
+            continue
+        q = r
+        while q + 1 < n and short(q + 1):
+            q += 1
+        bounds = seq[r:q + 2] if q + 1 < n else seq[r:q + 1] + [results[q]["end_time"]]
+        ok = all(b is not None for b in bounds) and all(bounds[k + 1] - bounds[k] >= 0.3 for k in range(len(bounds) - 1))
+        if ok and r > 0:
+            ok = bounds[0] >= results[r - 1]["start_time"] + 0.3
+        if ok and q + 1 < n:
+            ok = bounds[-1] <= results[q + 1]["end_time"] - 0.3
+        if ok:
+            for k in range(r, q + 1):
+                results[k]["start_time"] = bounds[k - r]
+                results[k]["end_time"] = bounds[k - r + 1]
+            if r > 0:
+                results[r - 1]["end_time"] = min(results[r - 1]["end_time"], bounds[0])
+            if q + 1 < n:
+                results[q + 1]["start_time"] = max(results[q + 1]["start_time"], bounds[-1])
+        r = q + 1
 
 
 # ---------- step 0: flatten Images/ subfolders ----------

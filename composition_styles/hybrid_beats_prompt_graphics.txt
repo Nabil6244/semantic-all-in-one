@@ -195,6 +195,13 @@ PICTURES AND CLIPS (asset)
   stock_image:<description>. Concrete and visual ("aerial view of a flash flood filling
   a dry riverbed", not "water"). Never a person's name or a brand. youtube_video:<description>
   at most once or twice, for a real event or historical scene. Never use Flow sources.
+- A shot of a named city, landmark, river, building or battle site carries its real name and
+  state in the description ("the Reno Arch at night in Reno Nevada", "Truckee River through
+  downtown Reno Nevada"). The app then takes only a picture that is of that place (a real
+  Wikimedia Commons photo when stock has none), never another city's. Never leave the place
+  out of a place shot: "downtown casino at night" comes back as Las Vegas.
+- The video's own city is named in the opening footage and in at least one picture of every
+  section, so viewers see the real place, not look-alikes.
 - Do not repeat the same description or idea twice.
 
 LIMITS (the app checks these)

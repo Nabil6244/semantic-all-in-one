@@ -45,6 +45,12 @@ def events(ln):
     return ev
 
 
+def is_goal(v, pic):
+    """A found/lost item counts for the goal when it is the goal picture or one of its family (goal "piglet" takes
+    piglet_red, piglet_blue...: each found item can look different, the count is shared)."""
+    return bool(pic) and isinstance(v, str) and (v == pic or v.startswith(pic + "_"))
+
+
 def busy(ln):
     """Talk that still shows something (an action, a picture or a word card)."""
     return bool(events(ln) or ln.get("card") or (ln.get("act") and ln.get("act") not in ("talk", None)))
@@ -70,7 +76,7 @@ def check(story, tl, script=None):
             if ln["start"] - last > MAX_QUIET:
                 probs.append(f"nothing new {_mmss(last)}-{_mmss(ln['start'])} ({ln['start'] - last:.0f} s): add a game, picture, "
                              "move or your-turn")
-            last = ln["start"]
+            last = ln["end"] if ln.get("song") else ln["start"]     # a sung song keeps them busy to its end
     if total - last > MAX_QUIET + 25:
         probs.append(f"nothing new from {_mmss(last)} to the end")
     # talking with nothing to see
@@ -83,7 +89,8 @@ def check(story, tl, script=None):
         elif run0 is None:
             run0 = ln["start"]
     # your turn
-    turns = [ln["start"] for ln in lines if ln.get("your_turn")]
+    turns = sorted([ln["start"] for ln in lines if ln.get("your_turn")]
+                   + [ln["end"] for ln in lines if ln.get("your_turn") and ln.get("song")])   # singing along lasts the song
     prev = 0.0
     for t in turns + [total]:
         if t - prev > MAX_NO_TURN and not (t == total and total - prev < MAX_NO_TURN + 40):
@@ -127,8 +134,8 @@ def check(story, tl, script=None):
         gl = story.get("goal") or {}
         if not gl.get("pic") or not gl.get("n"):
             probs.append("no goal counter: the render json needs \"goal\": {\"pic\": ..., \"n\": ...}")
-        found = [ln for ln in lines if ln.get("found") == gl.get("pic")]
-        n_lost = sum(1 for ln in lines if ln.get("lost") == gl.get("pic"))   # a setback loses one; it is found again
+        found = [ln for ln in lines if is_goal(ln.get("found"), gl.get("pic"))]
+        n_lost = sum(1 for ln in lines if is_goal(ln.get("lost"), gl.get("pic")))   # a setback loses one; it is found again
         if gl.get("n") and len(found) - n_lost != gl["n"]:
             probs.append(f"goal says {gl.get('n')} {gl.get('pic')}s but {len(found) - n_lost} are found"
                          + (f" ({len(found)} finds, {n_lost} lost again)" if n_lost else ""))
@@ -142,7 +149,7 @@ def check(story, tl, script=None):
                 probs.append(f"stop '{name}' {_mmss(t0)} has no ride or game")
             if not any(ln.get("your_turn") and (ln.get("card") or ln.get("pic")) for ln in inside):
                 probs.append(f"stop '{name}' {_mmss(t0)} has no learning moment (a card or picture with your_turn)")
-            if gl.get("pic") and not any(ln.get("found") == gl["pic"] for ln in inside):
+            if gl.get("pic") and not any(is_goal(ln.get("found"), gl["pic"]) for ln in inside):
                 notes.append(f"stop '{name}' finds no {gl['pic']}")
         probs += story_problems(story, lines, stops, total)
     # calm, teaser, end screen
@@ -189,7 +196,7 @@ def story_problems(story, lines, stops, total):
     for name, t0, t1 in stops:
         inside = [ln for ln in lines if t0 <= ln["start"] < t1]
         fi = next((i for i, ln in enumerate(inside) if ln.get("find")), None)
-        fo = next((i for i, ln in enumerate(inside) if pic and ln.get("found") == pic), None)
+        fo = next((i for i, ln in enumerate(inside) if pic and is_goal(ln.get("found"), pic)), None)
         if fo is None:
             continue
         if fi is None:

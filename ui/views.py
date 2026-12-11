@@ -27,6 +27,20 @@ from .widgets import (
 )
 
 
+def _logical_width(widget, event=None) -> int:
+    """Page width in CustomTkinter units. Tk reports real screen pixels, but CTk multiplies every padx by the
+    display scaling (125-150 % on most Windows PCs), so padding worked out from raw pixels was scaled twice and
+    pushed the page off the right edge on Windows. A width already in CTk units (logical=True) is kept."""
+    width = int(getattr(event, "width", 0) or widget.winfo_width())
+    if getattr(event, "logical", False) or width <= 1:
+        return width
+    try:
+        scale = float(widget._get_widget_scaling()) or 1.0
+    except Exception:
+        scale = 1.0
+    return int(width / scale)
+
+
 class _BaseView(ctk.CTkFrame):
     """A page: header row (whatever the subclass grids at row 0) above one
     scrolling body. On wide windows both are held to a readable measure
@@ -57,7 +71,7 @@ class _BaseView(ctk.CTkFrame):
         if _ctk_perf.resizing():   # window edge being dragged: re-pad once it settles, not on every step
             _ctk_perf.after_settle(("fit", id(self)), self._fit_measure)
             return
-        width = int(getattr(event, "width", 0) or self.winfo_width())
+        width = _logical_width(self, event)
         if width <= 1:
             return
         side = max(T.PAD_LG + 8, (width - T.CONTENT_MAX_W) // 2 // 8 * 8)   # 8 px steps: no relayout per pixel of a window drag
@@ -476,7 +490,7 @@ class ScriptView(ctk.CTkFrame):
         if _ctk_perf.resizing():   # window edge being dragged: re-pad once it settles, not on every step
             _ctk_perf.after_settle(("fit", id(self)), self._fit_measure)
             return
-        width = int(getattr(event, "width", 0) or self.winfo_width())
+        width = _logical_width(self, event)
         if width <= 1:
             return
         side = max(T.PAD_LG + 8, (width - T.CONTENT_MAX_W) // 2 // 8 * 8)   # 8 px steps: no relayout per pixel of a window drag
@@ -1995,11 +2009,11 @@ class VisualDirectorView(_BaseView):
 
         from . import style_side
 
-        width = int(getattr(event, "width", 0) or self.winfo_width())
+        width = _logical_width(self, event)
         self.sync_side(width)   # no-op unless the column must appear/disappear (then it re-pads once itself)
         if self._side_on:
             width -= style_side.WIDTH + 18
-        super()._fit_measure(SimpleNamespace(width=width))
+        super()._fit_measure(SimpleNamespace(width=width, logical=True))
 
 
 class VisualPlanView(ctk.CTkFrame):

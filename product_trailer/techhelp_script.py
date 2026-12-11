@@ -90,6 +90,20 @@ THEMES: Dict[str, Dict[str, List[Dict[str, Any]]]] = {
             _s("power", "Google > All services > Ads > Delete advertising ID", "delete", "the ID that ties ads to you"),
         ],
     },
+    "search": {
+        "ios": [
+            _s("hidden", "Search > Share My Searches", "off", "sends Apple what you type into Safari, Siri and Spotlight (Apple calls it Help Apple Improve Search)"),
+            _s("hidden", "Search > Show Related Content", "off", "your search is sent out to fetch web results and suggestions"),
+            _s("easy", "Search > Show Recent Searches", "off", "anyone holding your phone sees what you searched last"),
+            _s("important", "Apps > Safari > Search Engine Suggestions", "off", "every letter you type goes to Google before you even press Go"),
+            _s("important", "Apps > Safari > Safari Suggestions", "off", "what you type is also sent to Apple for suggestions"),
+            _s("important", "Apps > Safari > Search Engine > DuckDuckGo", "on", "a search engine that doesn't keep a profile of your searches (optional)"),
+            _s("hidden", "Apps > Safari > Preload Top Hit", "off", "Safari opens the top result in the background before you tap it"),
+            _s("important", "Privacy & Security > Analytics & Improvements > Share iPhone Analytics", "off", "usage data sent to Apple"),
+            _s("important", "Privacy & Security > Apple Advertising > Personalized Ads", "off", "what you search in the App Store can shape the ads Apple shows you"),
+            _s("payoff", "Apps > Safari > Clear History and Website Data", "delete", "wipes the searches already saved on the phone"),
+        ],
+    },
     "battery": {
         "ios": [
             _s("easy", "Battery > Low Power Mode", "on", "tip one, if you're losing battery right now"),
@@ -152,6 +166,7 @@ THEMES: Dict[str, Dict[str, List[Dict[str, Any]]]] = {
 TOPIC_WORDS = {
     "listening": ("listen", "listening", "listens", "microphone", "mic", "siri", "bixby", "hey google", "spying", "eavesdrop", "recording"),
     "tracking": ("track", "tracking", "tracks", "location", "follow", "following", "whereabouts", "ads", "advertising"),
+    "search": ("search", "searches", "searching", "spotlight", "search engine", "google search", "browsing", "browser history", "safari"),
     "battery": ("battery", "drain", "draining", "charge", "charging"),
     "ai": ("ai", "apple intelligence", "galaxy ai", "gemini", "smart features", "artificial intelligence"),
     "spam": ("spam", "scam", "robocall", "robocalls", "unknown callers", "calls", "texts"),

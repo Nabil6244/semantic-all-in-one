@@ -126,18 +126,83 @@ def _sharpness(path: Path) -> float:
     return float(lap.var()) * (1.0 if 25 < mean < 170 else 0.4) * (0.6 + dark) * (0.5 + float(mid.std()) / 64)
 
 
+THUMB_WORDS = {
+    "Rewire Your Mind": "REWIRE YOUR MIND", "Take Back Control Of Your Life": "TAKE BACK CONTROL",
+    "Conquer Your Fear": "CONQUER YOUR FEAR", "Build Unbreakable Self-Discipline": "UNBREAKABLE DISCIPLINE",
+    "Let Go Of Your Old Self": "LET IT GO", "Master Your Stress": "MASTER YOUR STRESS",
+    "Master Your Dopamine": "MASTER YOUR DOPAMINE", "Rewire Your Mind For Success": "REWIRE FOR SUCCESS",
+    "Reach Your True Potential": "YOUR TRUE POTENTIAL", "Rebuild Yourself": "REBUILD YOURSELF",
+}
+
+
+def thumb_words(theme_phrase: str) -> str:
+    """Short, whole-sense thumbnail words for a title theme ('Take Back Control Of Your Life' -> 'TAKE BACK CONTROL')."""
+    return THUMB_WORDS.get(theme_phrase) or " ".join(theme_phrase.upper().split()[:3])
+
+
+def _vision(frames: Sequence[Path]) -> Dict[str, Dict]:
+    """path -> {'faces': [...], 'text': covered fraction}; empty when macOS Vision is not available."""
+    from . import vision_faces
+    return vision_faces.analyse(frames)
+
+
+def _main_face_prints(info: Dict[str, Dict]):
+    """The face seen most across the frames (the camera follows whoever talks, and the cut keeps the guest talking)."""
+    import numpy as np
+    prints = [np.asarray(f["print"], dtype=np.float32) for d in info.values() for f in d["faces"]
+              if f.get("print") and f["h"] >= 0.12]
+    if not prints:
+        return None
+    m = np.stack(prints)
+    m /= np.linalg.norm(m, axis=1, keepdims=True) + 1e-6
+    sim = m @ m.T
+    # medoid of the biggest group: the face with the most look-alikes
+    thr = float(np.percentile(sim, 60))
+    k = int(np.argmax((sim >= thr).sum(1)))
+    return m[k], thr
+
+
+def pick_frame(frames: Sequence[Path]) -> Path:
+    """The best thumbnail frame: one big face of the main speaker, no on-screen text, sharp. Falls back to sharpness."""
+    import numpy as np
+    info = _vision(frames)
+    main = _main_face_prints(info) if info else None
+    best, best_s = None, -1.0
+    for f in frames:
+        d = info.get(str(f))
+        s = _sharpness(f)
+        if d is not None:
+            if d.get("text", 0) > 0.004:          # sponsor lines, screenshots, lower thirds
+                s *= 0.02
+            faces = [x for x in d["faces"] if x["h"] >= 0.12]
+            if not faces:
+                s *= 0.05
+            else:
+                big = max(faces, key=lambda x: x["h"])
+                s *= 0.5 + min(big["h"], 0.5) * 3      # closer is better
+                if len(faces) > 1:
+                    s *= 0.4
+                if main is not None and big.get("print"):
+                    v = np.asarray(big["print"], dtype=np.float32)
+                    v /= np.linalg.norm(v) + 1e-6
+                    s *= 1.0 if float(v @ main[0]) >= main[1] else 0.1
+        if s > best_s:
+            best, best_s = f, s
+    return best
+
+
 def thumbnail(camera_frames: Sequence[tuple], words: str, speaker: str, dest: Path, tmp: Path) -> Optional[Path]:
-    """camera_frames: [(video, seconds)]. Picks the sharpest, grades it, writes the words. None if no frame was readable."""
+    """camera_frames: [(video, seconds)]. Picks the guest's best close-up, grades it, writes the words. None if no frame was readable."""
     from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
     tmp.mkdir(parents=True, exist_ok=True)
     frames = []
-    for k, (v, t) in enumerate(camera_frames[:16]):
+    for k, (v, t) in enumerate(camera_frames[:40]):
         f = _frame(Path(v), t, tmp / f"thumb_{k:02d}.jpg")
         if f:
             frames.append(f)
     if not frames:
         return None
-    best = max(frames, key=_sharpness)
+    best = pick_frame(frames)
     img = Image.open(best).convert("RGB")
     img = ImageEnhance.Brightness(ImageEnhance.Color(img).enhance(0.75)).enhance(0.8)
     img = ImageEnhance.Contrast(img).enhance(1.12)

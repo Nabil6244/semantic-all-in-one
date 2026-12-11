@@ -143,7 +143,11 @@ def grab(url: str, dest: Path, start: float = 1.0, seconds: float = CLIP_SECONDS
     cmd = [_ffmpeg(), "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *tls, "-ss", f"{start:.2f}", "-i", str(url),
            "-t", f"{seconds:.2f}", "-an", "-vf", vf, "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
            "-movflags", "+faststart", str(tmp)]
-    subprocess.run(cmd, check=True, timeout=timeout, capture_output=True)
+    try:
+        subprocess.run(cmd, check=True, timeout=timeout, capture_output=True)
+    except Exception:
+        tmp.unlink(missing_ok=True)      # a timed-out or dropped download leaves a broken _part file behind
+        raise
     if not usable(tmp):           # a seek past the end writes an empty file that has no video at all
         tmp.unlink(missing_ok=True)
         raise RuntimeError("the clip came out empty (shorter than the part asked for)")

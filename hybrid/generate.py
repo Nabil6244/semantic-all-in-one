@@ -130,7 +130,7 @@ def generate_hybrid_video(plan: HybridPlan, voiceover_path: "str | Path", output
     # times are explicit in the plan, so the narration words are only needed to satisfy the generator's checks
     words = list(whisper_words) if whisper_words else [("hybrid", 0.0, 0.1)]
     # YouTube gives short clips by default; ask for as much as the longest slot needs (the providers cap it themselves)
-    options = {"youtube_clip_duration": float(min(8.0, max(4.0, longest_slot(plan)))), "dedupe": True}
+    options = {"youtube_clip_duration": float(min(8.0, max(4.0, longest_slot(plan)))), "dedupe": True, "place_check": True}
     options.update(kw.pop("media_options", None) or {})
     # the channel name is laid over the finished video, not drawn by the page on every frame: with it in the spec the renderer cannot
     # copy footage-only frames straight from their clips (pakmap-engine/lib/footage_pass.mjs), so the whole video went through the page

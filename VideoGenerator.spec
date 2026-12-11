@@ -215,6 +215,13 @@ for _p in sorted((ROOT / "prepper_host" / "hosts").rglob("*")):
         datas.append((str(_p), str(_p.parent.relative_to(ROOT))))
 hiddenimports += ["prepper_host", "prepper_host.runner", "prepper_host.csvplan", "prepper_host.director", "prepper_host.flow",
                   "prepper_host.host", "prepper_host.render", "prepper_host.voice", "prepper_host.flowvoice"]
+# Home Countdown: home_countdown/ (on the Prepper Host spine; the host pack, once made, ships from home_countdown/hosts)
+if (ROOT / "home_countdown" / "hosts").is_dir():
+    for _p in sorted((ROOT / "home_countdown" / "hosts").rglob("*")):
+        if _p.is_file():
+            datas.append((str(_p), str(_p.parent.relative_to(ROOT))))
+hiddenimports += ["home_countdown", "home_countdown.runner", "home_countdown.listings", "home_countdown.script",
+                  "home_countdown.render", "home_countdown.host", "ui.home_countdown_section"]
 # Hybrid Map host (hybrid_host.py, on the Prepper Host spine): its CSV prompt ships at the app root, next to the module
 datas.append((str(ROOT / "hybrid_host_prompt.txt"), "."))
 hiddenimports += ["hybrid_host", "ui.hybrid_host_section", "flow_shared_engine"]   # flow_shared_engine: host clips use the app's own Flow engine

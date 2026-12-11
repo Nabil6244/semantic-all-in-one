@@ -38,6 +38,7 @@ HOST_MAX_WORDS = 12        # the most the host says in one appearance: ONE ~5 s 
 # one whole 5 s window from where he starts talking (longer only if he is still talking), so no word of it is cut off.
 HOST_CLIP_S = 5.0
 HOST_LEAD_S = 0.15
+HOST_TAIL_S = 0.3   # the piece ends this long after his last word (owner, 2026-12-09: "says it in 3 s but stays on for 5" -- no silent tail)
 # Flow makes the host clip itself 5 s long: Omni 1.2 Flash has a Length slider (Veo is always 8 s). 5 s at 720p = 15 credits
 # (Veo 8 s was 10); the owner chose it for its quality (2026-12-04).
 HOST_FLOW_CLIP = {"seconds": 5, "model": "Omni 1.2 Flash"}
@@ -550,25 +551,23 @@ def _speech_bounds(clip):
 
 
 def _clip_window(a: float, b: float, length: float, floor: float = 0.0, ceil: Optional[float] = None) -> tuple:
-    """(start, end) of the piece used in the video: from just before he starts talking, HOST_CLIP_S long, or to his last
-    word if he talks longer; never past the clip's end. floor / ceil: where other words he says before / after his line
-    end / start; the window never reaches them (it is shorter than 5 s then)."""
+    """(start, end) of the piece used in the video: from just before he starts talking to just after his last word (HOST_TAIL_S),
+    so the picture and the voice move on as his sentence ends -- never a silent tail to fill the 5 s clip (owner, 2026-12-09);
+    never past the clip's end. floor / ceil: where other words he says before / after his line end / start; the window never reaches them."""
     lo = floor + 0.02 if floor > 0 else 0.0
     start = max(lo, a - HOST_LEAD_S)
-    end = max(start + HOST_CLIP_S, b + 0.2)
+    end = b + HOST_TAIL_S
     if ceil is not None:
         end = min(end, max(b + 0.04, ceil - 0.03))
-    if end > length:
-        end = length
-        start = max(lo, min(start, end - HOST_CLIP_S))
-    return round(start, 3), round(end, 3)
+    end = min(end, length)
+    return round(start, 3), round(max(end, min(length, start + 0.5)), 3)
 
 
 def _speech_clip(clip, folder, line: str = "") -> str:
-    """The clip's 5 s window around his words (picture and sound), kept beside the host's other files. With `line`, any
+    """The clip's window around his words (picture and sound), kept beside the host's other files. With `line`, any
     words Flow had him say before / after his own line stay out of the window (owner, 2026-12-07: the host repeated the
     narration that came just before his clip)."""
-    out = Path(folder) / f"{Path(clip).stem}_5s{'_l' if line else ''}.mp4"
+    out = Path(folder) / f"{Path(clip).stem}_w{'_l' if line else ''}.mp4"   # (_w: the speech window; the old _5s pieces kept a silent tail)
     if out.is_file() and out.stat().st_size > 0:
         return str(out)
     from prepper_host import flowvoice as fv
@@ -621,7 +620,12 @@ def ready(state_dir, script: str, setup, voiceover, starts=()) -> bool:
 def _host_mp4(pieces, lead: float, tail: float, out: Path) -> Path:
     """The host's pieces joined into one silent clip: `lead` s of his first frame before (the dissolve in), then each
     piece's speech, then `tail` s of his last frame (the dissolve out). His lips land on the voiceover's words."""
-    if out.is_file() and out.stat().st_size > 0:
+    # reused only when it was made from these same pieces: a name can stay the same while his pieces change (owner, 2026-12-09: the pieces
+    # were cut to his last word, the voice followed, but the film kept the old 5 s copies under the same name -- his lips out of sync)
+    stamp = out.with_name(out.name + ".src")
+    src = json.dumps([[str(c), round(float(a), 3), round(float(d), 3), (Path(c).stat().st_mtime if Path(c).is_file() else 0)] for c, a, d in pieces]
+                     + [round(lead, 3), round(tail, 3)])
+    if out.is_file() and out.stat().st_size > 0 and stamp.is_file() and stamp.read_text() == src:
         return out
     out.parent.mkdir(parents=True, exist_ok=True)
     cmd = ["ffmpeg", "-nostdin", "-y", "-v", "error"]
@@ -634,6 +638,7 @@ def _host_mp4(pieces, lead: float, tail: float, out: Path) -> Path:
     cmd += ["-filter_complex", chain, "-map", "[out]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
             "-pix_fmt", "yuv420p", str(out)]
     subprocess.run(cmd, check=True, stdin=subprocess.DEVNULL, capture_output=True, timeout=600)
+    stamp.write_text(src)
     return out
 
 

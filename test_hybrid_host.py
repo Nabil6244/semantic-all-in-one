@@ -247,11 +247,12 @@ def test_host_line_fits_a_5s_clip():
     assert "5 seconds" in host.clip_prompt({"who": "man", "voice": "Algenib"}, "Hello.")
 
 
-def test_clip_window_is_5s_and_never_cuts_his_words():
-    assert host._clip_window(0.5, 3.0, 8.0) == (0.35, 5.35)          # short line: a whole 5 s window
-    assert host._clip_window(0.4, 6.1, 8.0) == (0.25, 6.3)           # still talking at 5 s: up to his last word
-    assert host._clip_window(3.5, 7.9, 8.0) == (3.0, 8.0)            # never past the clip's end
-    assert host._clip_window(0.0, 2.0, 4.0) == (0.0, 4.0)            # a clip shorter than 5 s is used whole
+def test_clip_window_ends_with_his_last_word():
+    """Owner, 2026-12-09: "the first clip completes its sentence in 3 s but stays on the video for 5" -- the piece ends just after his last word."""
+    assert host._clip_window(0.5, 3.0, 8.0) == (0.35, 3.3)           # short line: no silent tail to fill 5 s
+    assert host._clip_window(0.4, 6.1, 8.0) == (0.25, 6.4)           # still talking at 5 s: up to his last word
+    assert host._clip_window(3.5, 7.9, 8.0) == (3.35, 8.0)           # never past the clip's end
+    assert host._clip_window(0.0, 2.0, 4.0) == (0.0, 2.3)
 
 
 def test_build_whole_keeps_the_clip_sound_untrimmed(tmp_path, monkeypatch):
@@ -276,6 +277,24 @@ def test_flow_makes_the_host_clip_5s_long():
 
 
 def test_clip_window_stays_off_other_words():
-    assert host._clip_window(1.4, 2.7, 8.0, floor=1.1) == (1.25, 6.25)          # never back into words before his line
-    assert host._clip_window(0.5, 3.0, 8.0, ceil=3.6) == (0.35, 3.57)          # never on into words after it
-    assert host._clip_window(3.5, 7.9, 8.0, floor=3.2) == (3.22, 8.0)
+    assert host._clip_window(1.4, 2.7, 8.0, floor=1.1) == (1.25, 3.0)           # never back into words before his line
+    assert host._clip_window(0.5, 3.0, 8.0, ceil=3.2) == (0.35, 3.17)          # never on into words after it
+    assert host._clip_window(3.5, 7.9, 8.0, floor=3.2) == (3.35, 8.0)
+
+
+def test_host_mp4_rebuilds_when_its_pieces_change(tmp_path, monkeypatch):
+    from pathlib import Path
+    """Owner, 2026-12-09: the pieces were cut to his last word but the film kept the old 5 s copy of the same name -- lips out of sync."""
+    import subprocess
+    runs = []
+    def fake(cmd, **kw):
+        runs.append(cmd)
+        Path(cmd[-1]).write_bytes(b"x")
+    monkeypatch.setattr(subprocess, "run", fake)
+    clip = tmp_path / "c.mp4"
+    clip.write_bytes(b"c")
+    out = tmp_path / "host_01.mp4"
+    host._host_mp4([[str(clip), 0.0, 5.0]], 0.0, 0.1, out)
+    host._host_mp4([[str(clip), 0.0, 5.0]], 0.0, 0.1, out)      # same pieces: reused
+    host._host_mp4([[str(clip), 0.0, 3.2]], 0.0, 0.1, out)      # shorter piece: made again
+    assert len(runs) == 2

@@ -176,7 +176,13 @@ export async function attachReferenceImages(page, paths, { timeoutMs = 20000, pr
         } catch (e) { lastErr = e; continue; }
       }
       try {
-        await item.click({ timeout: 6000 });
+        // Flow's picker (2026-12-11) has a side menu (All / Voices / Characters / Avatars / Uploads) that can lie over a
+        // picture's tile and take the click ("... Voices ... intercepts pointer events"): then the same click is sent to
+        // the tile itself, which the menu cannot block.
+        await item.click({ timeout: 6000 }).catch(async (e) => {
+          if (!/intercepts pointer events|Timeout/i.test(String(e && e.message))) throw e;
+          await item.dispatchEvent("click");
+        });
         const addToPrompt = page.getByRole("button", { name: /add to prompt/i }).first();
         await addToPrompt.waitFor({ state: "visible", timeout: k ? timeoutMs : Math.min(timeoutMs, 10000) });
         for (let j = 0; j < 3 && !clicked; j++) {
@@ -253,7 +259,10 @@ export async function attachVoice(page, name, { performance = "", timeoutMs = 15
       let it = item;
       if (!seen) { const found = await searchPicker(page, voice, timeoutMs).catch(() => null); if (found) { it = found; seen = true; } }
       if (!seen) throw new Error(`Flow's Voices list has no voice called ${voice}`);
-      await it.click({ timeout: 6000 });
+      await it.click({ timeout: 6000 }).catch(async (e) => {   // the picker's side menu may lie over it (2026-12-11)
+        if (!/intercepts pointer events|Timeout/i.test(String(e && e.message))) throw e;
+        await it.dispatchEvent("click");
+      });
       if (performance) {
         const box = page.getByPlaceholder(/voice performance/i).filter({ visible: true }).first();
         if (await box.isVisible().catch(() => false)) await box.fill(String(performance).slice(0, 300));

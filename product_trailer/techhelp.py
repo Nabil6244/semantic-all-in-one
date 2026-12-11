@@ -325,7 +325,16 @@ def plan_steps(text: str, words: Sequence[Any] = (), a: float = 0.0, b: Optional
     skin = platform or platform_of(text)
     said_until = b if said_until is None else said_until   # words said after this are not this stretch's (the tap itself may land later)
     seq = [x for x in W if a - 0.05 <= x[1] <= min(b, said_until)] or _seq_from_text(text, a, min(b, said_until))
-    seq = [x for x in seq if not any(m0 - 0.05 <= x[1] < m1 for m0, m1 in mute)]   # explaining lines name settings but tap nothing
+    kept, prev, prev_kept = [], None, False
+    for x in seq:   # explaining lines name settings but tap nothing -- except a name's tail running on with no pause from the line before
+        hit = next(((m0, m1) for m0, m1 in mute if m0 - 0.05 <= x[1] < m1), None)
+        # ("choose Duck Duck | Go." -- the line cut fell inside the name: its last word still belongs to the acting line)
+        run_on = hit is not None and prev_kept and prev is not None and x[1] - hit[0] <= 0.6 and x[1] - float(prev[2]) <= 0.25
+        prev_kept = hit is None or run_on
+        if prev_kept:
+            kept.append(x)
+        prev = x
+    seq = kept
     seq = _not_places(seq)
     start = app_start(text, skin)
     explicit = parse_steps(steps).get(skin) if steps else None
@@ -561,8 +570,44 @@ def apply_runs(shots: List[Dict[str, Any]], layers: List[Dict[str, Any]], texts:
         notes += more
     from .host import _tidy
     shots = _seal(_tidy(shots))              # the slivers the cuts leave go to their neighbour; no frame without a shot
+    shots, more = split_screens(shots)
+    notes += more
     notes += balance_pass(shots, layers, seed=seed)
     return shots, layers, notes
+
+
+SCREEN_BEAT_S = 3.6        # a 3D screen shot (the hook's problem screen) longer than SCREEN_SPLIT_S is cut into beats of about this long
+SCREEN_SPLIT_S = 4.6
+SCREEN_CAMS = [            # product.mjs "demo" cameras, each a new angle on the same stack of cards (pitch, yaw, distance, aim)
+    {"p0": 0.12, "p1": 0.02, "y0": -0.55, "y1": 0.06, "z0": 5.0, "z1": 3.2, "ay0": 0.0, "ay1": 0.0},
+    {"p0": -0.18, "p1": -0.06, "y0": 0.5, "y1": 0.22, "z0": 3.4, "z1": 2.7, "ay0": 0.25, "ay1": 0.18},
+    {"p0": 0.3, "p1": 0.16, "y0": -0.2, "y1": -0.42, "z0": 2.6, "z1": 3.3, "ay0": -0.2, "ay1": -0.05},
+    {"p0": 0.0, "p1": 0.05, "y0": 0.18, "y1": -0.18, "z0": 2.4, "z1": 2.2, "ay0": 0.35, "ay1": 0.3},
+]
+
+
+def split_screens(shots: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[str]]:
+    """No 3D screen shot holds for long (owner, 2026-12-09: "5 to 18 s is a single clip slowly moving"): a problem screen longer than
+    SCREEN_SPLIT_S becomes ~SCREEN_BEAT_S beats, each from a new camera angle; its cards stay out and its interface carries on
+    (t_offset / ui.t0), so it reads as one live screen cut by a camera operator, never a restart."""
+    out, notes = [], []
+    for s in shots:
+        a, b = float(s["start"]), float(s["end"])
+        if s.get("kind") != "product" or not (s.get("screen") or {}).get("ui") or s.get("move") != "demo" or b - a <= SCREEN_SPLIT_S:
+            out.append(s)
+            continue
+        n = max(2, round((b - a) / SCREEN_BEAT_S))
+        for k in range(n):
+            s0, s1 = a + (b - a) * k / n, a + (b - a) * (k + 1) / n
+            beat = copy.deepcopy(s)
+            beat.update(id=f"{s.get('id', 'sc')}_{k + 1}", start=round(s0, 3), end=round(s1, 3), cam=dict(SCREEN_CAMS[k % len(SCREEN_CAMS)]))
+            if k:
+                off = round(s0 - a, 3)
+                beat["t_offset"] = off
+                beat["screen"]["ui"]["t0"] = -off
+            out.append(beat)
+        notes.append(f"tech help: a {b - a:.1f} s screen shot cut into {n} camera beats")
+    return out, notes
 
 
 STAGE_MIN_S = 150.0       # a film this long is a stage film: the whole phone centred on a backdrop, one continuous take per phone (reference L4)
@@ -848,7 +893,8 @@ CARD_MIN_LINE_S = 2.2
 CARD_GAP_S = 1.2
 _RISK = {"record", "records", "recorded", "recording", "send", "sends", "sent", "store", "stores", "stored", "share", "shares", "shared", "upload",
          "uploads", "uploaded", "server", "servers", "collect", "collects", "save", "saves", "saved", "keeps", "kept", "analyze", "analyzes", "listens",
-         "listening", "track", "tracks", "tracking", "hears", "hear", "transcribe", "transcribes", "reviewed", "review", "contractors"}
+         "listening", "track", "tracks", "tracking", "hears", "hear", "transcribe", "transcribes", "reviewed", "review", "contractors",
+         "typed", "follow", "follows", "following", "profile", "cookies", "location", "ads", "searches", "remember", "remembers"}
 _WHAT = re.compile(r"\b(?:lets? (?:you|it|apps?)|allows?|this is the (?:setting|one|switch|page|feature)|what (?:this|that|it) does|(?:this|that) means|the idea is|is (?:basically|just) a)\b", re.I)
 _IFYOU = re.compile(r"\bif you (?:use|need|rely|want|like|don'?t (?:use|need))\b", re.I)
 _STRONG = ("record", "send", "sent", "store", "upload", "listen", "track", "review", "contractor", "server", "transcrib", "hear", "collect")
@@ -872,6 +918,8 @@ def _card_kind(text: str) -> Optional[Tuple[str, str]]:
         return "WHAT THIS DOES", ""
     if _IFYOU.search(text):
         return "KEEP IT ON IF", ""
+    if len(toks) >= 8 and not acts(text) and not text.strip().endswith("?"):   # any other explaining line: the point, in writing (owner: no still screens)
+        return "GOOD TO KNOW", ""
     return None
 
 
@@ -895,6 +943,25 @@ def _clause(text: str, key: str, n: int = 22) -> str:
     return " ".join(pick.split()[:n]).strip(" ,.;")
 
 
+_PUNCH = re.compile(r"\b(?:isn'?t that|that'?s (?:it|the (?:one|thing|problem))|nothing (?:breaks|changes)|this (?:is|one is) (?:interesting|important|the one)|"
+                    r"here'?s the (?:thing|catch|problem)|most people|no idea|never|everything|always|right now)\b", re.I)
+
+
+def _bigtype_lines(text: str) -> Optional[List[str]]:
+    """A short punchy line as 2-3 lines of big type ("Isn't that weird?" -> ["Isn't that", "weird?"]), else None: at most 7 words, a question,
+    an exclamation, a punch phrase, or what happens to your data ("It says it sends Apple the searches"); at most 9 words; never a step ("tap", "go back", "scroll")."""
+    ws = text.strip().split()
+    if not 2 <= len(ws) <= 9 or acts(text) or _LEADIN.search(text):
+        return None
+    risky = any(t in _RISK for t in tokens(text))
+    if not (text.strip().endswith(("?", "!")) or _PUNCH.search(text) or risky):
+        return None
+    ws[-1] = ws[-1].rstrip(".,;")
+    n = 1 if len(ws) <= 2 else 2 if len(ws) <= 5 else 3
+    per = -(-len(ws) // n)
+    return [" ".join(ws[k:k + per]) for k in range(0, len(ws), per)]
+
+
 def stage_cards(layers, texts, starts, ends, words):
     """The style's own graphics on a stage take, each from what its line says (Review's cards live in 3D shots, which a stage film has none of):
     - an explainer card (pt_evidence, side) on an explaining line, its words building on the voice, the key word lit: a report, a number,
@@ -906,7 +973,7 @@ def stage_cards(layers, texts, starts, ends, words):
     W = _wtimes(words) if words else []
     takes = [L for L in layers if L.get("type") == "pt_screen" and L.get("layout") == "stage" and float(L["end"]) - float(L["start"]) > 20]
     out = list(layers)
-    cards = tags = 0
+    cards = tags = bigs = 0
     for L in takes:
         a, b, ui = float(L["start"]), float(L["end"]), L["ui"]
         taps = [a + float(st["at"]) for st in ui.get("script", []) if not st.get("back")]
@@ -925,9 +992,25 @@ def stage_cards(layers, texts, starts, ends, words):
         free = a + 1.0
         for i, tx in enumerate(texts):
             s0, s1 = starts[i], ends[i]
-            if s0 < free or s1 > b - 0.5 or s1 - s0 < CARD_MIN_LINE_S or _LEADIN.search(tx):
+            if s0 < free or s1 > b - 0.5 or s1 - s0 < (0.5 if _bigtype_lines(tx) else CARD_MIN_LINE_S) or _LEADIN.search(tx):
                 continue
             if any(s0 - 0.3 <= t <= s1 + 0.2 for t in taps):
+                continue
+            big = _bigtype_lines(tx)
+            if big:   # a short punchy line ("Isn't that weird?", "Nothing breaks.") slams in as big type beside the phone, a line per beat
+                span = [(re.sub(r"[^a-z0-9']", "", str(w).lower()), t) for w, t, _e in W if s0 - 0.05 <= t < s1 + 0.05]
+                c0, c1 = max(s0 - 0.1, free), min(s1 + 0.9, b - 0.3)
+                ats, j = [], 0
+                for ln in big:
+                    first = re.sub(r"[^a-z0-9']", "", ln.split()[0].lower())
+                    hit = next((t for w, t in span[j:] if w == first), None)
+                    ats.append(round(max(0.0, (hit if hit is not None else c0 + 0.3 * len(ats)) - c0 - 0.05), 2))
+                    j = next((k + 1 for k, (w, t) in enumerate(span) if hit is not None and t == hit), j)
+                if c1 - c0 >= 1.2:
+                    out.append({"type": "pt_bigtype", "lines": big, "x": 0.765, "maxw": 0.36, "y": 0.42, "px": 150, "start": round(c0, 3), "end": round(c1, 3),
+                                "at": ats, "hl": len(big) - 1, "accent": "#FFD60A", "fade_in": 0, "fade_out": 0.2})
+                    bigs += 1
+                    free = c1 + 0.6
                 continue
             kind = _card_kind(tx)
             if not kind:
@@ -955,11 +1038,12 @@ def stage_cards(layers, texts, starts, ends, words):
             cards += 1
             free = c1 + CARD_GAP_S
     if takes:
-        notes.append(f"tech help stage graphics: {cards} explainer card(s), {tags} section tag(s)")
+        notes.append(f"tech help stage graphics: {cards} explainer card(s), {bigs} big-type line(s), {tags} section tag(s)")
     return out, notes
 
 
 # ---------- step 6: the hook and the outro (Spencer's script grammar), and a balance pass ----------
+HOOK_MAX_LONG_S = 45.0    # a long (stage) film's hook: up to its first walk, at most this long
 HOOK_MAX_S = 15.0         # the hook: everything before the first walk, at most this long
 HOOK_BEAT_S = 3.0         # Review's quick 2-4 s rotation lives in the hook only: a longer 3D shot there is cut into ~3 s beats
 HOOK_SPLIT_S = 4.2
@@ -1034,6 +1118,27 @@ def _left_list(shots, layers, a, b, layer, phone, move, sid):
     return shots, layers
 
 
+def _walk_sections(runs: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The parts of Settings the walks go into, in order: each tap on the main Settings page ("Search", "Privacy & Security"); through "Apps",
+    the app opened ("Safari"). Each is said by its name or its first word ("privacy")."""
+    out: List[Dict[str, Any]] = []
+    for r in runs:
+        ui, script = r["ui"], [st for st in r["ui"].get("script", []) if not st.get("back")]
+        for k, st in enumerate(script):
+            page = ui["pages"][st["page"]]
+            if page.get("title") != "Settings":
+                continue
+            label = page["sections"][st["sec"]]["rows"][st["row"]]["label"]
+            if label == "Apps" and k + 1 < len(script):
+                nxt = script[k + 1]
+                label = ui["pages"][nxt["page"]]["sections"][nxt["sec"]]["rows"][nxt["row"]]["label"]
+            if label in [x["text"] for x in out]:
+                continue
+            first = label.split()[0].lower()
+            out.append({"text": label, "say": tuple(dict.fromkeys((label.lower().replace("&", "and"), first)))})
+    return out
+
+
 def hook_and_outro(shots: List[Dict[str, Any]], layers: List[Dict[str, Any]], texts: Sequence[str], starts: Sequence[float],
                    ends: Sequence[float], words: Sequence[Any], runs: Sequence[Dict[str, Any]], *, seed: int = 0):
     """Hook: a roadmap of the walks ahead on the line that promises them ("we'll look at iPhone and Android"), and Review's quick 3D
@@ -1045,7 +1150,9 @@ def hook_and_outro(shots: List[Dict[str, Any]], layers: List[Dict[str, Any]], te
     in_run = lambda i: any(r["a"] - 0.05 <= starts[i] < r["b"] - 0.05 for r in runs)   # noqa: E731
     # never over (or in place of) another graphic: Review's own cards stay in rotation
     carded = lambda a, b: any(L.get("type") not in ("pt_subtitle", "pt_words") and "start" in L and float(L["start"]) < b and float(L.get("end", 0)) > a for L in layers)  # noqa: E731
-    hook_end = min(runs[0]["a"] if runs else HOOK_MAX_S, HOOK_MAX_S)
+    # a long film's hook runs to its first walk (Spencer's ~30 s: question, answer, calm, roadmap), a short one's at most 15 s
+    hook_max = HOOK_MAX_LONG_S if ends and float(ends[-1]) >= STAGE_MIN_S else HOOK_MAX_S
+    hook_end = min(runs[0]["a"] if runs else hook_max, hook_max)
     phone = phone_for("", runs)
     skins = list(dict.fromkeys(r["skin"] for r in runs))
     results = [x for r in runs for x in run_results(r["ui"])]
@@ -1056,7 +1163,11 @@ def hook_and_outro(shots: List[Dict[str, Any]], layers: List[Dict[str, Any]], te
         said = [k for k in skins if any(w in tokens(tx) for w in PLATFORM_SAY[k])]
         if not (_ROADMAP.search(tx) or len(said) >= 2):
             continue
-        items = [{"text": PLATFORM_LABEL[k], "say": PLATFORM_SAY[k]} for k in skins] if len(skins) >= 2 else \
+        if len(skins) >= 2:
+            items = [{"text": PLATFORM_LABEL[k], "say": PLATFORM_SAY[k]} for k in skins]
+        else:   # one phone: the parts of Settings the walks visit ("in Search, in Safari, and in Privacy"), when the hook names them; else the changes
+            secs = _walk_sections(runs)
+            items = secs if sum(1 for it in secs if _said_at(words, it["say"], starts[i], ends[i] + 3.0) is not None) >= 2 else \
                 [{"text": x.split(":")[0], "say": (x.split(":")[0].lower(),)} for x in results]
         if len(items) < 2:
             continue
@@ -1164,6 +1275,7 @@ PROBLEM_MAX_S = 5.5
 PROBLEMS = [   # (words in a hook line, what the lock screen shows) -- the first that matches wins
     (("listening", "listens", "listen", "microphone", "mic", "eavesdropping", "spying", "spy", "spies", "camera", "cameras"), "listening"),
     (("location", "locations", "tracking", "tracks", "track", "tracked", "gps", "whereabouts", "follows"), "tracking"),
+    (("search", "searches", "searched", "searching", "spotlight", "google"), "search"),
     (("storage", "space", "gigabytes", "gb", "filling"), "storage"),
     (("battery", "batteries", "drain", "draining", "drains"), "battery"),
     (("call", "calls", "robocall", "robocalls", "caller", "callers", "telemarketers", "scammers"), "calls"),
@@ -1187,13 +1299,15 @@ _PROBLEM_FEED = {   # kind -> (app, tile colour, icon, [(title, body)]) for the 
                                                  ("TikTok", "Used your camera 14 min ago")]),
     "tracking": ("Location", "#0a84ff", "globe", [("Weather", "Used your location in the background 214 times"),
                                                   ("Facebook", "Used your location in the background 96 times")]),
+    "search": ("Safari", "#0a84ff", "globe", [("Search Engine Suggestions", "Sent what you typed to Google as you typed it"),
+                                              ("Share My Searches", "Shared your search with Apple")]),
     "storage": ("Settings", "#8e8e93", "gear", [("Storage Almost Full", "You can free up space by managing your storage"),
                                                 ("Photos", "Couldn't back up 1,204 photos")]),
     "battery": ("Battery", "#ff453a", "battery", [("Low Battery", "10% battery remaining"), ("Background Activity", "Facebook used 31% of your battery")]),
 }
 _AGO = ["now", "2m ago", "9m ago", "14m ago", "21m ago"]
 _GAP = 18                          # uikit GAP between stacked components
-_COMP_H = {"notif": 118, "indicator": 104, "storage": 196, "map": 310}
+_COMP_H = {"notif": 118, "indicator": 104, "storage": 196, "map": 310, "search": 330}
 
 
 def problem_of(text: str) -> Optional[str]:
@@ -1216,6 +1330,9 @@ def problem_ui(kind: str, text: str, phone: str = "", calm: bool = False) -> Dic
                  "body": "Messages · Dictation" if calm else "Instagram · just now"}]
     elif kind == "tracking":
         hero = [{"type": "map", "title": "Significant Locations", "body": "214 places", "pins": 6}]
+    elif kind == "search":   # a private search typed letter by letter, each letter flying to the companies that receive it
+        hero = [{"type": "search", "query": "best pizza near me" if calm else "chest pain at night", "title": "Sent while you type",
+                 "to": ["Google", "Apple"]}]
     elif kind == "storage":
         hero = [{"type": "storage", "title": "Storage" if galaxy else "iPhone Storage", "total": 128, "unit": "GB", "warn": "Almost Full",
                  "parts": [{"label": "Apps", "value": 38, "color": "#ff453a"}, {"label": "Photos", "value": 44, "color": "#ffd60a"},

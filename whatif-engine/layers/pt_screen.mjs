@@ -63,6 +63,16 @@ function drawStage(d, f, lt, k) {
   }
   // the phone rises a little as the stage opens
   g.translate(0, (1 - k) * H * 0.04);
+  // the camera is never still (owner: "the screen is stuck"): a slow breathing push on the phone, and on every change a punch-in onto the
+  // exact switch (reference L3: the setting fills the frame as it flips), the switch drawn toward the frame's centre-left as it grows
+  const ch0 = changing(ui, lt), kz = ch0 ? ch0.punch : 0;
+  const zb = 1 + (d.stage_breathe ?? 0.035) * (0.5 - 0.5 * Math.cos(lt * 0.23));
+  const z = zb * (1 + (d.stage_zoom ?? 0.55) * kz);
+  if (z > 1.0005) {
+    const tx = ch0 ? ox + (ch0.tg.x + ch0.tg.w / 2) * s : cx, ty = ch0 ? oy + (ch0.tg.y + ch0.tg.h / 2) * s : cy;
+    const fx = tx + (W * 0.43 - tx) * kz * 0.7, fy = ty + (H * 0.45 - ty) * kz * 0.7;
+    g.translate(fx, fy); g.scale(z, z); g.translate(-tx, -ty);
+  }
   g.save(); g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 60 * S; g.shadowOffsetY = 24 * S;
   g.fillStyle = '#0b0b0e'; g.beginPath(); g.roundRect(ox - bz, oy - bz, pw + 2 * bz, ph + 2 * bz, pw * 0.17); g.fill(); g.restore();
   g.strokeStyle = 'rgba(255,255,255,0.18)'; g.lineWidth = 2 * S; g.beginPath(); g.roundRect(ox - bz + 1, oy - bz + 1, pw + 2 * bz - 2, ph + 2 * bz - 2, pw * 0.17); g.stroke();

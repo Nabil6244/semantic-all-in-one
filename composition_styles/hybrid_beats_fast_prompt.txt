@@ -14,6 +14,8 @@ layer  map and map_footage beats only. type = hud_title | marker | zone_label | 
 card   map_footage beats only, 1-3 per beat. anchor = tr, ml, br (different for each card
        in a beat). asset = stock_image:<what to show>. label = SHORT NAME IN CAPS.
 clip   footage beats only, 1-3 per beat. asset = stock_video:<what to show>. why = few words.
+       A place shot names the place and state ("Reno Arch at night Reno Nevada"); only pictures of
+       that place are used. Name the video's own city in the opening and in every section.
 
 LAYER FIELDS
 hud_title  label (PART 1), sub (SHORT SUBTITLE). Never repeat a title.

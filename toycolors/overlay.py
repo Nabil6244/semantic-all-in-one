@@ -65,6 +65,22 @@ def title(text, colour, y=110, size=110):
     return _chunky_text(text.upper(), tuple(colour), size, (W // 2, y))
 
 
+def count_badge(n, total, colour=(255, 200, 30)):
+    """Top-right 'found' counter for Find 5 stories: n of total, with a star for each truck found."""
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    x1, y0 = W - 40, 30
+    x0, y1 = x1 - 120 - 86 * total, y0 + 120
+    d.rounded_rectangle((x0, y0, x1, y1), 60, fill=(255, 255, 255, 230), outline=(60, 40, 10, 255), width=6)
+    for i in range(total):
+        cx, cy, r = x0 + 90 + i * 86, (y0 + y1) // 2, 36
+        pts = [(cx + (r if k % 2 == 0 else r * 0.45) * math.cos(math.radians(-90 + k * 36)),
+                cy + (r if k % 2 == 0 else r * 0.45) * math.sin(math.radians(-90 + k * 36))) for k in range(10)]
+        d.polygon(pts, fill=(colour + (255,)) if i < n else (205, 205, 205, 255), outline=(60, 40, 10, 255))
+    img.alpha_composite(_chunky_text(f"{n}", colour, 90, (x1 - 50, (y0 + y1) // 2)))
+    return img
+
+
 def number(n, colour, pos=(260, 430), size=380):
     """Huge counting number in the colour, at the side of the frame."""
     return _chunky_text(str(n), tuple(colour), size, pos)

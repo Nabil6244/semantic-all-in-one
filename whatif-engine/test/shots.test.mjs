@@ -51,3 +51,14 @@ test('the new diagram layers register and validate their input', async () => {
   assert.equal((await discmap.create({ keys: [{ t: 3, reach: 0.4 }, { t: 1, reach: 0.1 }] }, {})).keys[0].t, 1);
   for (const scene of ['cloud_airship', 'ship_engine', 'blackhole_disc', 'blackhole_top', 'blackhole_ring', 'blackhole_lensing', 'blackhole_horizon']) assert.deepEqual(validateShots({ shots: [{ id: 'h', start: 0, end: 5, kind: 'hero', scene }] }), []);
 });
+
+test('a clip keeps its footage number when the page sorts the shots (host clips added at the end of the spec)', async () => {
+  const { videoShots, sanitizeShots } = await import('../lib/shots.mjs');
+  const spec = { duration: 10, shots: [
+    { id: 'plate', kind: 'plate', start: 0, end: 4 }, { id: 'clip', kind: 'video', file: 'a.mp4', start: 6, end: 10 }, { id: 'host', kind: 'video', file: 'h.mp4', start: 4, end: 6 }] };
+  spec.shots.forEach((s, i) => { s.i = i; });          // render.mjs
+  const cutter = Object.fromEntries(videoShots(spec).map(({ s, i }) => [s.id, i]));
+  sanitizeShots(spec);                                   // page.js sorts: host now sits second
+  assert.deepEqual(spec.shots.map((s) => s.id), ['plate', 'host', 'clip']);
+  for (const s of spec.shots.filter((x) => x.kind === 'video')) assert.equal(s.i, cutter[s.id]);
+});

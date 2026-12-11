@@ -571,7 +571,7 @@ const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i
 //     phone's yaw / pitch (the "demo" move) shows true perspective; the live screen leaves those components out (liveScreen `lifted`), so nothing is drawn twice.
 //   shot.wall = { cols: 4, rows: 3, speed: 0.32, out_at: seconds the wall slides away (none = it stays), seed, hue: [colours] }
 //     rows of phones, each with its own lock screen, drifting vertically at different speeds and depths behind the hero phone.
-const LIVE_CARDS = new Set(['indicator', 'storage', 'map']);   // cards that animate by themselves (pulsing dots, a filling bar, pins dropping)
+const LIVE_CARDS = new Set(['indicator', 'storage', 'map', 'search']);   // cards that animate by themselves (pulsing dots, a filling bar, pins dropping)
 const smoothE = (x) => ease(clamp01(x));
 function buildUiStage(THREE, shot, phone, holder, scene, envMap, dur) {
   const ui = shot.screen && shot.screen.ui, parts = [];
@@ -592,6 +592,7 @@ function buildUiStage(THREE, shot, phone, holder, scene, envMap, dur) {
     });
     parts.push({
       update(t) {
+        t += shot.t_offset || 0;   // a beat cut from a longer screen shot (techhelp split_screens): the cards and the interface carry on, never restart
         const ex = L.explode || [1, 0], span = Math.max(0.5, L.dur ?? dur * 0.85), depth = L.depth ?? 0.22, fan = L.fan ?? 0.3, k0 = clamp01((t - (L.start ?? 0)) / span);
         const amount = lerp(ex[0], ex[1], 0.75 * k0 + 0.25 * ease(k0));   // near-constant speed, like the camera
         cards.forEach(({ ci, mesh, sh, tex, cv, cx, cy, n }) => {

@@ -196,6 +196,8 @@ class StockProvider(AssetProvider):
             # ended as "Saturn" and "Voyager", and took a portrait of a person (#016)
             queries = [q for k, q in enumerate(queries) if k == 0 or len(q.split()) >= 2]
         fallback = None
+        place = _place_check_for(self, scene)   # Hybrid Map: a named place must be shown (place_check.py); None everywhere else
+        loose_pool: List[tuple] = []
         for i, query in enumerate(queries):
             if self._scene_stopped(scene.scene_number):
                 return None
@@ -214,6 +216,12 @@ class StockProvider(AssetProvider):
                 from style_engine.visual_selection import style_candidate_gate
 
                 filtered = style_candidate_gate(filtered, resolved)
+            if place is not None:
+                filtered, loose = place.split(filtered, scene.stock)
+                if loose:
+                    loose_pool.append((query, loose))
+                if not filtered and loose:
+                    log(f"[STOCK] Scene {scene.scene_number} -> none of {len(loose)} result(s) for \"{query}\" is of {', '.join(place.place_keys(scene.stock))}")
             if not filtered:
                 continue
             ranked = rank_candidates(
@@ -242,7 +250,64 @@ class StockProvider(AssetProvider):
                         self.cache.record_used(fresh[0].asset_id)
                         return fresh[0]
                 fallback = fallback or ranked[0]   # everything it found was used already: try the broader query, keep this if nothing better turns up
+        if place is not None and not self._scene_stopped(scene.scene_number):
+            got = self._place_fallback(place, scene, queries, fallback, loose_pool, exclude_ids, ctx, log)
+            if got is not None:
+                return got
         return fallback
+
+    def _place_fallback(self, place, scene: SceneRow, queries, fallback, loose_pool, exclude_ids, ctx, log: LogFn) -> Optional[Candidate]:
+        """Hybrid Map, nothing fresh names the requested place: a real photo of it from Wikimedia Commons, then a result already used
+        that names it, then a result that names no other place. Never a different city's picture."""
+        if fallback is None or fallback.asset_id in self.cache.used_asset_ids():
+            for q in place.commons_queries(scene.stock, queries[0] if queries else scene.stock):
+                found = self._commons_search(q, log)
+                strict, _ = place.split(filter_candidates([c for c in found if c.asset_id not in exclude_ids]), scene.stock)
+                if not strict:
+                    continue
+                ranked = rank_candidates(strict, q, self.cache.used_asset_ids(), scene=scene, provider_use_counts=self.cache.provider_use_counts(),
+                                         selection_context=ctx, uhd=self.uhd, log=log)
+                with _PICK_LOCK:
+                    fresh = [c for c in ranked if c.asset_id not in self.cache.used_asset_ids()]
+                    if fresh:
+                        self.cache.record_used(fresh[0].asset_id)
+                        log(f"[STOCK] Scene {scene.scene_number} -> a real photo of the place from Wikimedia Commons (\"{q}\")")
+                        return fresh[0]
+        if fallback is not None:
+            return fallback
+        for q, loose in loose_pool:
+            ranked = rank_candidates(loose, q, self.cache.used_asset_ids(), scene=scene, provider_use_counts=self.cache.provider_use_counts(),
+                                     selection_context=ctx, required_duration=getattr(self, "required_duration", None), uhd=self.uhd, log=log)
+            if ranked:
+                with _PICK_LOCK:
+                    fresh = [c for c in ranked if c.asset_id not in self.cache.used_asset_ids()]
+                    pick = fresh[0] if fresh else ranked[0]
+                    self.cache.record_used(pick.asset_id)
+                log(f"[STOCK] Scene {scene.scene_number} -> no picture of the place was found; using a result that shows no other place")
+                return pick
+        return None
+
+    def _commons_search(self, query: str, log: LogFn) -> List[Candidate]:
+        cached = self.cache.get_search("wikimedia", query, "image")
+        if cached is not None:
+            return list(cached)
+        if getattr(self, "_commons_failures", 0) >= COMMONS_MAX_FAILURES:
+            return []
+        try:
+            from .openverse import OpenverseBackend
+
+            backend = OpenverseBackend(source="wikimedia")
+            backend.timeout = COMMONS_TIMEOUT_S
+            results = backend.search(query, media_type="image", per_page=20)
+            self._commons_failures = 0
+        except Exception as exc:
+            self._commons_failures = getattr(self, "_commons_failures", 0) + 1
+            log(f"[STOCK] wikimedia search failed for \"{query}\": {redact_url_secrets(str(exc))}")
+            return []
+        for r in results:
+            r.extra["collection"] = "wikimedia"
+        self.cache.set_search("wikimedia", query, results, "image")
+        return results
 
     def resolve(self, scene: SceneRow, images_dir: Path, log: LogFn = print) -> AssetResult:
         source = scene.stock_source
@@ -405,3 +470,17 @@ class StockProvider(AssetProvider):
                 "duration": duration,
             },
         )
+
+
+def _place_check_for(provider, scene: SceneRow):
+    """place_check (a module) when this provider fetches for a Hybrid Map project and the request names a place, else None."""
+    try:
+        import place_check
+    except Exception:
+        return None
+    try:
+        if place_check.active_for(provider) and place_check.place_keys(scene.stock or ""):
+            return place_check
+    except Exception:
+        return None
+    return None

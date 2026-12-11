@@ -168,7 +168,9 @@ def _is_net_drop(exc: Exception) -> bool:
     m = str(exc).lower()
     return any(t in m for t in ("failed to resolve", "nodename nor servname", "timed out", "connection reset",
                                 "connection aborted", "temporary failure", "network is unreachable",
-                                "ffmpeg exited with code 251", "remote end closed"))
+                                "ffmpeg exited with code", "remote end closed"))
+    # any ffmpeg failure while cutting a section is retried: after a short internet drop ffmpeg can stall and then
+    # be stopped by its read timeout (or by hand), and the section downloads fine on the next try
 
 
 def _section_download(yt_dlp, opts: dict, src: str, cancel, log: LogFn) -> None:
@@ -204,6 +206,12 @@ def _section_download(yt_dlp, opts: dict, src: str, cancel, log: LogFn) -> None:
 SECTION_FORMAT = "bv*[height<=1080][ext=mp4][vcodec^=avc1]/bv*[height<=1080][ext=mp4]/bv*[height<=1080]/b[height<=1080]"
 
 
+def _playable(path: Path) -> bool:
+    """A finished section: has a video stream and a length (size alone passes a half-written file)."""
+    from podcast_cut import library as LIB
+    return LIB.usable(path, min_seconds=0.5)
+
+
 def section_path(wd: Path, a: float, b: float) -> Path:
     return Path(wd) / "sections" / f"sec_{int(round(a * 100)):08d}_{int(round(b * 100)):08d}.mp4"
 
@@ -226,12 +234,20 @@ def fetch_sections(src: str, wd: Path, spans, log: LogFn = print, cancel=None) -
         _check(cancel)
         s0, s1 = max(0.0, a - SECTION_PAD), b + SECTION_PAD
         dest = section_path(wd, s0, s1)
-        if not (dest.is_file() and dest.stat().st_size > 10000):
+        if dest.is_file() and not _playable(dest):
+            # a download cut off mid-way (a stopped run, a dropped connection) can leave a big file with no index:
+            # reusing it fails the whole render later, so it is fetched again
+            log(f"Video section {k + 1}/{len(spans)} was left broken by an earlier run; downloading it again")
+            dest.unlink(missing_ok=True)
+        if not dest.is_file():
             dest.parent.mkdir(parents=True, exist_ok=True)
             log(f"Video section {k + 1}/{len(spans)} ({s1 - s0:.0f} s at {int(s0) // 60}:{int(s0) % 60:02d})")
             opts = {"outtmpl": str(dest.with_suffix("")) + ".%(ext)s", "format": SECTION_FORMAT, "quiet": True,
                     "no_warnings": True, "noprogress": True, "noplaylist": True,
-                    "download_ranges": download_range_func(None, [(s0, s1)]), "force_keyframes_at_cuts": True}
+                    "download_ranges": download_range_func(None, [(s0, s1)]), "force_keyframes_at_cuts": True,
+                    # a dead connection must fail, not hang: page lookups give up after 30 s and ffmpeg after 30 s
+                    # of no data (before this, two sections sat at 0 % for 13 min after a Wi-Fi drop)
+                    "socket_timeout": 30, "external_downloader_args": {"ffmpeg_i": ["-rw_timeout", "30000000"]}}
             _section_download(yt_dlp, opts, src, cancel, log)
             got = [p for p in dest.parent.glob(dest.stem + ".*") if p.suffix != ".part"]
             if not got:

@@ -239,8 +239,28 @@ def _point(name: str, near: Optional[Place], notes: Optional[list]) -> Optional[
         return [round(float(c), 5) for c in find_place(name).anchor()]
     except PlaceNotFound:
         pass
+    osm = _osm_point(name, near)   # a mine, village or small town the bundled data doesn't know (Reko Diq, Saindak, Dalbandin)
+    if osm:
+        return osm
     if notes is not None:
         notes.append(f"map place {name!r} not found: left out")
+    return None
+
+
+def _osm_point(name: str, near: Optional[Place]) -> Optional[list]:
+    """[lon, lat] from the free OpenStreetMap lookup (ai_places.osm_place_resolver, cached on disk), searched inside the
+    focus area's country when there is one. None when offline or not found."""
+    try:
+        from .ai_places import osm_place_resolver
+
+        parent = None
+        if near is not None:
+            parent = str(getattr(near, "country", "") or getattr(near, "name", "") or "") or None
+        ans = osm_place_resolver()(name, parent)
+        if isinstance(ans, dict) and ans.get("lat") is not None and ans.get("lon") is not None:
+            return [round(float(ans["lon"]), 5), round(float(ans["lat"]), 5)]
+    except Exception:
+        pass
     return None
 
 

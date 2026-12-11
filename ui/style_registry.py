@@ -401,3 +401,16 @@ EXTRA_BLURBS[PREP_DESK] = ("White UK emergency-prep explainers (the first 72 hou
                            "£. Claude or Gemini makes it from your script and voiceover; test the first 2 minutes first.")
 EXTRA_CARDS[PREP_DESK] = ("\u26a1", "UK prepping explainers with a suited host", "A script (+ your voiceover, or a free voice)",
                           "Power cuts, blackouts, floods, food shortages, winters, off-grid homes")
+
+
+# Home Countdown (ui/home_countdown_section.py, home_countdown/): appended here so nothing above changes
+HOME_COUNTDOWN = "Home Countdown"
+STANDALONE = STANDALONE + (HOME_COUNTDOWN,)
+GROUPS = tuple((title, names + (HOME_COUNTDOWN,) if title == "Explainers" else names) for title, names in GROUPS)
+EXTRA_BLURBS[HOME_COUNTDOWN] = ("Automatic 'Top 10 homes for sale' countdowns with a talking host: type a topic (or paste Zillow links, or "
+                                "choose your own folder) and the app finds the houses, writes the script and edits it: #N stickers that "
+                                "slam on, price counters, a US map that flies to the state and drops a pin, beds / baths / sq ft "
+                                "counters, photo tours with feature chips, price-per-square-foot bars, the full ranking board, the "
+                                "host's name bar, a subscribe pop and a thumbnail. No Gemini; listings from RealtyAPI.")
+EXTRA_CARDS[HOME_COUNTDOWN] = ("\u2302", "Homes-for-sale countdowns with a host", "A topic, Zillow links or your own houses",
+                               "Cheapest homes, mansions, lake houses, homes under $100K")

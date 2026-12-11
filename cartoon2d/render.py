@@ -131,6 +131,8 @@ def load(story_path):
             names.add(ln["give"]["pic"])
     names |= games.pics(tl)
     names |= {ln["find"]["pic"] for ln in tl["lines"] if ln.get("find")}
+    if (G["story"].get("goal") or {}).get("pic"):            # the goal counter's own picture (it may be a family name,
+        names.add(G["story"]["goal"]["pic"])                 # e.g. "piglet" for piglet_red, piglet_blue, ...)
     G["pics"] = {}
     for n in sorted(names):
         f = next((d / f"{n}.png" for d in dirs if (d / f"{n}.png").exists()), None)
@@ -1199,6 +1201,10 @@ def cam_rect(t, start=False):
         cy = h["floor"] - h["char_h"] * h["k"] * 0.62
     elif name == "kids":
         kids = G["story"].get("kids", WHO[1:3])
+        spots = (G["story"].get("places", {}).get(place_at(t), {}) or {}).get("spots", {})
+        if spots:                                      # only the kids standing in this place: an off-stage spot would
+            here = [w for w in kids if 0.0 <= spots.get(w, -1) <= 1.0]   # stretch the shot far past the picture
+            kids = here or [w for w, v in spots.items() if w != HOST and w in c and 0.0 <= v <= 1.0][:2] or kids
         xs = [c[w]["x"] for w in kids]
         kx, span = sum(xs) / len(xs), max(xs) - min(xs)
         hh = max(c[w]["char_h"] * c[w]["k"] for w in kids)
@@ -1707,12 +1713,13 @@ def draw_goal(frame, t):
     gl = G["story"].get("goal")
     if not gl:
         return
-    times = G.setdefault("_goal_times", sorted(ln["start"] for ln in G["tl"]["lines"] if ln.get("found") == gl["pic"]))
+    _g = lambda v: isinstance(v, str) and (v == gl["pic"] or v.startswith(gl["pic"] + "_"))   # noqa: E731  goal family
+    times = G.setdefault("_goal_times", sorted(ln["start"] for ln in G["tl"]["lines"] if _g(ln.get("found"))))
     t_on = gl.get("from", next((ln["start"] for ln in G["tl"]["lines"] if ln.get("goal")), 0.0))
     ends = [ln["start"] for ln in G["tl"]["lines"] if ln.get("endcard")]
     if t < t_on or (ends and t > ends[-1]):
         return
-    lost = G.setdefault("_goal_lost", sorted(ln["start"] for ln in G["tl"]["lines"] if ln.get("lost") == gl["pic"]))
+    lost = G.setdefault("_goal_lost", sorted(ln["start"] for ln in G["tl"]["lines"] if _g(ln.get("lost"))))
     n_found = max(0, sum(1 for x in times if x <= t) - sum(1 for x in lost if x <= t))   # a setback can lose one again
     last = max([x for x in times + lost if x <= t], default=-9)
     pop = 1 + 0.25 * math.sin(math.pi * min(1, (t - last) / 0.5)) if t - last < 0.5 else 1.0

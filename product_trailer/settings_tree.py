@@ -21,7 +21,7 @@ IOS: Dict[str, Dict[str, Any]] = {
                   _r("Personal Hotspot", value="Off", alias=["hotspot"]), _r("Battery", to="battery")]},
         {"rows": [_r("General", to="general"), _r("Accessibility", to="a11y"), _r("Action Button"), _r("Apple Intelligence & Siri", to="siri", alias=["apple intelligence", "siri"]),
                   _r("Camera", to="camera"), _r("Control Center"), _r("Display & Brightness", alias=["display"]), _r("Home Screen & App Library", alias=["home screen"]),
-                  _r("Search"), _r("StandBy"), _r("Wallpaper")]},
+                  _r("Search", to="search"), _r("StandBy"), _r("Wallpaper")]},
         {"rows": [_r("Notifications", to="notifications"), _r("Sounds & Haptics", alias=["sounds"]), _r("Focus"), _r("Screen Time", to="screentime")]},
         {"rows": [_r("Face ID & Passcode", alias=["face id", "passcode"]), _r("Emergency SOS"), _r("Privacy & Security", to="privacy", alias=["privacy", "privacy and security"])]},
         {"rows": [_r("Game Center"), _r("iCloud", to="icloud"), _r("Wallet & Apple Pay", alias=["wallet"])]},
@@ -159,8 +159,17 @@ IOS: Dict[str, Dict[str, Any]] = {
     "phone": {"title": "Phone", "back": "Apps", "large": False, "sections": [
         {"header": "Calls", "rows": [_r("Announce Calls", value="Never"), _r("Live Voicemail", toggle=True), _r("Call Blocking & Identification"), _r("Blocked Contacts")]},
         {"header": "Screen Unknown Callers", "rows": [_r("Never", check=True), _r("Ask Reason for Calling", check=False), _r("Silence", check=False, alias=["silence unknown callers"])]}]},
+    # Settings > Search (iOS 18/26): recent + related content, and the switch that sends Safari, Siri and Spotlight searches to Apple
+    # (Apple: "Help Apple Improve Search"; iOS 26 screens read "Share My Searches")
+    "search": {"title": "Search", "back": "Settings", "sections": [
+        {"rows": [_r("Show Recent Searches", toggle=True, alias=["recent searches"]), _r("Show Related Content", toggle=True, alias=["related content"])]},
+        {"footer": "Help improve Search by sending Apple the searches you enter into Safari, Siri, and Spotlight.",
+         "rows": [_r("Share My Searches", toggle=True, alias=["help apple improve search", "improve search"])]},
+        {"header": "Show Content in Search", "rows": [_r("App Store"), _r("Calendar"), _r("Contacts"), _r("Files"), _r("Mail"), _r("Messages"), _r("Notes"), _r("Photos"), _r("Safari")]}]},
+    "searchengine": {"title": "Search Engine", "back": "Safari", "large": False, "sections": [
+        {"rows": [_r("Google", check=True), _r("Yahoo", check=False), _r("Bing", check=False), _r("DuckDuckGo", check=False, alias=["duck duck go"]), _r("Ecosia", check=False)]}]},
     "safari": {"title": "Safari", "back": "Apps", "large": False, "sections": [
-        {"header": "Search", "rows": [_r("Search Engine", value="Google"), _r("Search Engine Suggestions", toggle=True), _r("Safari Suggestions", toggle=True),
+        {"header": "Search", "rows": [_r("Search Engine", value="Google", to="searchengine"), _r("Search Engine Suggestions", toggle=True), _r("Safari Suggestions", toggle=True),
                                       _r("Show Recent Searches", toggle=True), _r("Preload Top Hit", toggle=True)]},
         {"header": "Privacy & Security", "rows": [_r("Prevent Cross-Site Tracking", toggle=True), _r("Hide IP Address", value="From Trackers"),
                                                   _r("Fraudulent Website Warning", toggle=True), _r("Not Secure Connection Warning", toggle=True)]},

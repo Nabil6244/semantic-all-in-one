@@ -486,7 +486,19 @@ def test_stage_cards_explain_lines_and_tag_sections():
         words += [[w, a + (b - a) * k / len(ws), a + (b - a) * (k + 1) / len(ws)] for k, w in enumerate(ws)]
     out, notes = TH.stage_cards(layers, texts, starts, ends, words)
     cards = [L for L in out if L["type"] == "pt_evidence"]
-    assert [c["beats"][0]["hl"] for c in cards] == ["always on", "send"], cards
+    assert [c["beats"][0]["hl"] for c in cards] == ["always on"], cards
+    big = [L for L in out if L["type"] == "pt_bigtype"]          # a short line about your data slams in as big type, a line per beat
+    assert [L["lines"] for L in big] == [["These apps send", "your recorded voice", "to a server"]] and big[0]["x"] >= 0.5
     assert all(c["x"] >= 0.5 for c in cards)                      # beside the phone, never over it
     tags = [(L["text"], L["index"], L["total"]) for L in out if L["type"] == "pt_tag"]
     assert tags == [("Privacy & Security", 1, 2), ("General", 2, 2), ("Privacy & Security", 1, 2)]
+
+
+def test_name_cut_by_the_line_split_still_taps():
+    """'…you can choose Duck Duck | Go.' -- the line split fell inside the name and its last word sits in the muted explaining line:
+    the tail runs on with no pause, so it still belongs to the acting line and DuckDuckGo is ticked."""
+    from product_trailer import techhelp as TH
+    words = [["you", 241.9, 242.1], ["can", 242.1, 242.3], ["choose", 242.3, 242.9], ["Duck", 243.2, 243.46], ["Duck", 243.48, 243.66],
+             ["Go.", 243.68, 243.92], ["Duck", 245.58, 245.9], ["Go", 246.0, 246.2], ["doesn't", 246.24, 246.5], ["build", 246.58, 246.7]]
+    ui = TH.plan_steps("You can choose DuckDuckGo. DuckDuckGo doesn't build", words, 241.8, 247.0, platform="ios", mute=[(243.5, 248.0)])
+    assert ui and "Search Engine: DuckDuckGo" in TH.run_results(ui)

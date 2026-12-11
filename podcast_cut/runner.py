@@ -368,12 +368,13 @@ def render(wd: Path, out_path: Path, *, channel: Optional[str] = None, preview: 
     Path(str(stem) + "_titles.txt").write_text("\n".join(tl) + "\n\nChapters:\n" + TT.chapters_text(chs)
                                                + ("\n\n" + "\n".join(credits) if credits else ""), encoding="utf-8")
     frames = []
-    for s in [x for x in film["shots"] if x["kind"] == "camera"][::3][:16]:
+    cams = [x for x in film["shots"] if x["kind"] == "camera"]
+    for s in cams[::max(1, len(cams) // 40)][:40]:
         for (a, b), (f, f0) in sections.items():
             if a - 0.05 <= s["src_t"] <= b:
                 frames.append((f, s["src_t"] - f0 + min(1.0, s["dur"] / 2)))
                 break
-    words = TT.theme(" ".join(c.text for c in clips)).replace("Your ", "").replace("Of ", "")
+    words = TT.thumb_words(TT.theme(" ".join(c.text for c in clips)))
     thumb = TT.thumbnail(frames, words, speaker, Path(str(stem) + "_thumbnail.jpg"), wd / "thumb_frames") if frames else None
     shorts_out = []
     if has_shorts:

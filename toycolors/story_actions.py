@@ -20,6 +20,8 @@ from toycolors.templates import F, blinks, confetti, hop, k_loc, k_rot, k_scale,
 
 COL = dict(T.COLOURS)
 COL.setdefault("brown", (0.22, 0.10, 0.035))
+COL.setdefault("white", (0.92, 0.92, 0.9))                 # the ambulance (Find 5 trucks, 2026-12-10)
+COL.setdefault("purple", (0.35, 0.08, 0.75))
 MUD_RGB = (0.20, 0.095, 0.03)
 MUD = (2.0, 0.0)                    # the mud puddle on the mud set
 SINK = -0.22
@@ -410,9 +412,112 @@ def a_hide(cast, dur, args):
     return [{"t": t_peek, "sfx": "drumroll"}, {"t": t_out + 0.3, "sfx": "pop"}, {"t": t_out + 0.5, "sfx": "boing"}]
 
 
-ACTIONS = {"idle": a_idle, "race": a_race, "jump": a_jump, "flat": a_flat, "hide": a_hide, "drive_in": a_drive_in, "spot": a_spot, "stuck": a_stuck, "tow": a_tow,
+def a_dig(cast, dur, args):
+    """The digger scoops dirt from behind it and swings round to drop it on a growing pile. args: who, scoops."""
+    v = cast[args["who"]]
+    tur, boom, stick = v.parts["turret"], v.parts["boom"], v.parts["stick"]
+    dirt = kit.ramp_mat("dirt", (0.16, 0.07, 0.02), (0.32, 0.16, 0.05), scale=3.0, rough=0.6)
+    x, y = home(v)[0], home(v)[1]
+    yaw0 = v.root.rotation_euler.z
+    back = (x - 2.0 * math.cos(yaw0), y - 2.0 * math.sin(yaw0))
+    kit.sphere("dig_hole", (back[0], back[1], 0.0), 1, kit.mat("hole", (0.05, 0.025, 0.01), rough=0.8), scale=(0.8, 0.7, 0.04))
+    side = (x - 0.6 * math.cos(yaw0) + 1.7 * math.sin(yaw0), y - 0.6 * math.sin(yaw0) - 1.7 * math.cos(yaw0))
+    pile = kit.sphere("dirt_pile", (side[0], side[1], 0.0), 1, dirt, scale=(0.9, 0.8, 0.55))
+    load = kit.sphere("bucket_dirt", (0.22, 0, -0.04), 0.17, dirt, parent=v.parts["bucket"])
+    n = args.get("scoops", max(1, int((dur - 1.0) / 2.4)))
+    k_scale(pile, 0, 0.15)
+    k_scale(load, 0, 0)
+    ev = []
+    for i in range(n):
+        t = 0.6 + i * 2.4
+        for tt, yaw, b, st in ((t, math.pi, -40, 95), (t + 0.5, math.pi, -14, 70), (t + 0.9, math.pi, -14, 110),
+                               (t + 1.4, math.pi * 0.55, -50, 85), (t + 1.8, math.pi * 0.55, -38, 60),
+                               (t + 2.3, math.pi, -40, 95)):
+            k_rot(tur, tt, (0, 0, yaw))
+            k_rot(boom, tt, (0, math.radians(b), 0))
+            k_rot(stick, tt, (0, math.radians(st), 0))
+        k_scale(load, t + 0.8, 0)
+        k_scale(load, t + 0.95, 1)
+        k_scale(load, t + 1.75, 1)
+        k_scale(load, t + 1.85, 0)
+        k_scale(pile, t + 1.75, 0.15 + 0.85 * (i + 1) / n)
+        k_scale(pile, t + 1.95, 0.25 + 0.85 * (i + 1) / n)
+        k_scale(pile, t + 2.15, 0.15 + 0.85 * (i + 1) / n)
+        hop(v.root, t + 0.9, 0.06)
+        ev += [{"t": t + 0.85, "sfx": "thud"}, {"t": t + 1.85, "sfx": "pop"}]
+    look(v, 0, -6, -18)
+    return ev
+
+
+def a_mix(cast, dur, args):
+    """The cement mixer's striped drum turns round and round, then grey cement pours down the chute. args: who."""
+    v = cast[args["who"]]
+    drum = v.parts["drum"]
+    t_pour = max(2.0, dur - 2.6)
+    for k in range(int(dur / 0.25) + 2):             # a key every quarter second keeps the turn steady
+        k_rot(drum, k * 0.25, (math.radians(360 * 0.9 * k * 0.25), 0, 0))
+    cem = kit.mat("cement", (0.55, 0.55, 0.56), rough=0.6)
+    x, y = home(v)[0], home(v)[1]
+    yaw0 = v.root.rotation_euler.z
+    px, py = x - 1.55 * math.cos(yaw0), y - 1.55 * math.sin(yaw0)
+    pile = kit.sphere("cement_pile", (px, py, 0.0), 1, cem, scale=(0.75, 0.75, 0.4))
+    k_scale(pile, 0, 0)
+    k_scale(pile, t_pour, 0)
+    k_scale(pile, dur - 0.3, 1)
+    for i in range(10):                              # blobs slide off the chute
+        b = kit.sphere("cement_blob", (px, py, 1.0), 0.12, cem)
+        tb = t_pour + i * 0.2
+        k_scale(b, 0, 0)
+        k_scale(b, tb - 0.01, 0)
+        k_scale(b, tb, 1)
+        k_loc(b, tb, (px + 0.25 * math.cos(yaw0), py + 0.25 * math.sin(yaw0), 1.05))
+        k_loc(b, tb + 0.4, (px, py, 0.25))
+        k_scale(b, tb + 0.42, 0)
+    for k in range(int(dur / 0.6)):
+        hop(v.root, 0.3 + k * 0.6, 0.04)
+    look(v, 0, -6, -18)
+    return [{"t": 0.3, "sfx": "drumroll"}, {"t": t_pour, "sfx": "whoosh"}, {"t": t_pour + 1.4, "sfx": "pop"},
+            {"t": dur - 0.6, "sfx": "chime"}]
+
+
+def a_siren(cast, dur, args):
+    """The light on the roof flashes and the truck bounces with each nee-naw. args: who."""
+    v = cast[args["who"]]
+    beacon = [o for o in v.root.children_recursive if o.name.startswith("beacon") and not o.name.startswith("beacon_base")]
+    for b in beacon:
+        for k in range(int(dur / 0.4) + 1):
+            k_scale(b, k * 0.4, 1.0 if k % 2 else 1.6)
+    for k in range(int((dur - 0.4) / 0.8)):
+        hop(v.root, 0.4 + k * 0.8, 0.15)
+    look(v, 0, -6, -18)
+    for o in cast.values():
+        if o is not v:
+            look(o, 0.5, -4, 25 if pos(o)[0] < pos(v)[0] else -25)
+    return [{"t": 0.2, "sfx": "siren"}] + ([{"t": 2.0, "sfx": "siren"}] if dur > 4 else [])
+
+
+def a_parade(cast, dur, args):
+    """Every truck drives across in a line, nose to tail, bouncing; the camera pans along. args: order (ids)."""
+    ids = args.get("order") or list(cast)
+    gap = 3.4
+    x_end = 6.0 + gap * (len(ids) - 1) * 0.5
+    span = 14.0
+    for i, cid in enumerate(ids):
+        v = cast[cid]
+        xe = x_end - i * gap
+        xs = xe - span - 8.0
+        place(v, 0, x=xs, y=0.0, z=0)
+        k_rot(v.root, 0, (0, 0, 0))
+        drive_to(v, 0, dur - 0.6, xe, 0.0)
+        for k in range(int((dur - 0.8) / 0.5)):
+            hop(v.root, 0.25 + k * 0.5 + (i % 2) * 0.25, 0.07)
+        look(v, 0, -6, -18)
+    return [{"t": 0.2, "sfx": "horn"}, {"t": dur * 0.5, "sfx": "horn"}]
+
+
+ACTIONS = {"dig": a_dig, "mix": a_mix, "siren": a_siren, "parade": a_parade, "idle": a_idle, "race": a_race, "jump": a_jump, "flat": a_flat, "hide": a_hide, "drive_in": a_drive_in, "spot": a_spot, "stuck": a_stuck, "tow": a_tow,
            "wash": a_wash, "dance": a_dance}
-MIN_DUR = {"idle": 2.0, "drive_in": 3.2, "spot": 3.0, "stuck": 4.5, "tow": 6.0, "wash": 5.5, "dance": 4.0,
+MIN_DUR = {"dig": 5.5, "mix": 6.0, "siren": 3.5, "parade": 7.0, "idle": 2.0, "drive_in": 3.2, "spot": 3.0, "stuck": 4.5, "tow": 6.0, "wash": 5.5, "dance": 4.0,
            "race": 6.0, "jump": 5.0, "flat": 6.5, "hide": 6.0}
 
 
@@ -450,7 +555,8 @@ def template_shot(spec):
     the toy talks with its lines. args: {"name": "egg", "colour": "red", "kind": "car", "from": "blue", "who": "zip"}."""
     from toycolors import templates
     a = spec["args"]
-    info = templates.TEMPLATES[a["name"]](colour=a["colour"], kind=a["kind"], from_colour=a.get("from"))
+    extra = {"kinds": a["kinds"]} if a.get("kinds") else {}          # a convoy of the story's own trucks
+    info = templates.TEMPLATES[a["name"]](colour=a["colour"], kind=a["kind"], from_colour=a.get("from"), **extra)
     sc = bpy.context.scene
     sc.camera.data.lens *= info.get("zoom", 1.0) * templates.FILL
     toy.playground(slides=info.get("slides", True), size=info.get("platform", (34, 20)))

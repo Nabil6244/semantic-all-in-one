@@ -133,5 +133,34 @@ class TestFarDuplicateGuard(unittest.TestCase):
         self.assertAlmostEqual(results[3]["start_time"], 73 * 0.4, places=6)         # "smeaton"
 
 
+class RetimeShortRowsTest(unittest.TestCase):
+    """A row the anchor walk squeezed (its next row anchored on a shared word too early) gets its spoken length back."""
+
+    def test_squeezed_row_takes_sequence_match_start(self):
+        from video_generator import _retime_short_rows, split_words
+        texts = ["seven men came at dawn today", "a truck drove fast toward the mine site", "that truck carried explosives"]
+        heard = " ".join(texts).split()
+        whisper = [(w, i * 0.4, i * 0.4 + 0.32) for i, w in enumerate(heard)]
+        # row 2 anchored on "truck" said in row 1, so row 1 got 0.4 s for 8 words
+        results = [{"start_time": 0.0, "end_time": 2.32, "confidence": 1.0},
+                   {"start_time": 2.4, "end_time": 2.8, "confidence": 1.0},
+                   {"start_time": 2.8, "end_time": 6.72, "confidence": 1.0}]
+        _retime_short_rows(results, [split_words(t) for t in texts], whisper)
+        self.assertAlmostEqual(results[1]["start_time"], 6 * 0.4, places=6)
+        self.assertAlmostEqual(results[1]["end_time"], 14 * 0.4, places=6)
+        self.assertAlmostEqual(results[2]["start_time"], 14 * 0.4, places=6)
+
+    def test_rows_that_land_are_untouched(self):
+        from video_generator import _retime_short_rows, split_words
+        texts = ["seven men came at dawn today", "a truck drove fast toward the mine site"]
+        heard = " ".join(texts).split()
+        whisper = [(w, i * 0.4, i * 0.4 + 0.32) for i, w in enumerate(heard)]
+        results = [{"start_time": 0.0, "end_time": 2.32, "confidence": 1.0},
+                   {"start_time": 2.4, "end_time": 5.52, "confidence": 1.0}]
+        before = [dict(r) for r in results]
+        _retime_short_rows(results, [split_words(t) for t in texts], whisper)
+        self.assertEqual(results, before)
+
+
 if __name__ == "__main__":
     unittest.main()

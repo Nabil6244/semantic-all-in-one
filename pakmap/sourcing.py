@@ -154,6 +154,10 @@ def fetch_scenes(
     never sets it) fetches a source and description asked for twice in one run once."""
     images_dir = Path(images_dir)
     images_dir.mkdir(parents=True, exist_ok=True)
+    if provider_kwargs.pop("place_check", False):   # Hybrid Map: a picture of a named place must show that place (place_check.py)
+        import place_check
+
+        place_check.enable(images_dir)
     result = FetchResult()
     if not scenes:
         return result
