@@ -251,8 +251,8 @@ for _p in sorted((ROOT / "foodfiles").rglob("*")):
 hiddenimports += ["foodfiles", "foodfiles.runner", "foodfiles.csvplan", "foodfiles.director", "foodfiles.check", "foodfiles.cards",
                   "foodfiles.icons", "foodfiles.maps", "foodfiles.look", "foodfiles.host", "foodfiles.render",
                   "foodfiles.wall_moments", "foodfiles.scene2d", "foodfiles.sources", "foodfiles.scriptcheck"]
-# Skin Care: the Food Files engine with host Mia; her host.json ships (Flow makes her pictures on the first Generate)
-for _p in sorted((ROOT / "foodfiles" / "hosts").rglob("*.json")):
+# Skin Care: the Food Files engine with host Mia; her host.json, face and set pictures ship (same host on every Mac)
+for _p in sorted(q for q in (ROOT / "foodfiles" / "hosts").rglob("*") if q.suffix in (".json", ".png")):   # face + set ship: same host on every Mac
     datas.append((str(_p), str(_p.parent.relative_to(ROOT))))
 hiddenimports += ["ui.skincare_section"]
 # Kids Stories: cartoon2d/ (the 2D cartoon engine) loaded by path from the page's handlers; every piece of a render runs as

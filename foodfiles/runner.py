@@ -72,7 +72,10 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     if budget is not None:
         rows2 = front_load(rows2, rows, spec, budget, log=log)
     jobs = {fv.clip_key(meta, r["line"]): fv.clip_prompt(meta, r["line"]) for r in rows2 if r.get("say")}
-    missing = {k: p for k, p in jobs.items() if not flow.have(k, "mp4")}
+    stale = [k for k in jobs if flow.have(k, "mp4") and not _host.fresh(flow.have(k, "mp4"), meta)]
+    if stale:
+        log(f"food files: {len(stale)} host clip(s) were made with an older face/set of the host; they are made again")
+    missing = {k: p for k, p in jobs.items() if not flow.have(k, "mp4") or k in stale}
     log(f"food files: Flow voice: {len(jobs)} host line(s), {len(jobs) - len(missing)} already spoken, {len(missing)} to make")
     if missing and os.environ.get("FOOD_FILES_NO_NEW_CLIPS") == "1":
         log(f"food files: no new Flow clips this run (FOOD_FILES_NO_NEW_CLIPS=1); {len(missing)} line(s) keep his copied voice")
@@ -84,7 +87,7 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
         except Exception as e:  # noqa: BLE001 - a missing clip leaves its line on the Edge voice
             log(f"food files: Flow trouble ({type(e).__name__}: {e}); those lines keep the Edge voice")
     clips = {k: flow.have(fv.clip_key(meta, r["line"]), "mp4") for k, r in enumerate(rows2) if r.get("say")}
-    clips = {k: v for k, v in clips.items() if v}
+    clips = {k: v for k, v in clips.items() if v and _host.fresh(v, meta)}     # never a clip with an older face
     left = sum(1 for r in rows2 if r.get("say")) - len(clips)
     if left:
         log(f"food files: {left} host line(s) on the Edge voice (no Flow clip yet; Generate again to retry)")
@@ -151,6 +154,8 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
                 meta = _host.make_pack(meta, fs, log=log, cancel=cancel)
         except Exception as e:  # noqa: BLE001
             log(f"food files: Flow could not make the host pack yet ({type(e).__name__}: {e})")
+    if use_flow and meta.get("portrait") and not meta.get("set_image"):
+        log("food files: WARNING no host set picture yet, so his clips may each show a different background")
     stills = talking == "stills"
     budgeted = talking == "budget"
     if stills:
@@ -213,7 +218,8 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
     real = fetch_real(spec, use_net=use_flow, log=log, cancel=cancel)
     # Flow paints only what has no real source: not pages / clips, not optional photos, not what Commons found
     missing = {k: p for k, p in spec["pictures"].items()
-               if p.get("prompt") and not p.get("optional") and not p.get("page") and not p.get("clip") and not flow.have(k)}
+               if p.get("prompt") and not p.get("optional") and not p.get("page") and not p.get("clip")
+               and (not flow.have(k) or (p.get("host") and not _host.fresh(flow.have(k), meta)))}
     clips = list(meta.get("talk_clips") or [])
     want_loops = talking is True and len(clips) < 3
     if use_flow and (missing or want_loops) and not (cancel and cancel()):
@@ -239,7 +245,8 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
                     clips = [str(p) for p in sorted(Path(meta["dir"]).glob("talk_*.mp4"))]
         except Exception as e:  # noqa: BLE001 - the video never stops for Flow
             log(f"food files: Flow trouble ({type(e).__name__}: {e}); stand-ins are used for what is missing")
-    have = {k: flow.have(k) for k in spec["pictures"] if flow.have(k)}
+    have = {k: flow.have(k) for k in spec["pictures"] if flow.have(k)
+            and not (spec["pictures"][k].get("host") and not _host.fresh(flow.have(k), meta))}   # older face: left out
     clips = {k: flow.have(k, "mp4") for k, p in spec["pictures"].items() if p.get("clip") and flow.have(k, "mp4")}
     left = [k for k, p in spec["pictures"].items() if k not in have and k not in clips and not p.get("optional")]
     credits(spec)

@@ -6,6 +6,7 @@ A host pack lives in out/prepper_host/hosts/<name>/:
   talk_*.mp4     optional Flow clips of the host talking (muted)  -> host / split / pip shots (talking mode)
   host.json      name, look sentence, tagline
 """
+import hashlib
 import json
 from pathlib import Path
 
@@ -41,13 +42,17 @@ def names():
 def _seed(name):
     """A shipped pack is copied once into the writable host folder (talking clips and new pictures are added there)."""
     src, dst = SHIPPED / name, HOSTS / name
-    if (dst / "portrait.png").is_file() or not (src / "portrait.png").is_file():
+    if not (src / "portrait.png").is_file():
         return
+    # the shipped face and set win over an older pack this Mac made or kept (else each Mac shows a different host)
     try:
         dst.mkdir(parents=True, exist_ok=True)
         for f in src.iterdir():
-            if f.is_file() and not (dst / f.name).exists():
-                (dst / f.name).write_bytes(f.read_bytes())
+            if not f.is_file():
+                continue
+            t = dst / f.name
+            if not t.exists() or (f.suffix == ".png" and t.read_bytes() != f.read_bytes()):
+                t.write_bytes(f.read_bytes())
     except OSError:
         pass
 
@@ -68,7 +73,48 @@ def load(name="dale"):
     meta["dir"] = str(d)
     meta["portrait"] = str(d / "portrait.png") if (d / "portrait.png").is_file() else None
     meta["set_image"] = str(d / "set.png") if (d / "set.png").is_file() else None
-    meta["talk_clips"] = [str(p) for p in sorted(d.glob("talk_*.mp4"))]
+    meta["pack_time"] = max([Path(p).stat().st_mtime for p in (meta["portrait"], meta["set_image"]) if p] or [0])
+    meta["talk_clips"] = [str(p) for p in sorted(d.glob("talk_*.mp4")) if fresh(p, meta)]
+    return meta
+
+
+def fresh(path, meta):
+    """False for a host clip / picture made before the current pack (an older face or set): it is made again."""
+    try:
+        return bool(path) and Path(path).stat().st_mtime >= float(meta.get("pack_time") or 0) - 1
+    except OSError:
+        return False
+
+
+def file_id(path):
+    """A short fingerprint of a picture's bytes ('' when it cannot be read)."""
+    try:
+        return hashlib.md5(Path(path).read_bytes()).hexdigest()[:8]
+    except OSError:
+        return ""
+
+
+def make_set(meta, session, log=print, cancel=None):
+    """An uploaded host has only his portrait: without a set picture every Flow picture and clip paints its own studio.
+    Makes set.png once from the portrait (key tied to this face, so a new upload never gets an old set); returns meta."""
+    from prepper_host import flow
+    if meta.get("set_image") or not meta.get("portrait"):
+        return meta
+    he = "she" if meta.get("who") == "woman" else "he"
+    k = f"ph_host_{Path(meta['dir']).name}_set_{file_id(meta['portrait'])}"
+    job = {k: f"The {meta.get('who') or 'man'} from the reference picture, {meta['look']}, {meta['set']}. Medium shot from the "
+              f"chest up, {he} looks straight into the camera mid-sentence with one hand raised in a small gesture, centred "
+              f"framing. Photorealistic photo, soft cinematic light, true-to-life skin texture, no text, no logos."}
+    for _try in range(2):
+        if flow.have(k) or (cancel and cancel()):
+            break
+        log("prepper host: making the host's set picture with Flow" + (" (again)" if _try else ""))
+        session.pictures(job, refs=[meta["portrait"]], cancel=cancel)
+    got = flow.have(k)
+    if got:
+        (Path(meta["dir"]) / "set.png").write_bytes(Path(got).read_bytes())
+        return load(Path(meta["dir"]).name)
+    log("prepper host: WARNING no set picture for the host, so his pictures and clips may each show a different background")
     return meta
 
 
@@ -114,7 +160,9 @@ def refs(meta):
             except OSError:
                 import tempfile
                 home = Path(tempfile.gettempdir())
-            uniq = home / f"{meta['name'].lower()}_{fname}"
+            # the picture's own fingerprint in the name: Flow's picker finds references by file name, and a project that
+            # already holds an older 'saad_portrait.png' (an earlier upload) would hand Flow the old face / set
+            uniq = home / f"{meta['name'].lower()}_{file_id(src)}_{fname}"
             if not uniq.is_file() or uniq.stat().st_mtime < src.stat().st_mtime:
                 uniq.write_bytes(src.read_bytes())
             out.append(str(uniq))

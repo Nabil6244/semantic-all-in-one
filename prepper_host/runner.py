@@ -49,7 +49,10 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     from prepper_host import flowvoice as fv
     rows2 = fv.split_rows(rows, spec)
     jobs = {fv.clip_key(meta, r["line"]): fv.clip_prompt(meta, r["line"]) for r in rows2 if r.get("say")}
-    missing = {k: p for k, p in jobs.items() if not flow.have(k, "mp4")}
+    stale = [k for k in jobs if flow.have(k, "mp4") and not _host.fresh(flow.have(k, "mp4"), meta)]
+    if stale:
+        log(f"prepper host: {len(stale)} host clip(s) were made with an older face/set of the host; they are made again")
+    missing = {k: p for k, p in jobs.items() if not flow.have(k, "mp4") or k in stale}
     log(f"prepper host: Flow voice: {len(jobs)} host line(s), {len(jobs) - len(missing)} already spoken, {len(missing)} to make")
     if missing and use_flow and not (cancel and cancel()):
         try:
@@ -58,7 +61,7 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
         except Exception as e:  # noqa: BLE001 - a missing clip leaves its line on the Edge voice
             log(f"prepper host: Flow trouble ({type(e).__name__}: {e}); those lines keep the Edge voice")
     clips = {k: flow.have(fv.clip_key(meta, r["line"]), "mp4") for k, r in enumerate(rows2) if r.get("say")}
-    clips = {k: v for k, v in clips.items() if v}
+    clips = {k: v for k, v in clips.items() if v and _host.fresh(v, meta)}     # never a clip with an older face
     left = sum(1 for r in rows2 if r.get("say")) - len(clips)
     if left:
         log(f"prepper host: {left} host line(s) on the Edge voice (no Flow clip yet; Generate again to retry)")
@@ -107,6 +110,12 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="dal
     meta = _host.load(host or "dale")
     if not meta.get("portrait"):
         raise ValueError(f"host '{host}' has no portrait.png in {meta['dir']}")
+    if not meta.get("set_image") and use_flow and not (cancel and cancel()):   # an uploaded host: one set picture first
+        try:
+            with flow.Session(log=log) as fs:
+                meta = _host.make_set(meta, fs, log=log, cancel=cancel)
+        except Exception as e:  # noqa: BLE001
+            log(f"prepper host: Flow could not make the host's set picture ({type(e).__name__}: {e})")
     vo = _voice(body, voice_file, edge_voice, log)
     spec = director.direct(rows, vo["words"], vo["duration"], size=size_for(preview), host_meta=meta, title=title or "")
     if talking == "flow":
@@ -146,7 +155,8 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="dal
     # pictures
     for k, p in spec["pictures"].items():
         p["prompt"] = _host.expand(p["prompt"], meta)
-    missing = {k: p for k, p in spec["pictures"].items() if not flow.have(k)}
+    missing = {k: p for k, p in spec["pictures"].items()
+               if not flow.have(k) or (p.get("host") and not _host.fresh(flow.have(k), meta))}   # older face: made again
     clips = list(meta.get("talk_clips") or [])
     if use_flow and (missing or (talking and len(clips) < 3)) and not (cancel and cancel()):
         try:
@@ -173,7 +183,8 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="dal
                     clips = [str(p) for p in sorted(Path(meta["dir"]).glob("talk_*.mp4"))]
         except Exception as e:  # noqa: BLE001 - the video never stops for Flow
             log(f"prepper host: Flow trouble ({type(e).__name__}: {e}); stand-ins are used for what is missing")
-    have = {k: flow.have(k) for k in spec["pictures"] if flow.have(k)}
+    have = {k: flow.have(k) for k in spec["pictures"] if flow.have(k)
+            and not (spec["pictures"][k].get("host") and not _host.fresh(flow.have(k), meta))}
     left = [k for k in spec["pictures"] if k not in have]
     if talking and clips:
         rnd = random.Random(7)

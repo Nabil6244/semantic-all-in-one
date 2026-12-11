@@ -42,12 +42,17 @@ def load(name="theo"):
     name = (name or "theo").lower()
     d = pack_dir(name)
     src = SHIPPED / name
-    if src.is_dir() and not (d / "portrait.png").is_file():
+    if src.is_dir():
+        # the shipped pack is the host's one face and set on every Mac: its pictures replace a pack another Mac's Flow
+        # made on its own (a different face / background each machine); other files are copied only when missing
         try:
             d.mkdir(parents=True, exist_ok=True)
             for f in src.iterdir():
-                if f.is_file() and not (d / f.name).exists():
-                    (d / f.name).write_bytes(f.read_bytes())
+                if not f.is_file():
+                    continue
+                dst = d / f.name
+                if not dst.exists() or (f.suffix == ".png" and dst.read_bytes() != f.read_bytes()):
+                    dst.write_bytes(f.read_bytes())
         except OSError:
             pass
     meta = dict(THEO) if name == "theo" else {"name": name.title(), "tagline": "", "look": name, "set": THEO["set"]}
@@ -64,7 +69,16 @@ def load(name="theo"):
     meta["portrait"] = str(d / "portrait.png") if (d / "portrait.png").is_file() else None
     meta["set_image"] = str(d / "set.png") if (d / "set.png").is_file() else None
     meta["talk_clips"] = [str(p) for p in sorted(d.glob("talk_*.mp4"))]
+    meta["pack_time"] = max([Path(p).stat().st_mtime for p in (meta["portrait"], meta["set_image"]) if p] or [0])
     return meta
+
+
+def fresh(path, meta):
+    """False for a host clip / picture made before the current pack (an older face or set): it is made again."""
+    try:
+        return bool(path) and Path(path).stat().st_mtime >= float(meta.get("pack_time") or 0) - 1
+    except OSError:
+        return False
 
 
 def import_picture(src, name, who="man", look="", set_text=None, voice=None):
@@ -104,7 +118,8 @@ def pack_jobs(meta):
                                   f"{meta['look']}. Waist-up portrait facing the camera, relaxed friendly half-smile, plain warm "
                                   f"grey studio backdrop, even soft light. {LOOK}"}, False))
     if not meta.get("set_image"):
-        jobs.append(("set", {f"ff_host_{meta['name'].lower()}_set":
+        fid = _ph.file_id(meta["portrait"]) if meta.get("portrait") else ""   # a new face never gets an old set picture
+        jobs.append(("set", {f"ff_host_{meta['name'].lower()}_set" + (f"_{fid}" if fid and meta.get("uploaded") else ""):
                              f"The {meta.get('who') or 'man'} from the reference picture, {meta['look']}, {meta['set']}. Medium shot from the chest up, "
                              f"{'she' if meta.get('who') == 'woman' else 'he'} looks straight into the camera mid-sentence with one hand raised in a small gesture, centred "
                              f"framing, the microphone at the lower edge of the frame. {LOOK}"}, True))
@@ -120,14 +135,16 @@ def make_pack(meta, session, log=print, cancel=None):
         if cancel and cancel():
             break
         k = next(iter(job))
-        if not flow.have(k):
+        for _try in range(2):      # without the set picture every clip paints its own background: one more try
+            if flow.have(k) or (cancel and cancel()):
+                break
             refs = [meta["portrait"]] if needs_ref and meta.get("portrait") else None
-            log(f"food files: making the host's {stage} picture with Flow")
+            log(f"food files: making the host's {stage} picture with Flow" + (" (again)" if _try else ""))
             session.pictures(job, refs=refs, cancel=cancel)
         got = flow.have(k)
         if got:
             (d / f"{stage if stage == 'portrait' else 'set'}.png").write_bytes(Path(got).read_bytes())
-            meta = load(meta["name"])
+            meta = load(Path(meta["dir"]).name)   # the pack folder (an uploaded "Saad Ali" lives in saad_ali)
     return meta
 
 
