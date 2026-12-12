@@ -1,0 +1,231 @@
+{
+ "timeline": "cartoon2d/build/find5_ep08_dance/audio/timeline.json",
+ "build": "cartoon2d/build/find5_ep08_dance",
+ "name": "find5_ep08_dance",
+ "host": "molly",
+ "kids": [
+  "tobi",
+  "rosie"
+ ],
+ "start_place": "home",
+ "places": {
+  "home": {
+   "background": "cartoon2d/art/bg/find5e8_home.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.383,
+    "rosie": 0.5439,
+    "dot": 0.7081,
+    "pip": 0.8791,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "tobi": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "studio": {
+   "background": "cartoon2d/art/bg/find5e8_studio.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.3706,
+    "nia": 0.5478,
+    "poppy": 0.7334,
+    "tobi": 0.8938,
+    "lina": -0.4,
+    "rosie": 1.5499999999999998,
+    "pip": -0.7,
+    "dot": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "bandstand": {
+   "background": "cartoon2d/art/bg/find5e8_bandstand.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.383,
+    "rosie": 0.5439,
+    "dot": 0.7081,
+    "pip": 0.8791,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "tobi": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "sprinklers": {
+   "background": "cartoon2d/art/bg/find5e8_sprinklers.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.4287,
+    "nia": 0.6641,
+    "tobi": 0.8825,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "rosie": -0.7,
+    "pip": 1.8499999999999999,
+    "dot": -1.0,
+    "bobo": 2.15
+   }
+  },
+  "softplay": {
+   "background": "cartoon2d/art/bg/find5e8_softplay.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.404,
+    "tobi": 0.623,
+    "rosie": 0.8538,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "pip": 1.8499999999999999,
+    "dot": -1.0,
+    "bobo": 2.15
+   }
+  },
+  "barn": {
+   "background": "cartoon2d/art/bg/find5e8_barn.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.3706,
+    "poppy": 0.5478,
+    "dot": 0.7284,
+    "pip": 0.887,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "tobi": -0.7,
+    "rosie": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "stage": {
+   "background": "cartoon2d/art/bg/find5e8_stage.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.3822,
+    "nia": 0.5709,
+    "rosie": 0.7393,
+    "tobi": 0.8825,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "pip": -0.7,
+    "dot": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "bedtime": {
+   "background": "cartoon2d/art/bg/find5e8_bedtime.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.383,
+    "rosie": 0.5439,
+    "dot": 0.7081,
+    "pip": 0.8791,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "tobi": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  }
+ },
+ "cast": {
+  "lina": {
+   "dir": "cartoon2d/cast/lina",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl"
+  },
+  "molly": {
+   "dir": "cartoon2d/cast/molly",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl",
+   "hop": 0.1,
+   "listen": 3.0
+  },
+  "nia": {
+   "dir": "cartoon2d/cast/nia",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sl"
+  },
+  "poppy": {
+   "dir": "cartoon2d/cast/poppy",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  },
+  "tobi": {
+   "dir": "cartoon2d/cast/tobi",
+   "height": 0.4,
+   "tilt": 0.9,
+   "hold_side": "sr"
+  },
+  "rosie": {
+   "dir": "cartoon2d/cast/rosie",
+   "height": 0.38,
+   "tilt": 0.9,
+   "hold_side": "sl"
+  },
+  "fizz": {
+   "dir": "cartoon2d/cast/fizz",
+   "height": 0.5,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "pip": {
+   "dir": "cartoon2d/cast/pip",
+   "height": 0.42,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "dot": {
+   "dir": "cartoon2d/cast/dot",
+   "height": 0.52,
+   "tilt": 0.6,
+   "hold_side": "sl"
+  },
+  "bobo": {
+   "dir": "cartoon2d/cast/bobo",
+   "height": 0.56,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  }
+ },
+ "music": {
+  "home": "sunny",
+  "studio": "sunny",
+  "bandstand": "sunny",
+  "sprinklers": "sunny",
+  "softplay": "sunny",
+  "barn": "sunny",
+  "stage": "sunny",
+  "bedtime": "calm"
+ },
+ "props": [
+  "cartoon2d/art/props"
+ ],
+ "script": "cartoon2d/scenes/find5_ep08_dance.json",
+ "storycheck": true,
+ "adventure": true,
+ "goal": {
+  "pic": "musicnote",
+  "n": 5
+ },
+ "hero": "fizz",
+ "giver": "find5_musicbox",
+ "collection": false,
+ "rules": {
+  "max_stay": 240
+ }
+}

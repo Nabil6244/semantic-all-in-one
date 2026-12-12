@@ -1,0 +1,1356 @@
+{
+ "voices": {
+  "lina": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+0Hz"
+  },
+  "molly": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
+  "nia": {
+   "voice": "en-US-AnaNeural",
+   "rate": "-2%",
+   "pitch": "-6Hz"
+  },
+  "poppy": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+2%",
+   "pitch": "+4Hz"
+  },
+  "tobi": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+8%",
+   "pitch": "-16Hz"
+  },
+  "rosie": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+6%",
+   "pitch": "+10Hz"
+  },
+  "fizz": {
+   "voice": "en-US-GuyNeural",
+   "rate": "+4%",
+   "pitch": "+18Hz"
+  },
+  "pip": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+10%",
+   "pitch": "-24Hz"
+  },
+  "dot": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-6%",
+   "pitch": "+8Hz"
+  }
+ },
+ "bpm": 104,
+ "lead_in": 0.6,
+ "gap": 0.45,
+ "tail": 22.0,
+ "lines": [
+  {
+   "who": "pip",
+   "text": "Ribbit! Today is my check-up day. Ribbit... oh dear.",
+   "act": "wobble",
+   "place": "home",
+   "cam": "cu:pip",
+   "sfx": "whoosh",
+   "pic": "find5_teddy",
+   "chapter": "Check-up day"
+  },
+  {
+   "who": "lina",
+   "text": "Hello, Pip! I'm Dr Lina. Oh no! My bike hit a bump and my doctor's bag popped open!",
+   "act": "open",
+   "cam": "group",
+   "pic": "find5_doctorbag"
+  },
+  {
+   "who": "molly",
+   "text": "Dr Lina's five doctor tools flew all over town! Let's find all five, so Pip can have his check-up!",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_doctorbag",
+   "goal": true
+  },
+  {
+   "who": "rosie",
+   "text": "Five doctor tools! Let's count them! One, two, three, four, five!",
+   "act": "count",
+   "cam": "kids",
+   "card": "1 2 3 4 5"
+  },
+  {
+   "who": "pip",
+   "text": "I want to be big and strong, like a big jumping frog!",
+   "beat": "want",
+   "act": "frog",
+   "cam": "kids"
+  },
+  {
+   "who": "pip",
+   "text": "But I'm scared of the doctor. What if the check-up hurts?",
+   "beat": "want",
+   "act": "wobble",
+   "face": "surprised",
+   "cam": "kids"
+  },
+  {
+   "who": "lina",
+   "text": "A check-up doesn't hurt, Pip. I just look and listen, to help you grow big and strong.",
+   "act": "open",
+   "cam": "group",
+   "card": "DOCTOR"
+  },
+  {
+   "who": "molly",
+   "text": "Feeling a bit scared is okay, Pip. We'll find out about every tool, one little step at a time.",
+   "act": "open",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "rosie",
+    "dot"
+   ],
+   "text": "Doctor tools! Let's go!",
+   "act": "yay",
+   "also": {
+    "pip": "yay",
+    "rosie": "yay",
+    "lina": "yay",
+    "dot": "yay"
+   },
+   "cam": "group",
+   "title": "Check-up\nDay!",
+   "fx": "confetti",
+   "sfx": "success",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "Clap along with our hello song!",
+   "act": "clap",
+   "also": {
+    "pip": "clap",
+    "rosie": "clap",
+    "lina": "clap",
+    "dot": "clap"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "chapter": "Hello song",
+   "gap_after": 0.4
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "rosie",
+    "dot"
+   ],
+   "text": "Hello, hello, how are you? Let's be brave the whole day through!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "pip": "dance",
+    "rosie": "dance",
+    "lina": "dance",
+    "dot": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Hi friends! I'm Ms Molly!",
+   "act": "wave",
+   "cam": "host",
+   "gap_after": 0.4
+  },
+  {
+   "who": "pip",
+   "text": "I'm Pip! I'm a little frog. Ribbit!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "sfx": "boing"
+  },
+  {
+   "who": "rosie",
+   "text": "I'm Rosie! I'll hold your hand, Pip!",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "dot",
+   "text": "I'm Dot! Dinosaurs go to the doctor too! Rawr!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say hello to Dr Lina? Wave and say: hello, doctor!",
+   "act": "wave",
+   "cam": "host",
+   "card": "HELLO",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Pip, look at your teddy! He has a plaster on his arm!",
+   "act": "point",
+   "cam": "cu:dot",
+   "pic": "find5_teddy"
+  },
+  {
+   "who": "pip",
+   "text": "Teddy went to the doctor once. He was a bit brave. Maybe I can be a bit brave too.",
+   "act": "think",
+   "cam": "cu:pip",
+   "pic": "find5_teddy"
+  },
+  {
+   "who": "dot",
+   "text": "Teddy is brave! But his ear is upside down! Silly teddy!",
+   "act": "laugh",
+   "cam": "cu:dot",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "Give your teddy a big squeezy hug! Squeeze!",
+   "act": "hands_up",
+   "also": {
+    "pip": "hands_up",
+    "rosie": "hands_up",
+    "lina": "hands_up",
+    "dot": "hands_up"
+   },
+   "cam": "group",
+   "card": "HUG",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "I saw something shiny fly to the town square! Let's go!",
+   "act": "run",
+   "cam": "kids",
+   "sfx": "pop"
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "tobi",
+    "nia",
+    "fizz"
+   ],
+   "text": "The town square! There's a big fountain!",
+   "act": "run",
+   "also": {},
+   "place": "square",
+   "title": "Town\nSquare!",
+   "cam": "group",
+   "chapter": "Town Square!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "There's the stethoscope! It's hanging on the fountain, right in the splashy water!",
+   "find": {
+    "pic": "doctool_stethoscope",
+    "x": 0.286,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Dr Lina needs all five tools for Pip's check-up!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_doctorbag"
+  },
+  {
+   "who": "tobi",
+   "text": "I can reach it with my long arms! Got it! Catch, Pip!",
+   "act": "hands_up",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "tobi",
+    "to": "pip",
+    "pic": "doctool_stethoscope",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "pip",
+   "text": "I caught it! A stethoscope! The first doctor tool!",
+   "found": "doctool_stethoscope",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "One! The stethoscope! The doctor uses it to listen to your heart!",
+   "act": "cheer",
+   "also": {
+    "pip": "cheer",
+    "tobi": "cheer",
+    "nia": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "group",
+   "card": "1",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "Put your hand on your chest. Can you feel your heart? Boom, boom, boom!",
+   "act": "open",
+   "cam": "host",
+   "pic": "doctool_stethoscope",
+   "card": "BOOM BOOM",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "Let me listen to Tobi's heart! Hmm. I hear... a tummy rumble! He's hungry!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true,
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing the Check-Up song! It tells us everything the doctor does!",
+   "act": "clap",
+   "also": {
+    "pip": "clap",
+    "tobi": "clap",
+    "nia": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "chapter": "Check-up song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "tobi",
+    "nia",
+    "fizz"
+   ],
+   "text": "Check-up, check-up, the doctor is my friend! Check-up, check-up, from beginning to the end! Listen to my heart, boom, boom, boom! Open wide and say aah, in the room! Peek inside my ears, with a little light, tap tap on my knee, I'm feeling all right! Check-up, check-up, the doctor is my friend! Check-up, check-up, from beginning to the end!",
+   "chant": true,
+   "song": "toddler_find5/video06_doctor/songs/song_a_checkup.mp3",
+   "song_bpm": 104,
+   "act": "dance",
+   "also": {
+    "pip": "dance",
+    "tobi": "dance",
+    "nia": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "heart": "HEART",
+    "boom": "BOOM!",
+    "aah": "AAH!",
+    "ears": "EARS",
+    "knee": "KNEE"
+   }
+  },
+  {
+   "who": "pip",
+   "text": "Listening to my heart didn't hurt at all! Boom, boom. That's one thing I'm not scared of!",
+   "beat": "try",
+   "act": "frog",
+   "cam": "kids"
+  },
+  {
+   "who": "nia",
+   "text": "Something is floating on the pond! Let's go and see!",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "rosie",
+    "fizz",
+    "dot"
+   ],
+   "text": "The duck pond! Look at the big lily pads!",
+   "act": "run",
+   "also": {},
+   "place": "pond",
+   "title": "Duck\nPond!",
+   "cam": "group",
+   "chapter": "Duck Pond!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "dot",
+   "text": "The thermometer is on a lily pad, out in the middle of the pond! Too far to reach!",
+   "find": {
+    "pic": "doctool_thermometer",
+    "x": 0.288,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "rosie",
+   "text": "I can't swim that far. Who can hop on lily pads?",
+   "act": "think",
+   "cam": "kids"
+  },
+  {
+   "who": "pip",
+   "text": "Me! Frogs hop on lily pads! Hop, hop, hop!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Hop like Pip! Hop, hop, hop, on the lily pads!",
+   "act": "jump",
+   "also": {
+    "pip": "jump",
+    "rosie": "jump",
+    "fizz": "jump",
+    "dot": "jump"
+   },
+   "cam": "group",
+   "card": "HOP",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "pip",
+   "text": "Got it! Here you go, Fizz! Catch!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "pip",
+    "to": "fizz",
+    "pic": "doctool_thermometer",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "fizz",
+   "text": "A thermometer! The second doctor tool!",
+   "found": "doctool_thermometer",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Two! The thermometer checks if you're warm or hot. It just beeps!",
+   "act": "cheer",
+   "also": {
+    "pip": "cheer",
+    "rosie": "cheer",
+    "fizz": "cheer",
+    "dot": "cheer"
+   },
+   "cam": "group",
+   "card": "2",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "Hold it under your arm, like this. Wait for the beep! Beep!",
+   "act": "open",
+   "cam": "host",
+   "pic": "doctool_thermometer",
+   "card": "BEEP",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "Beep! It says... I'm a cool cat! Ha ha!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true,
+   "sfx": "pop"
+  },
+  {
+   "who": "dot",
+   "text": "Pip, all that hopping made your heart go fast! Let's sing the heartbeat song!",
+   "act": "clap",
+   "also": {
+    "pip": "clap",
+    "rosie": "clap",
+    "fizz": "clap",
+    "dot": "clap"
+   },
+   "cam": "group",
+   "chapter": "Heartbeat song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "rosie",
+    "fizz",
+    "dot"
+   ],
+   "text": "Boom boom, boom boom, hear my heart go, boom boom, boom boom, fast and slow! Jump up high and my heart goes fast, boom boom boom, run run run! Sit down quiet and my heart goes slow, boom, boom, nice and low. Boom boom, boom boom, hear my heart go, boom boom, boom boom, fast and slow!",
+   "chant": true,
+   "song": "toddler_find5/video06_doctor/songs/song_b_heartbeat.mp3",
+   "song_bpm": 108,
+   "act": "dance",
+   "also": {
+    "pip": "dance",
+    "rosie": "dance",
+    "fizz": "dance",
+    "dot": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "boom": "BOOM!",
+    "fast": "FAST",
+    "slow": "SLOW",
+    "jump": "JUMP"
+   }
+  },
+  {
+   "who": "pip",
+   "text": "The thermometer just beeps. That doesn't hurt either! Two things I'm not scared of!",
+   "beat": "try",
+   "act": "frog",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Two tools for Dr Lina's bag! Three to go!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_doctorbag"
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "rosie",
+    "poppy"
+   ],
+   "text": "The playground! A big red slide!",
+   "act": "run",
+   "also": {},
+   "place": "playground",
+   "title": "Play-\nground!",
+   "cam": "group",
+   "chapter": "Play- ground!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "poppy",
+   "text": "The little torch is right at the top of the slide!",
+   "find": {
+    "pic": "doctool_torch",
+    "x": 0.454,
+    "y": 0.84,
+    "size": 0.11,
+    "on": "slide",
+    "who": "rosie"
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "rosie",
+   "text": "I'll climb up, and slide down with it! Wheee!",
+   "act": "giggle",
+   "cam": "group",
+   "game": {
+    "type": "slide",
+    "who": "rosie"
+   }
+  },
+  {
+   "who": "rosie",
+   "text": "I got it! A little torch! The third doctor tool!",
+   "found": "doctool_torch",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Three! The doctor's torch helps her look inside your mouth and your ears!",
+   "act": "cheer",
+   "also": {
+    "pip": "cheer",
+    "rosie": "cheer",
+    "poppy": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "Open your mouth wide, and say aah! Aaaaah!",
+   "act": "open",
+   "cam": "host",
+   "pic": "doctool_torch",
+   "card": "AAH",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "poppy",
+   "text": "Let me look in Pip's ear with the torch. Hello in there! Is anyone home?",
+   "act": "point",
+   "cam": "group",
+   "funny": true
+  },
+  {
+   "who": "pip",
+   "text": "Ha ha! That tickles! Say aah! That's easy!",
+   "act": "giggle",
+   "cam": "cu:pip"
+  },
+  {
+   "who": "molly",
+   "text": "Touch your ears! Now touch your nose! Now open your mouth! Aah!",
+   "act": "point",
+   "also": {
+    "pip": "point",
+    "rosie": "point",
+    "poppy": "point"
+   },
+   "cam": "group",
+   "card": "EARS",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "poppy",
+   "text": "Uh oh. What's that flapping by the slide?",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "pip",
+   "text": "A cheeky little bird! It grabbed the shiny torch and flew away!",
+   "setback": true,
+   "pic": "doctool_torch",
+   "act": "hands_up",
+   "face": "surprised",
+   "cam": "group",
+   "sfx": "boing",
+   "lost": "doctool"
+  },
+  {
+   "who": "rosie",
+   "text": "It flew to the garden by the doctor's clinic!",
+   "setback": true,
+   "act": "point",
+   "pic": "find5_bird",
+   "cam": "group",
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Oh dear. Only two tools now. Don't worry, let's follow the bird, nice and calm.",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_bird"
+  },
+  {
+   "who": "molly",
+   "text": "Flap your arms like a little bird! Flap, flap, flap!",
+   "act": "hands_up",
+   "also": {
+    "pip": "hands_up",
+    "rosie": "hands_up",
+    "poppy": "hands_up"
+   },
+   "cam": "group",
+   "card": "FLAP",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "nia",
+    "tobi"
+   ],
+   "text": "The clinic garden! There's Dr Lina's clinic, with a red heart!",
+   "act": "run",
+   "also": {},
+   "place": "garden",
+   "title": "Clinic\nGarden!",
+   "cam": "group",
+   "chapter": "Clinic Garden!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "There's the bird, on the bird bath! It's playing with our torch!",
+   "find": {
+    "pic": "doctool_torch",
+    "x": 0.315,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "pip",
+   "text": "There's the doctor's clinic. Oh. My tummy feels wobbly again.",
+   "act": "wobble",
+   "cam": "cu:pip",
+   "face": "surprised"
+  },
+  {
+   "who": "molly",
+   "text": "When we feel wobbly, we take a big breath. In through your nose, and out through your mouth.",
+   "act": "open",
+   "cam": "host",
+   "card": "BREATHE"
+  },
+  {
+   "who": "molly",
+   "text": "Breathe with Pip. Smell the flower, blow out the candle. In, and out.",
+   "act": "open",
+   "cam": "host",
+   "card": "IN... OUT",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "Birds love crumbs! Let's swap! A cookie crumb for the bird! Pass it, Nia!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "tobi",
+    "to": "nia",
+    "pic": "cookie",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "nia",
+   "text": "The bird took the crumb, and dropped the torch! Thank you, birdie!",
+   "act": "cheer",
+   "cam": "group"
+  },
+  {
+   "who": "nia",
+   "text": "The torch is back! Three doctor tools again!",
+   "found": "doctool_torch",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Three again! Sharing made the bird happy too.",
+   "act": "cheer",
+   "also": {
+    "pip": "cheer",
+    "nia": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "nia",
+   "text": "Calm song!",
+   "act": "clap",
+   "also": {
+    "pip": "clap",
+    "nia": "clap",
+    "tobi": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "nia",
+    "tobi"
+   ],
+   "text": "Big breath in, big breath out! Calm and brave, that's what it's about!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "pip": "dance",
+    "nia": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "pip",
+   "text": "The breathing made my wobbly tummy feel better. Let's go inside!",
+   "act": "frog",
+   "cam": "cu:pip"
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "poppy",
+    "dot",
+    "fizz"
+   ],
+   "text": "The waiting room! Toys, and a fish tank!",
+   "act": "walk",
+   "also": {},
+   "place": "waiting",
+   "title": "Waiting\nRoom!",
+   "cam": "group",
+   "chapter": "Waiting Room!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "poppy",
+   "text": "The plaster is stuck under the big block tower! If we pull it, it all falls down!",
+   "find": {
+    "pic": "doctool_plaster",
+    "x": 0.281,
+    "y": 0.84,
+    "size": 0.11,
+    "peek": 0.5,
+    "mound": [
+     230,
+     120,
+     60
+    ]
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "fizz",
+   "text": "I'll just... pull it really fast! Whoa! Wobble wobble! Bump!",
+   "act": "wobble",
+   "cam": "cu:fizz",
+   "sfx": "boing",
+   "funny": true
+  },
+  {
+   "who": "dot",
+   "text": "Let's take the blocks off one at a time. Then pass the ball into the toy box! Catch, Fizz!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "dot",
+    "to": "fizz",
+    "pic": "ball",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "molly",
+   "text": "Count the blocks with us! One, two, three, four, five!",
+   "act": "count",
+   "cam": "host",
+   "card": "1 2 3 4 5",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "poppy",
+   "text": "A star plaster! The fourth doctor tool!",
+   "found": "doctool_plaster",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Four! A plaster covers a boo-boo, so it can get better.",
+   "act": "cheer",
+   "also": {
+    "pip": "cheer",
+    "poppy": "cheer",
+    "dot": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "group",
+   "card": "4",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "Pretend to stick a plaster on your arm. Pat, pat! All better!",
+   "act": "point",
+   "cam": "host",
+   "pic": "doctool_plaster",
+   "card": "PLASTER",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "I put a plaster on my nose! Now I'm a doctor cat!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true
+  },
+  {
+   "who": "poppy",
+   "text": "Look at the fish in the tank! They're waiting for the doctor too!",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Swim like a little fish while we wait! Swish, swish!",
+   "act": "dance",
+   "also": {
+    "pip": "dance",
+    "poppy": "dance",
+    "dot": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group",
+   "card": "SWISH",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Four tools! Just one more, and then it's Pip's turn!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_doctorbag"
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "lina",
+    "rosie",
+    "tobi"
+   ],
+   "text": "The check-up room! A bed, a height chart, and Dr Lina!",
+   "act": "walk",
+   "also": {},
+   "place": "checkup",
+   "title": "Check-up\nRoom!",
+   "cam": "group",
+   "chapter": "Check-up Room!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "The last tool, the little hammer, is way up on top of the cabinet!",
+   "find": {
+    "pic": "doctool_hammer",
+    "x": 0.284,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Hello again, Pip! You found four of my tools! Thank you!",
+   "act": "wave",
+   "cam": "group",
+   "pic": "find5_doctorbag"
+  },
+  {
+   "who": "pip",
+   "text": "It's my turn now. I'm a bit scared. But I'll hold my teddy.",
+   "act": "wobble",
+   "cam": "cu:pip",
+   "pic": "find5_teddy"
+  },
+  {
+   "who": "rosie",
+   "text": "Stand on the height chart, Pip! Stretch up tall, and reach the hammer!",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Stretch up tall with Pip! Tall, tall, tall!",
+   "act": "hands_up",
+   "also": {
+    "pip": "hands_up",
+    "lina": "hands_up",
+    "rosie": "hands_up",
+    "tobi": "hands_up"
+   },
+   "cam": "group",
+   "card": "TALL",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "pip",
+   "text": "I reached it! Catch, Dr Lina!",
+   "act": "hands_up",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "pip",
+    "to": "lina",
+    "pic": "doctool_hammer",
+    "bounces": 0
+   }
+  },
+  {
+   "who": "lina",
+   "text": "My little hammer! The fifth doctor tool!",
+   "found": "doctool_hammer",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Five! All five doctor tools are back in the bag!",
+   "act": "cheer",
+   "also": {
+    "pip": "cheer",
+    "lina": "cheer",
+    "rosie": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "5",
+   "sfx": "success",
+   "fx": "confetti"
+  },
+  {
+   "who": "lina",
+   "text": "Now, Pip. You already know every part of the check-up. Let's sing it together!",
+   "act": "open",
+   "cam": "group"
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "lina",
+    "rosie",
+    "tobi"
+   ],
+   "text": "I am brave, I am brave, little steps are how I'm brave! Hold my teddy, take a breath, I can do it, I'm the best! Doctor helps me grow up strong, a little check, it won't take long! Listen, look, and say aah too, a sticker for me, and one for you! I am brave, I am brave, little steps are how I'm brave! Hold my teddy, take a breath, I can do it, I'm the best!",
+   "chant": true,
+   "song": "toddler_find5/video06_doctor/songs/song_c_brave.mp3",
+   "song_bpm": 96,
+   "act": "dance",
+   "also": {
+    "pip": "dance",
+    "lina": "dance",
+    "rosie": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "chapter": "I am brave song",
+   "word_cards": {
+    "brave": "BRAVE",
+    "breath": "BREATHE",
+    "aah": "AAH!"
+   }
+  },
+  {
+   "who": "lina",
+   "text": "Boom, boom, a strong heart! Beep, no fever! Aah, a lovely mouth! And a little tap on your knee!",
+   "act": "point",
+   "cam": "group",
+   "pic": "doctool_stethoscope"
+  },
+  {
+   "who": "pip",
+   "text": "Tap! My leg went boing! Ha ha! Like a jumpy frog!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "sfx": "boing",
+   "funny": true
+  },
+  {
+   "who": "pip",
+   "text": "That was my check-up? It didn't hurt at all! I'm not scared of the doctor anymore!",
+   "beat": "payoff",
+   "act": "yay",
+   "also": {
+    "pip": "yay",
+    "lina": "yay",
+    "rosie": "yay",
+    "tobi": "yay"
+   },
+   "sfx": "success",
+   "cam": "kids",
+   "fx": "stars"
+  },
+  {
+   "who": "lina",
+   "text": "You were so brave, Pip. Here's your brave sticker!",
+   "act": "open",
+   "cam": "group",
+   "pic": "find5_brave",
+   "fx": "stars"
+  },
+  {
+   "who": "molly",
+   "text": "Pip! You were scared, and you did it anyway. That's brave!",
+   "act": "cheer",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": "molly",
+   "text": "Brave song! Clap for Pip!",
+   "act": "clap",
+   "also": {
+    "pip": "clap",
+    "lina": "clap",
+    "rosie": "clap",
+    "tobi": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "lina",
+    "rosie",
+    "tobi"
+   ],
+   "text": "Boom, beep, aah, tap, hooray! Pip was brave at the doctor today!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "pip": "dance",
+    "lina": "dance",
+    "rosie": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Home again. It's nearly bedtime.",
+   "act": "walk",
+   "also": {},
+   "place": "bedtime",
+   "title": "Bedtime!",
+   "cam": "group",
+   "chapter": "Bedtime!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "Look, Pip! Your brave sticker, right on your pyjamas!",
+   "act": "giggle",
+   "cam": "kids",
+   "pic": "find5_brave",
+   "fx": "hearts"
+  },
+  {
+   "who": "molly",
+   "text": "Let's sit and rest. Take a big breath in... and out.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "chapter": "Quiet time and goodbye",
+   "gap_after": 1.6
+  },
+  {
+   "who": "pip",
+   "text": "Tool one: the stethoscope listens to my heart. Boom, boom.",
+   "act": "count",
+   "cam": "cu:pip",
+   "calm": true,
+   "pic": "doctool_stethoscope"
+  },
+  {
+   "who": "dot",
+   "text": "Tool two: the thermometer goes beep.",
+   "act": "giggle",
+   "cam": "cu:dot",
+   "calm": true,
+   "pic": "doctool_thermometer"
+  },
+  {
+   "who": "rosie",
+   "text": "Tool three: the torch looks in your mouth. Aah.",
+   "act": "giggle",
+   "cam": "kids",
+   "calm": true,
+   "pic": "doctool_torch"
+  },
+  {
+   "who": "fizz",
+   "text": "Tool four: the plaster helps a boo-boo get better.",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "calm": true,
+   "pic": "doctool_plaster"
+  },
+  {
+   "who": "molly",
+   "text": "And tool five: the little hammer goes tap, on your knee.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "pic": "doctool_hammer"
+  },
+  {
+   "who": "pip",
+   "text": "The doctor is my friend. I was scared, but I tried. I'm brave!",
+   "act": "hands_up",
+   "cam": "cu:pip",
+   "calm": true,
+   "card": "BRAVE",
+   "pic": "find5_teddy"
+  },
+  {
+   "who": "molly",
+   "text": "Say it with Pip, nice and proud. The doctor is my friend!",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "card": "FRIEND",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Next time... Bobo has lost his happy! Can we help him find it?",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "teaser": true
+  },
+  {
+   "who": "molly",
+   "text": "Wave goodbye with us! Let's sing our goodbye song!",
+   "act": "wave",
+   "also": {
+    "pip": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Bye bye, bye bye, see you soon! Bye bye, bye bye, sleepy moon!",
+   "chant": true,
+   "act": "wave",
+   "also": {
+    "pip": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "pip",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Bye bye, friends! See you next time!",
+   "act": "wave",
+   "also": {
+    "pip": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "endcard": "Bye bye!\nSee you next time!",
+   "sfx": "success"
+  }
+ ],
+ "learn": [
+  "doctor",
+  "heart",
+  "aah",
+  "brave",
+  "check-up"
+ ]
+}

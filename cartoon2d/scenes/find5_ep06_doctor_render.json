@@ -1,0 +1,217 @@
+{
+ "timeline": "cartoon2d/build/find5_ep06_doctor/audio/timeline.json",
+ "build": "cartoon2d/build/find5_ep06_doctor",
+ "name": "find5_ep06_doctor",
+ "host": "molly",
+ "kids": [
+  "tobi",
+  "rosie"
+ ],
+ "start_place": "home",
+ "places": {
+  "home": {
+   "background": "cartoon2d/art/bg/find5e6_home.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "pip": 0.3571,
+    "rosie": 0.4921,
+    "lina": 0.6744,
+    "dot": 0.8802,
+    "nia": -0.4,
+    "poppy": 1.5499999999999998,
+    "tobi": -0.7,
+    "fizz": 1.8499999999999999
+   }
+  },
+  "square": {
+   "background": "cartoon2d/art/bg/find5e6_square.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "pip": 0.3653,
+    "tobi": 0.5118,
+    "nia": 0.6803,
+    "fizz": 0.8656,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "rosie": -0.7,
+    "dot": 1.8499999999999999
+   }
+  },
+  "pond": {
+   "background": "cartoon2d/art/bg/find5e6_pond.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "pip": 0.3695,
+    "rosie": 0.5169,
+    "fizz": 0.6777,
+    "dot": 0.8622,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "tobi": 1.8499999999999999
+   }
+  },
+  "playground": {
+   "background": "cartoon2d/art/bg/find5e6_playground.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "pip": 0.3624,
+    "rosie": 0.695,
+    "poppy": 0.8572,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "tobi": -0.7,
+    "fizz": 1.8499999999999999,
+    "dot": -1.0
+   }
+  },
+  "garden": {
+   "background": "cartoon2d/art/bg/find5e6_garden.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "pip": 0.4242,
+    "nia": 0.6551,
+    "tobi": 0.8825,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "rosie": -0.7,
+    "fizz": 1.8499999999999999,
+    "dot": -1.0
+   }
+  },
+  "waiting": {
+   "background": "cartoon2d/art/bg/find5e6_waiting.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "pip": 0.3571,
+    "poppy": 0.5208,
+    "dot": 0.7014,
+    "fizz": 0.8735,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "tobi": -0.7,
+    "rosie": 1.8499999999999999
+   }
+  },
+  "checkup": {
+   "background": "cartoon2d/art/bg/find5e6_checkup.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "pip": 0.3628,
+    "lina": 0.5574,
+    "rosie": 0.7452,
+    "tobi": 0.8825,
+    "nia": -0.4,
+    "poppy": 1.5499999999999998,
+    "fizz": -0.7,
+    "dot": 1.8499999999999999
+   }
+  },
+  "bedtime": {
+   "background": "cartoon2d/art/bg/find5e6_bedtime.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "pip": 0.3695,
+    "rosie": 0.5169,
+    "dot": 0.6811,
+    "fizz": 0.8656,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "tobi": 1.8499999999999999
+   }
+  }
+ },
+ "cast": {
+  "lina": {
+   "dir": "cartoon2d/cast/lina",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl"
+  },
+  "molly": {
+   "dir": "cartoon2d/cast/molly",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl",
+   "hop": 0.1,
+   "listen": 3.0
+  },
+  "nia": {
+   "dir": "cartoon2d/cast/nia",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sl"
+  },
+  "poppy": {
+   "dir": "cartoon2d/cast/poppy",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  },
+  "tobi": {
+   "dir": "cartoon2d/cast/tobi",
+   "height": 0.4,
+   "tilt": 0.9,
+   "hold_side": "sr"
+  },
+  "rosie": {
+   "dir": "cartoon2d/cast/rosie",
+   "height": 0.38,
+   "tilt": 0.9,
+   "hold_side": "sl"
+  },
+  "fizz": {
+   "dir": "cartoon2d/cast/fizz",
+   "height": 0.5,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "pip": {
+   "dir": "cartoon2d/cast/pip",
+   "height": 0.42,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "dot": {
+   "dir": "cartoon2d/cast/dot",
+   "height": 0.52,
+   "tilt": 0.6,
+   "hold_side": "sl"
+  }
+ },
+ "music": {
+  "home": "sunny",
+  "square": "sunny",
+  "pond": "sunny",
+  "playground": "sunny",
+  "garden": "sunny",
+  "waiting": "sunny",
+  "checkup": "sunny",
+  "bedtime": "calm"
+ },
+ "props": [
+  "cartoon2d/art/props"
+ ],
+ "script": "cartoon2d/scenes/find5_ep06_doctor.json",
+ "storycheck": true,
+ "adventure": true,
+ "goal": {
+  "pic": "doctool",
+  "n": 5
+ },
+ "hero": "pip",
+ "giver": "find5_doctorbag",
+ "collection": false,
+ "rules": {
+  "max_stay": 240
+ }
+}

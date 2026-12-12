@@ -1,0 +1,537 @@
+{
+ "voices": {
+  "lily": {
+   "voice": "ur-PK-UzmaNeural",
+   "rate": "+19%",
+   "pitch": "+38Hz"
+  },
+  "ollie": {
+   "voice": "ur-PK-AsadNeural",
+   "rate": "+23%",
+   "pitch": "+48Hz"
+  },
+  "poppy": {
+   "voice": "ur-IN-GulNeural",
+   "rate": "+19%",
+   "pitch": "+30Hz"
+  },
+  "rosie": {
+   "voice": "ur-PK-UzmaNeural",
+   "rate": "+21%",
+   "pitch": "+70Hz"
+  },
+  "bobo": {
+   "voice": "ur-PK-AsadNeural",
+   "rate": "+9%",
+   "pitch": "+10Hz"
+  },
+  "fizz": {
+   "voice": "ur-IN-GulNeural",
+   "rate": "+15%",
+   "pitch": "-8Hz"
+  },
+  "pip": {
+   "voice": "ur-IN-SalmanNeural",
+   "rate": "+25%",
+   "pitch": "+60Hz"
+  },
+  "dot": {
+   "voice": "ur-IN-SalmanNeural",
+   "rate": "+5%",
+   "pitch": "-10Hz"
+  }
+ },
+ "bpm": 104,
+ "lead_in": 0.6,
+ "gap": 0.45,
+ "tail": 4.0,
+ "lines": [
+  {
+   "who": "bobo",
+   "text": "دیکھو! مجھے نقشہ ملا!",
+   "act": "hands_up",
+   "cam": "cu:bobo",
+   "place": "garden",
+   "pic": "treasure_chest",
+   "sfx": "pop",
+   "face": "surprised",
+   "chapter": "Bhalu ka naqsha"
+  },
+  {
+   "who": "lily",
+   "text": "السلام علیکم! میں ہوں حورین۔ آج ہم سیر پر جا رہے ہیں!",
+   "act": "wave",
+   "cam": "host",
+   "goal": true,
+   "title": "Jungle ka\nKhazana"
+  },
+  {
+   "who": "poppy",
+   "text": "میں جنت ہوں! مجھے گنتی آتی ہے!",
+   "act": "wave",
+   "cam": "kids",
+   "face": "happy"
+  },
+  {
+   "who": "ollie",
+   "text": "اور میں نوریز! میں سب سے تیز بھاگتا ہوں!",
+   "act": "cheer",
+   "cam": "kids",
+   "face": "happy",
+   "sfx": "boing"
+  },
+  {
+   "who": "rosie",
+   "text": "میں ہانی! میں بھی چلوں گی!",
+   "act": "jump",
+   "cam": "cu:rosie",
+   "face": "happy"
+  },
+  {
+   "who": "bobo",
+   "text": "خزانے کا نقشہ! جنگل، تالاب، غار، اور پھر خزانہ!",
+   "act": "point",
+   "cam": "group",
+   "map": 0
+  },
+  {
+   "who": "lily",
+   "text": "بچو، کیا آپ بھی ہمارے ساتھ خزانہ ڈھونڈو گے؟",
+   "your_turn": true,
+   "act": "point",
+   "cam": "host",
+   "gap_after": 1.6
+  },
+  {
+   "who": "lily",
+   "text": "شاباش! چلو!",
+   "act": "clap",
+   "cam": "host",
+   "sfx": "sparkle",
+   "face": "happy"
+  },
+  {
+   "who": "bobo",
+   "text": "میں شہد لینے چلا۔ خزانے پر ملیں گے!",
+   "act": "wave",
+   "cam": "cu:bobo",
+   "face": "happy"
+  },
+  {
+   "who": [
+    "lily",
+    "ollie",
+    "poppy",
+    "rosie"
+   ],
+   "text": "چلو چلو، جنگل چلو! خزانہ ڈھونڈنے چلو!",
+   "chant": true,
+   "act": "march",
+   "also": {
+    "ollie": "march",
+    "poppy": "march",
+    "rosie": "march"
+   },
+   "cam": "group",
+   "gap_after": 0.4
+  },
+  {
+   "who": "fizz",
+   "text": "رکو! میں ہوں چالاک لومڑی!",
+   "act": "hands_up",
+   "cam": "cu:fizz",
+   "place": "woods",
+   "sfx": "whoosh",
+   "face": "surprised",
+   "chapter": "Jungle mein Lomri"
+  },
+  {
+   "who": "ollie",
+   "text": "لومڑی، ہٹو! ہمیں راستہ دو، ہمیں خزانہ چاہیے!",
+   "act": "stomp",
+   "cam": "kids",
+   "sfx": "thud"
+  },
+  {
+   "who": "lily",
+   "text": "نوریز، پیار سے بات کرو!",
+   "act": "talk",
+   "cam": "host",
+   "face": "think"
+  },
+  {
+   "who": "lily",
+   "text": "پیاری لومڑی، راستہ بتائیں، پلیز؟",
+   "act": "open",
+   "cam": "host",
+   "face": "happy"
+  },
+  {
+   "who": "fizz",
+   "text": "اچھے بچے! بتاؤ، کتنے سیب ہیں؟",
+   "act": "point",
+   "cam": "cu:fizz",
+   "pic": "apple",
+   "face": "happy"
+  },
+  {
+   "who": "poppy",
+   "text": "بچو، آپ بھی میرے ساتھ گنو!",
+   "your_turn": true,
+   "act": "count",
+   "cam": "kids",
+   "pic": "apple",
+   "card": "Seb",
+   "gap_after": 0.8
+  },
+  {
+   "who": [
+    "lily",
+    "ollie",
+    "poppy",
+    "rosie"
+   ],
+   "text": "ایک، دو، تین! تین سیب!",
+   "chant": true,
+   "act": "clap",
+   "also": {
+    "ollie": "clap",
+    "poppy": "clap",
+    "rosie": "clap"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "chime",
+   "gap_after": 0.4
+  },
+  {
+   "who": "fizz",
+   "text": "ٹھیک! تالاب ادھر ہے۔ مل کر چلنا!",
+   "act": "thumbs_up",
+   "cam": "cu:fizz",
+   "fx": "stars",
+   "sfx": "success"
+  },
+  {
+   "who": "lily",
+   "text": "شکریہ! پہلا ستارہ! اب تالاب!",
+   "act": "cheer",
+   "cam": "host",
+   "map": 1
+  },
+  {
+   "who": "pip",
+   "text": "ٹرّاں ٹرّاں! میں ہوں مینڈک!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "place": "pond",
+   "sfx": "boing",
+   "face": "happy",
+   "chapter": "Talaab aur Mendak"
+  },
+  {
+   "who": "pip",
+   "text": "بچو، آپ بھی اچھلو! جمپ!",
+   "your_turn": true,
+   "act": "bounce",
+   "cam": "group",
+   "also": {
+    "lily": "frog",
+    "ollie": "frog",
+    "poppy": "frog",
+    "rosie": "frog"
+   },
+   "gap_after": 1.6
+  },
+  {
+   "who": [
+    "lily",
+    "ollie",
+    "poppy",
+    "rosie",
+    "pip"
+   ],
+   "text": "اچھلو اچھلو، مینڈک جیسے اچھلو!",
+   "chant": true,
+   "act": "frog",
+   "also": {
+    "ollie": "frog",
+    "poppy": "frog",
+    "rosie": "frog",
+    "pip": "frog"
+   },
+   "cam": "group",
+   "fx": "bubbles",
+   "gap_after": 0.4
+  },
+  {
+   "who": "ollie",
+   "text": "میں سب سے آگے!",
+   "act": "run",
+   "cam": "kids",
+   "sfx": "whoosh"
+  },
+  {
+   "who": "ollie",
+   "text": "اوہ نہیں! نقشہ تالاب میں گر گیا!",
+   "act": "talk",
+   "cam": "cu:ollie",
+   "face": "sad",
+   "sfx": "thud",
+   "setback": true
+  },
+  {
+   "who": "rosie",
+   "text": "اب ہم خزانہ کیسے ڈھونڈیں گے؟",
+   "act": "talk",
+   "cam": "cu:rosie",
+   "face": "sad",
+   "gap_after": 0.8
+  },
+  {
+   "who": "pip",
+   "text": "فکر نہ کرو! میں لاتا ہوں!",
+   "act": "jump",
+   "cam": "cu:pip",
+   "sfx": "boing",
+   "face": "happy"
+  },
+  {
+   "who": "pip",
+   "text": "یہ لو نقشہ!",
+   "act": "yay",
+   "cam": "cu:pip",
+   "sfx": "success",
+   "fx": "stars"
+  },
+  {
+   "who": "ollie",
+   "text": "سوری دوستو! اب سب کے ساتھ چلوں گا۔",
+   "act": "talk",
+   "cam": "kids",
+   "face": "think",
+   "calm": true
+  },
+  {
+   "who": "lily",
+   "text": "شاباش! دوسرا ستارہ! اب غار!",
+   "act": "clap",
+   "cam": "host",
+   "map": 2
+  },
+  {
+   "who": "dot",
+   "text": "دھم دھم! کون آیا؟",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "place": "cave",
+   "sfx": "thud",
+   "face": "surprised",
+   "chapter": "Ghaar mein Dino"
+  },
+  {
+   "who": "rosie",
+   "text": "ڈائنوسار! ڈر لگ رہا ہے!",
+   "act": "talk",
+   "cam": "cu:rosie",
+   "face": "surprised"
+  },
+  {
+   "who": "dot",
+   "text": "ڈرو نہیں! میں دوست ہوں۔ میری گیند گم ہو گئی!",
+   "act": "talk",
+   "cam": "cu:dot",
+   "face": "sad",
+   "pic": "ball"
+  },
+  {
+   "who": "lily",
+   "text": "بچو، گیند ڈھونڈو!",
+   "your_turn": true,
+   "act": "point",
+   "cam": "group",
+   "find": {
+    "pic": "ball",
+    "x": 0.88,
+    "y": 0.83,
+    "size": 0.07
+   },
+   "gap_after": 2.6
+  },
+  {
+   "who": "rosie",
+   "text": "وہ رہی! میں نے ڈھونڈ لی!",
+   "act": "point",
+   "cam": "group",
+   "found": "ball",
+   "sfx": "chime",
+   "face": "happy"
+  },
+  {
+   "who": "dot",
+   "text": "واہ ہانی! خزانہ رنگین پہاڑی پر ہے!",
+   "act": "yay",
+   "cam": "cu:dot",
+   "fx": "stars",
+   "sfx": "success"
+  },
+  {
+   "who": "lily",
+   "text": "تیسرا ستارہ! اب خزانہ!",
+   "act": "cheer",
+   "cam": "host",
+   "map": 3
+  },
+  {
+   "who": [
+    "lily",
+    "ollie",
+    "poppy",
+    "rosie"
+   ],
+   "text": "خزانہ! خزانہ!",
+   "act": "run",
+   "also": {
+    "ollie": "run",
+    "poppy": "run",
+    "rosie": "run"
+   },
+   "cam": "group",
+   "place": "hill",
+   "sfx": "whoosh",
+   "chapter": "Khazana!",
+   "gap_after": 0.4
+  },
+  {
+   "who": "poppy",
+   "text": "صندوق! مل کر کھولیں! تین، دو، ایک!",
+   "your_turn": true,
+   "act": "count",
+   "cam": "kids",
+   "pic": "treasure_chest",
+   "card": "3 2 1",
+   "sfx": "drumroll",
+   "gap_after": 0.6
+  },
+  {
+   "who": "bobo",
+   "text": "سرپرائز! شہد کی دعوت!",
+   "act": "hands_up",
+   "cam": "cu:bobo",
+   "pic": "honey",
+   "fx": "confetti",
+   "sfx": "success",
+   "face": "happy"
+  },
+  {
+   "who": "rosie",
+   "text": "اور دیکھو، سارے دوست بھی آ گئے!",
+   "act": "cheer",
+   "cam": "group",
+   "face": "happy"
+  },
+  {
+   "who": [
+    "fizz",
+    "pip",
+    "dot"
+   ],
+   "text": "ہم بھی دعوت میں آئے ہیں!",
+   "act": "wave",
+   "also": {
+    "pip": "wave",
+    "dot": "wave"
+   },
+   "cam": "group",
+   "sfx": "pop"
+  },
+  {
+   "who": "lily",
+   "text": "پیار سے بولو، مل کر چلو!",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "card": "Dosti"
+  },
+  {
+   "who": [
+    "bobo",
+    "fizz",
+    "pip",
+    "dot"
+   ],
+   "text": "اصل خزانہ تو دوستی ہے!",
+   "act": "yay",
+   "also": {
+    "fizz": "yay",
+    "pip": "yay",
+    "dot": "yay"
+   },
+   "cam": "group",
+   "fx": "hearts",
+   "sfx": "sparkle"
+  },
+  {
+   "who": [
+    "lily",
+    "ollie",
+    "poppy",
+    "rosie",
+    "bobo",
+    "fizz",
+    "pip",
+    "dot"
+   ],
+   "text": "دوستی دوستی، سب سے پیاری دوستی!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "ollie": "dance",
+    "poppy": "dance",
+    "rosie": "dance",
+    "bobo": "dance",
+    "fizz": "dance",
+    "pip": "dance",
+    "dot": "dance"
+   },
+   "cam": "group",
+   "fx": "confetti",
+   "chapter": "Gaana",
+   "gap_after": 0.5
+  },
+  {
+   "who": "lily",
+   "text": "بچو، آپ کا دوست کون ہے؟",
+   "your_turn": true,
+   "act": "point",
+   "cam": "host",
+   "gap_after": 1.4
+  },
+  {
+   "who": [
+    "lily",
+    "ollie",
+    "poppy",
+    "rosie",
+    "bobo",
+    "fizz",
+    "pip",
+    "dot"
+   ],
+   "text": "اللہ حافظ دوستو! پھر ملیں گے!",
+   "act": "wave",
+   "also": {
+    "ollie": "wave",
+    "poppy": "wave",
+    "rosie": "wave",
+    "bobo": "wave",
+    "fizz": "wave",
+    "pip": "wave",
+    "dot": "wave"
+   },
+   "cam": "group",
+   "endcard": "Allah Hafiz!\nPhir milenge!",
+   "sfx": "success"
+  }
+ ]
+}

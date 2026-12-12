@@ -1,0 +1,217 @@
+{
+ "timeline": "cartoon2d/build/find5_ep02_dinos/audio/timeline.json",
+ "build": "cartoon2d/build/find5_ep02_dinos",
+ "name": "find5_ep02_dinos",
+ "host": "lina",
+ "kids": [
+  "tobi",
+  "rosie"
+ ],
+ "start_place": "nest",
+ "places": {
+  "nest": {
+   "background": "cartoon2d/art/bg/find5e2_nest.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "dot": 0.3881,
+    "tobi": 0.5574,
+    "rosie": 0.7031,
+    "fizz": 0.8656,
+    "molly": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "pip": 1.8499999999999999
+   }
+  },
+  "ferns": {
+   "background": "cartoon2d/art/bg/find5e2_ferns.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "tobi": 0.5593,
+    "dot": 0.7175,
+    "pip": 0.8791,
+    "molly": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "rosie": 1.8499999999999999,
+    "fizz": -1.0
+   }
+  },
+  "lagoon": {
+   "background": "cartoon2d/art/bg/find5e2_lagoon.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "nia": 0.3889,
+    "dot": 0.5793,
+    "rosie": 0.741,
+    "tobi": 0.8825,
+    "molly": -0.4,
+    "poppy": 1.5499999999999998,
+    "fizz": -0.7,
+    "pip": 1.8499999999999999
+   }
+  },
+  "trees": {
+   "background": "cartoon2d/art/bg/find5e2_trees.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "rosie": 0.5304,
+    "dot": 0.8623,
+    "molly": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "tobi": 1.8499999999999999,
+    "fizz": -1.0,
+    "pip": 2.15
+   }
+  },
+  "dig": {
+   "background": "cartoon2d/art/bg/find5e2_dig.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "fizz": 0.3813,
+    "dot": 0.5641,
+    "tobi": 0.7301,
+    "pip": 0.8791,
+    "molly": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "rosie": 1.8499999999999999
+   }
+  },
+  "cliff": {
+   "background": "cartoon2d/art/bg/find5e2_cliff.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "poppy": 0.3889,
+    "dot": 0.5793,
+    "rosie": 0.741,
+    "tobi": 0.8825,
+    "molly": -0.4,
+    "nia": 1.5499999999999998,
+    "fizz": -0.7,
+    "pip": 1.8499999999999999
+   }
+  },
+  "cave": {
+   "background": "cartoon2d/art/bg/find5e2_cave.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "dot": 0.3881,
+    "tobi": 0.5574,
+    "rosie": 0.7031,
+    "fizz": 0.8656,
+    "molly": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "pip": 1.8499999999999999
+   }
+  },
+  "home": {
+   "background": "cartoon2d/art/bg/find5e2_sunset.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "dot": 0.3881,
+    "tobi": 0.5574,
+    "rosie": 0.7031,
+    "fizz": 0.8656,
+    "molly": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "pip": 1.8499999999999999
+   }
+  }
+ },
+ "cast": {
+  "lina": {
+   "dir": "cartoon2d/cast/lina",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl",
+   "hop": 0.1,
+   "listen": 3.0
+  },
+  "molly": {
+   "dir": "cartoon2d/cast/molly",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl"
+  },
+  "nia": {
+   "dir": "cartoon2d/cast/nia",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sl"
+  },
+  "poppy": {
+   "dir": "cartoon2d/cast/poppy",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  },
+  "tobi": {
+   "dir": "cartoon2d/cast/tobi",
+   "height": 0.4,
+   "tilt": 0.9,
+   "hold_side": "sr"
+  },
+  "rosie": {
+   "dir": "cartoon2d/cast/rosie",
+   "height": 0.38,
+   "tilt": 0.9,
+   "hold_side": "sl"
+  },
+  "fizz": {
+   "dir": "cartoon2d/cast/fizz",
+   "height": 0.5,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "pip": {
+   "dir": "cartoon2d/cast/pip",
+   "height": 0.42,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "dot": {
+   "dir": "cartoon2d/cast/dot",
+   "height": 0.52,
+   "tilt": 0.6,
+   "hold_side": "sl"
+  }
+ },
+ "music": {
+  "nest": "sunny",
+  "ferns": "sunny",
+  "lagoon": "sunny",
+  "trees": "sunny",
+  "dig": "sunny",
+  "cliff": "sunny",
+  "cave": "sunny",
+  "home": "calm"
+ },
+ "props": [
+  "cartoon2d/art/props"
+ ],
+ "script": "cartoon2d/scenes/find5_ep02_dinos.json",
+ "storycheck": true,
+ "adventure": true,
+ "goal": {
+  "pic": "babydino",
+  "n": 5
+ },
+ "hero": "dot",
+ "giver": "mama_dino",
+ "collection": false,
+ "rules": {
+  "max_stay": 240
+ }
+}

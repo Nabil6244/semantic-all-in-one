@@ -18,7 +18,8 @@ cols = [(255, 70, 70), (255, 160, 30), (250, 205, 20), (60, 180, 90), (50, 140, 
 for n, t in enumerate(times, 1):
     fr = render.graded(render.episode_frame(float(t))).convert("RGBA")       # episode time, same colours as the video
     d = ImageDraw.Draw(fr)
-    x, y = 70, 150
+    W = sum(font.getlength(ch) + 4 for ch in word)
+    x, y = fr.width - W - 70, 150                    # top-right: the host stands on the left, the kids are shorter
     for i, ch in enumerate(word):                       # big rainbow letters with a thick white edge and a soft shadow
         d.text((x + 8, y + 10), ch, font=font, fill=(0, 0, 0, 90), anchor="lm")
         d.text((x, y), ch, font=font, fill=cols[i % len(cols)] + (255,), anchor="lm", stroke_width=14, stroke_fill=(255, 255, 255, 255))

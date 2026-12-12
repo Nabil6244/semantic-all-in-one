@@ -1,0 +1,2560 @@
+{
+ "title": "Find 5 Construction & Rescue Trucks",
+ "set": "park",
+ "goal_total": 5,
+ "voices": {
+  "narrator": {
+   "voice": "en-US-JennyNeural",
+   "rate": "-8%",
+   "pitch": "+0Hz"
+  },
+  "zip": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+0%",
+   "pitch": "+4Hz"
+  },
+  "diggy": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
+  "bumpy": {
+   "voice": "en-GB-RyanNeural",
+   "rate": "-2%",
+   "pitch": "+4Hz"
+  },
+  "mixie": {
+   "voice": "en-US-AriaNeural",
+   "rate": "-2%",
+   "pitch": "+8Hz"
+  },
+  "rolly": {
+   "voice": "en-US-ChristopherNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
+  "medi": {
+   "voice": "en-GB-SoniaNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  }
+ },
+ "cast": {
+  "zip": {
+   "kind": "car",
+   "colour": "green"
+  },
+  "diggy": {
+   "kind": "digger",
+   "colour": "yellow"
+  },
+  "bumpy": {
+   "kind": "dump",
+   "colour": "orange"
+  },
+  "mixie": {
+   "kind": "mixer",
+   "colour": "blue"
+  },
+  "rolly": {
+   "kind": "fire",
+   "colour": "red"
+  },
+  "medi": {
+   "kind": "ambulance",
+   "colour": "white"
+  }
+ },
+ "shots": [
+  {
+   "action": "parade",
+   "cast": {
+    "diggy": {},
+    "bumpy": {},
+    "mixie": {},
+    "rolly": {},
+    "medi": {},
+    "zip": {}
+   },
+   "lines": [],
+   "args": {
+    "order": [
+     "diggy",
+     "bumpy",
+     "mixie",
+     "rolly",
+     "medi",
+     "zip"
+    ]
+   },
+   "camera": {
+    "aim": [
+     -5.0,
+     0,
+     0.9
+    ],
+    "dist": 11,
+    "side": 18,
+    "push": 0.0,
+    "pan": 12,
+    "lens": 40
+   },
+   "title": "Find 5 Big Trucks!",
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_a_where.mp3",
+    "from": 0.0,
+    "to": 23.5
+   }
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [],
+   "args": {
+    "name": "convoy",
+    "colour": "rainbow",
+    "kind": "fire",
+    "kinds": [
+     "fire",
+     "dump",
+     "digger",
+     "car",
+     "mixer"
+    ]
+   },
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_a_where.mp3",
+    "from": 23.5,
+    "to": 46.0,
+    "at": 0.0
+   }
+  },
+  {
+   "action": "drive_in",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Beep beep! Here comes Zip, the little green car!",
+     1.0
+    ],
+    [
+     "zip",
+     "Hello, friends! I'm Zip!"
+    ]
+   ],
+   "args": {
+    "who": "zip",
+    "to": 0.0
+   },
+   "camera": {
+    "dist": 9,
+    "side": 30,
+    "push": 0.14
+   },
+   "count": 0
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "Today is the Big Truck Show!"
+    ],
+    [
+     "zip",
+     "But oh no! Where are the big trucks?"
+    ]
+   ],
+   "camera": {
+    "aim": "zip",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   }
+  },
+  {
+   "action": "spot",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "The five big trucks are hiding!"
+    ],
+    [
+     "narrator",
+     "Can you help Zip find them?"
+    ],
+    [
+     "narrator",
+     "Yes? Hooray!"
+    ]
+   ],
+   "args": {
+    "who": "zip"
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "Let's count them! We need five big trucks!"
+    ],
+    [
+     "narrator",
+     "Hold up five fingers. One, two, three, four, five!"
+    ]
+   ],
+   "camera": {
+    "aim": "zip",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "min": 8
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": -3.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Zip drives to the big green bush."
+    ],
+    [
+     "narrator",
+     "Look! Something yellow is peeking out!"
+    ],
+    [
+     "narrator",
+     "What can it be?"
+    ]
+   ],
+   "camera": {
+    "aim": [
+     0,
+     1.5,
+     0.9
+    ],
+    "dist": 10,
+    "side": 20,
+    "push": 0.15
+   },
+   "title": "Truck Number One!"
+  },
+  {
+   "action": "hide",
+   "cast": {
+    "zip": {
+     "x": -2.5
+    },
+    "diggy": {}
+   },
+   "lines": [
+    [
+     "zip",
+     "Is it behind the bush?"
+    ],
+    [
+     "narrator",
+     "Let's call it! Hello, truck!"
+    ]
+   ],
+   "args": {
+    "who": "diggy",
+    "seeker": "zip",
+    "bush_x": 1.2
+   },
+   "min": 7
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "diggy": {
+     "x": 1.2
+    }
+   },
+   "lines": [
+    [
+     "diggy",
+     "Peekaboo! I'm Diggy the digger!"
+    ],
+    [
+     "narrator",
+     "Diggy is yellow. Can you say yellow?"
+    ]
+   ],
+   "camera": {
+    "aim": "diggy",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "count": 1,
+   "min": 7
+  },
+  {
+   "action": "dig",
+   "cast": {
+    "diggy": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "diggy",
+     "Dig, dig, dig! I dig big holes!",
+     0.5
+    ],
+    [
+     "narrator",
+     "Scoop, lift, and drop!"
+    ]
+   ],
+   "args": {
+    "who": "diggy"
+   },
+   "camera": {
+    "dist": 8.5,
+    "side": 35,
+    "push": 0.1
+   }
+  },
+  {
+   "action": "dig",
+   "cast": {
+    "diggy": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Your turn! Can you dig like Diggy?"
+    ],
+    [
+     "narrator",
+     "Dig, dig, dig! Great digging!"
+    ]
+   ],
+   "args": {
+    "who": "diggy",
+    "scoops": 3
+   },
+   "camera": {
+    "dist": 8,
+    "side": -30,
+    "push": 0.1
+   },
+   "min": 8
+  },
+  {
+   "action": "dance",
+   "cast": {
+    "zip": {
+     "x": -2.0
+    },
+    "diggy": {
+     "x": 2.0,
+     "yaw": 180
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "Diggy, come to the Big Truck Show!"
+    ],
+    [
+     "diggy",
+     "Yes please! Let's go!"
+    ],
+    [
+     "narrator",
+     "One truck found! One!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Zip and Diggy drive on."
+    ],
+    [
+     "narrator",
+     "Look! A great big orange egg!"
+    ]
+   ],
+   "camera": {
+    "aim": "zip",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "title": "Truck Number Two!"
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [
+    [
+     "narrator",
+     "What is inside? Let's count. One, two, three... crack!",
+     0.5
+    ]
+   ],
+   "args": {
+    "name": "egg",
+    "colour": "orange",
+    "kind": "dump"
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "bumpy": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "bumpy",
+     "Ta-da! I'm Bumpy the dump truck!"
+    ],
+    [
+     "narrator",
+     "Bumpy is orange. Orange like an orange!"
+    ]
+   ],
+   "camera": {
+    "aim": "bumpy",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "count": 2
+  },
+  {
+   "action": "dance",
+   "cast": {
+    "bumpy": {
+     "x": -2.0
+    },
+    "diggy": {
+     "x": 2.0,
+     "yaw": 180
+    }
+   },
+   "lines": [
+    [
+     "bumpy",
+     "Diggy digs the dirt..."
+    ],
+    [
+     "diggy",
+     "And Bumpy carries it away!"
+    ],
+    [
+     "narrator",
+     "They work together. Good teamwork!"
+    ]
+   ]
+  },
+  {
+   "action": "race",
+   "cast": {
+    "zip": {},
+    "bumpy": {}
+   },
+   "lines": [
+    [
+     "bumpy",
+     "Race you, Zip!",
+     0.2
+    ],
+    [
+     "narrator",
+     "Ready, steady, go!"
+    ],
+    [
+     "zip",
+     "Vroom vroom!",
+     4.4
+    ]
+   ],
+   "args": {
+    "a": "zip",
+    "b": "bumpy",
+    "winner": "bumpy"
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "bumpy": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "bumpy",
+     "Bumpy wins! Bump, bump, hooray!"
+    ],
+    [
+     "zip",
+     "Well done, Bumpy!"
+    ],
+    [
+     "narrator",
+     "Two trucks found! One, two!"
+    ]
+   ],
+   "camera": {
+    "aim": "bumpy",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   }
+  },
+  {
+   "action": "spot",
+   "cast": {
+    "zip": {
+     "x": -3.5
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "A shortcut! Through the puddle!"
+    ],
+    [
+     "narrator",
+     "Wait, Zip! That is sticky mud!"
+    ]
+   ],
+   "args": {
+    "who": "zip"
+   },
+   "title": "Oh No, Mud!",
+   "set": "mud"
+  },
+  {
+   "action": "stuck",
+   "cast": {
+    "zip": {
+     "x": -5.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Squelch! Zip is stuck!",
+     1.6
+    ],
+    [
+     "zip",
+     "Help! My wheels go round, but I can't move!"
+    ]
+   ],
+   "args": {
+    "who": "zip"
+   },
+   "camera": {
+    "aim": [
+     2.0,
+     0,
+     0.6
+    ],
+    "dist": 8,
+    "side": 30
+   },
+   "set": "mud"
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": 2.0,
+     "z": -0.22,
+     "muddy": true
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Can you shout for help? Help!"
+    ],
+    [
+     "narrator",
+     "Louder! Help!"
+    ]
+   ],
+   "camera": {
+    "aim": [
+     2.0,
+     0,
+     0.6
+    ],
+    "dist": 7,
+    "side": 40
+   },
+   "set": "mud",
+   "min": 7
+  },
+  {
+   "action": "tow",
+   "cast": {
+    "bumpy": {
+     "x": 5.4
+    },
+    "zip": {
+     "x": 2.0,
+     "z": -0.22,
+     "muddy": true
+    }
+   },
+   "lines": [
+    [
+     "bumpy",
+     "I'm coming, Zip! Pull, pull, pull!",
+     0.3
+    ],
+    [
+     "narrator",
+     "Pull! Pull! Pull!"
+    ]
+   ],
+   "args": {
+    "helper": "bumpy",
+    "who": "zip"
+   },
+   "camera": {
+    "aim": [
+     3.6,
+     0,
+     0.8
+    ],
+    "dist": 10,
+    "side": 20
+   },
+   "set": "mud"
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": -2.0
+    },
+    "bumpy": {
+     "x": 2.0,
+     "yaw": 180
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "Thank you, Bumpy! But I'm all muddy!"
+    ],
+    [
+     "narrator",
+     "Silly Zip! Brown and muddy!"
+    ]
+   ],
+   "set": "mud"
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Look at all these garages!"
+    ],
+    [
+     "narrator",
+     "Which door is blue? Can you point to it?"
+    ]
+   ],
+   "camera": {
+    "aim": "zip",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "title": "Truck Number Three!",
+   "min": 7
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [
+    [
+     "narrator",
+     "The blue door goes up, up, up!",
+     0.6
+    ]
+   ],
+   "args": {
+    "name": "garage",
+    "colour": "blue",
+    "kind": "mixer"
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "mixie": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "mixie",
+     "Hi! I'm Mixie the cement mixer!"
+    ],
+    [
+     "narrator",
+     "Mixie is blue, like the sky!"
+    ]
+   ],
+   "camera": {
+    "aim": "mixie",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "count": 3
+  },
+  {
+   "action": "mix",
+   "cast": {
+    "mixie": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "mixie",
+     "Round and round goes my drum!",
+     0.4
+    ],
+    [
+     "narrator",
+     "Round and round and round!"
+    ]
+   ],
+   "args": {
+    "who": "mixie"
+   },
+   "camera": {
+    "dist": 8.5,
+    "side": 40,
+    "push": 0.1
+   }
+  },
+  {
+   "action": "mix",
+   "cast": {
+    "mixie": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Your turn! Roll your arms round and round!"
+    ],
+    [
+     "narrator",
+     "Faster! Round and round! Wheee!"
+    ]
+   ],
+   "args": {
+    "who": "mixie"
+   },
+   "camera": {
+    "dist": 8,
+    "side": -35,
+    "push": 0.1
+   },
+   "min": 8
+  },
+  {
+   "action": "dance",
+   "cast": {
+    "zip": {
+     "x": -2.0
+    },
+    "mixie": {
+     "x": 2.0,
+     "yaw": 180
+    }
+   },
+   "lines": [
+    [
+     "mixie",
+     "My cement makes roads and houses!"
+    ],
+    [
+     "zip",
+     "Wow! Come to the show, Mixie!"
+    ],
+    [
+     "narrator",
+     "Three trucks found! One, two, three!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": -3.0,
+     "muddy": true
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Listen! What is that sound?"
+    ],
+    [
+     "narrator",
+     "Nee-naw, nee-naw! Something red is behind the bush!"
+    ]
+   ],
+   "camera": {
+    "aim": [
+     0,
+     1.5,
+     0.9
+    ],
+    "dist": 10,
+    "side": 20,
+    "push": 0.15
+   },
+   "title": "Truck Number Four!"
+  },
+  {
+   "action": "hide",
+   "cast": {
+    "zip": {
+     "x": -2.5,
+     "muddy": true
+    },
+    "rolly": {}
+   },
+   "lines": [
+    [
+     "zip",
+     "Is it a fire truck?"
+    ],
+    [
+     "narrator",
+     "Let's say: come out, fire truck!"
+    ]
+   ],
+   "args": {
+    "who": "rolly",
+    "seeker": "zip",
+    "bush_x": 1.2
+   },
+   "min": 7
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "rolly": {
+     "x": 1.2
+    }
+   },
+   "lines": [
+    [
+     "rolly",
+     "Here I am! I'm Rolly the fire truck!"
+    ],
+    [
+     "narrator",
+     "Rolly is red, red like a strawberry!"
+    ]
+   ],
+   "camera": {
+    "aim": "rolly",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "count": 4
+  },
+  {
+   "action": "siren",
+   "cast": {
+    "rolly": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Rolly's light goes flash, flash, flash!",
+     0.4
+    ],
+    [
+     "narrator",
+     "Can you say nee-naw?"
+    ]
+   ],
+   "args": {
+    "who": "rolly"
+   },
+   "camera": {
+    "dist": 7.5,
+    "side": 35,
+    "push": 0.12
+   },
+   "min": 6
+  },
+  {
+   "action": "wash",
+   "cast": {
+    "zip": {
+     "x": -1.6,
+     "muddy": true
+    },
+    "rolly": {
+     "x": 1.8,
+     "yaw": 180
+    }
+   },
+   "lines": [
+    [
+     "rolly",
+     "Muddy Zip! My hose can help! Whoosh!",
+     0.4
+    ],
+    [
+     "narrator",
+     "Splish, splash! Wash, wash, wash!",
+     3.2
+    ]
+   ],
+   "args": {
+    "helper": "rolly",
+    "who": "zip"
+   },
+   "camera": {
+    "aim": [
+     0.0,
+     0,
+     0.9
+    ],
+    "dist": 8.5,
+    "side": 8,
+    "push": 0.15
+   }
+  },
+  {
+   "action": "dance",
+   "cast": {
+    "zip": {
+     "x": -2.0
+    },
+    "rolly": {
+     "x": 2.0,
+     "yaw": 180
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "I'm green again! Thank you, Rolly!"
+    ],
+    [
+     "rolly",
+     "Let's go to the show!"
+    ],
+    [
+     "narrator",
+     "Four trucks found! One, two, three, four!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "One more truck to find!"
+    ],
+    [
+     "narrator",
+     "How many fingers is that? Just one!"
+    ]
+   ],
+   "title": "Truck Number Five!"
+  },
+  {
+   "action": "flat",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Pop! Oh no!",
+     1.1
+    ],
+    [
+     "zip",
+     "Ouch! My tyre is flat!"
+    ]
+   ],
+   "args": {
+    "who": "zip"
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "Who can help me?"
+    ],
+    [
+     "narrator",
+     "Shh... listen! Nee-naw, nee-naw!"
+    ]
+   ],
+   "camera": {
+    "aim": "zip",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   }
+  },
+  {
+   "action": "drive_in",
+   "cast": {
+    "zip": {
+     "x": -1.8
+    },
+    "medi": {
+     "x": 1.8,
+     "yaw": 180
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Here comes a white truck with a red cross!",
+     1.0
+    ]
+   ],
+   "args": {
+    "who": "medi",
+    "to": 1.8,
+    "from": "right"
+   },
+   "camera": {
+    "dist": 9.5,
+    "side": 28,
+    "push": 0.14
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "medi": {
+     "x": 1.8
+    }
+   },
+   "lines": [
+    [
+     "medi",
+     "Hello! I'm Medi the ambulance! I help when you're hurt."
+    ],
+    [
+     "narrator",
+     "Medi is white, white like snow!"
+    ]
+   ],
+   "camera": {
+    "aim": "medi",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "count": 5
+  },
+  {
+   "action": "flat",
+   "cast": {
+    "zip": {
+     "x": -1.6
+    },
+    "medi": {
+     "x": 1.8,
+     "yaw": 180
+    }
+   },
+   "lines": [
+    [
+     "medi",
+     "Let me pump your tyre. Puff, puff, puff!",
+     3.0
+    ],
+    [
+     "narrator",
+     "All better!",
+     5.4
+    ]
+   ],
+   "args": {
+    "who": "zip",
+    "helper": "medi"
+   },
+   "min": 8
+  },
+  {
+   "action": "siren",
+   "cast": {
+    "medi": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Five trucks! We found them all!"
+    ],
+    [
+     "narrator",
+     "Let's count: one, two, three, four, five!"
+    ]
+   ],
+   "args": {
+    "who": "medi"
+   },
+   "camera": {
+    "dist": 8,
+    "side": 35,
+    "push": 0.12
+   }
+  },
+  {
+   "action": "parade",
+   "cast": {
+    "diggy": {},
+    "bumpy": {},
+    "mixie": {},
+    "rolly": {},
+    "medi": {}
+   },
+   "lines": [],
+   "args": {
+    "order": [
+     "diggy",
+     "bumpy",
+     "mixie",
+     "rolly",
+     "medi"
+    ]
+   },
+   "camera": {
+    "aim": [
+     -5.0,
+     0,
+     0.9
+    ],
+    "dist": 11,
+    "side": 18,
+    "push": 0.0,
+    "pan": 12,
+    "lens": 40
+   },
+   "title": "Five Big Trucks!",
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_c_count.mp3",
+    "from": 0.0,
+    "to": 22.1
+   }
+  },
+  {
+   "action": "dance",
+   "cast": {
+    "diggy": {
+     "x": -5.6
+    },
+    "bumpy": {
+     "x": -2.8
+    },
+    "mixie": {
+     "x": 0.0
+    },
+    "rolly": {
+     "x": 2.8
+    },
+    "medi": {
+     "x": 5.6
+    }
+   },
+   "lines": [],
+   "camera": {
+    "aim": [
+     0.0,
+     0,
+     0.9
+    ],
+    "dist": 15,
+    "side": 12,
+    "push": 0.08,
+    "lens": 45
+   },
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_c_count.mp3",
+    "from": 22.1,
+    "to": 41.0,
+    "at": 0.0
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "Now, to the Big Truck Show!"
+    ],
+    [
+     "narrator",
+     "But first, a truck quiz!"
+    ]
+   ],
+   "camera": {
+    "aim": "zip",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "title": "Truck Quiz!"
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "diggy": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Who digs big holes?"
+    ],
+    [
+     "narrator",
+     "Diggy the digger! What colour is he? Yellow!"
+    ]
+   ],
+   "camera": {
+    "aim": "diggy",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "min": 8
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "rolly": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Who puts out fires with water?"
+    ],
+    [
+     "narrator",
+     "Rolly the fire truck! He is red!"
+    ]
+   ],
+   "camera": {
+    "aim": "rolly",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "min": 8
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "mixie": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Who goes round and round?"
+    ],
+    [
+     "narrator",
+     "Mixie the cement mixer! She is blue!"
+    ]
+   ],
+   "camera": {
+    "aim": "mixie",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "min": 8
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "bumpy": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Who carries the dirt away?"
+    ],
+    [
+     "narrator",
+     "Bumpy the dump truck! He is orange!"
+    ]
+   ],
+   "camera": {
+    "aim": "bumpy",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "min": 8
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "medi": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Who helps when we get hurt?"
+    ],
+    [
+     "narrator",
+     "Medi the ambulance! She is white!"
+    ]
+   ],
+   "camera": {
+    "aim": "medi",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "min": 8
+  },
+  {
+   "action": "dig",
+   "cast": {
+    "diggy": {
+     "x": 0.0
+    }
+   },
+   "lines": [],
+   "args": {
+    "who": "diggy"
+   },
+   "camera": {
+    "dist": 8.5,
+    "side": 35
+   },
+   "title": "Trucks at Work!",
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_b_work.mp3",
+    "from": 0.0,
+    "to": 9.3,
+    "at": 0.0
+   }
+  },
+  {
+   "action": "mix",
+   "cast": {
+    "mixie": {
+     "x": 0.0
+    }
+   },
+   "lines": [],
+   "args": {
+    "who": "mixie"
+   },
+   "camera": {
+    "dist": 8.5,
+    "side": 40
+   },
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_b_work.mp3",
+    "from": 9.3,
+    "to": 14.5,
+    "at": 0.0
+   }
+  },
+  {
+   "action": "siren",
+   "cast": {
+    "rolly": {
+     "x": -1.8
+    },
+    "medi": {
+     "x": 1.8
+    }
+   },
+   "lines": [],
+   "args": {
+    "who": "medi"
+   },
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_b_work.mp3",
+    "from": 14.5,
+    "to": 22.3,
+    "at": 0.0
+   }
+  },
+  {
+   "action": "dance",
+   "cast": {
+    "diggy": {
+     "x": -5.6
+    },
+    "bumpy": {
+     "x": -2.8
+    },
+    "mixie": {
+     "x": 0.0
+    },
+    "rolly": {
+     "x": 2.8
+    },
+    "medi": {
+     "x": 5.6
+    }
+   },
+   "lines": [],
+   "camera": {
+    "aim": [
+     0.0,
+     0,
+     0.9
+    ],
+    "dist": 15,
+    "side": 12,
+    "push": 0.08,
+    "lens": 45
+   },
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_b_work.mp3",
+    "from": 22.3,
+    "to": 31.0,
+    "at": 0.0
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "Let's play hide and seek!"
+    ],
+    [
+     "narrator",
+     "The trucks hide. Zip counts. One, two, three, four, five!"
+    ],
+    [
+     "narrator",
+     "Ready or not, here I come!"
+    ]
+   ],
+   "camera": {
+    "aim": "zip",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "title": "Hide and Seek!"
+  },
+  {
+   "action": "hide",
+   "cast": {
+    "zip": {
+     "x": -2.5
+    },
+    "diggy": {}
+   },
+   "lines": [
+    [
+     "narrator",
+     "I see a yellow arm! Who is it?"
+    ],
+    [
+     "narrator",
+     "It's Diggy! Dig, dig, dig!",
+     4.6
+    ]
+   ],
+   "args": {
+    "who": "diggy",
+    "seeker": "zip",
+    "bush_x": 1.2
+   },
+   "min": 8
+  },
+  {
+   "action": "hide",
+   "cast": {
+    "zip": {
+     "x": -2.5
+    },
+    "mixie": {}
+   },
+   "lines": [
+    [
+     "narrator",
+     "Something blue goes round and round! Who is it?"
+    ],
+    [
+     "narrator",
+     "It's Mixie! Round and round!",
+     4.6
+    ]
+   ],
+   "args": {
+    "who": "mixie",
+    "seeker": "zip",
+    "bush_x": 1.2
+   },
+   "min": 8
+  },
+  {
+   "action": "hide",
+   "cast": {
+    "zip": {
+     "x": -2.5
+    },
+    "rolly": {}
+   },
+   "lines": [
+    [
+     "narrator",
+     "I hear nee-naw! Who is it?"
+    ],
+    [
+     "narrator",
+     "It's Rolly! Splash, splash!",
+     4.6
+    ]
+   ],
+   "args": {
+    "who": "rolly",
+    "seeker": "zip",
+    "bush_x": 1.2
+   },
+   "min": 8
+  },
+  {
+   "action": "hide",
+   "cast": {
+    "zip": {
+     "x": -2.5
+    },
+    "bumpy": {}
+   },
+   "lines": [
+    [
+     "narrator",
+     "Something orange goes bump, bump! Who is it?"
+    ],
+    [
+     "narrator",
+     "It's Bumpy! Bump, bump!",
+     4.6
+    ]
+   ],
+   "args": {
+    "who": "bumpy",
+    "seeker": "zip",
+    "bush_x": 1.2
+   },
+   "min": 8
+  },
+  {
+   "action": "hide",
+   "cast": {
+    "zip": {
+     "x": -2.5
+    },
+    "medi": {}
+   },
+   "lines": [
+    [
+     "narrator",
+     "I see a red cross! Who is it?"
+    ],
+    [
+     "narrator",
+     "It's Medi! Nee-naw!",
+     4.6
+    ]
+   ],
+   "args": {
+    "who": "medi",
+    "seeker": "zip",
+    "bush_x": 1.2
+   },
+   "min": 8
+  },
+  {
+   "action": "dance",
+   "cast": {
+    "zip": {
+     "x": -2.0
+    },
+    "medi": {
+     "x": 2.0,
+     "yaw": 180
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "I found everybody!"
+    ],
+    [
+     "medi",
+     "You are a super finder, Zip!"
+    ]
+   ]
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [],
+   "args": {
+    "name": "convoy",
+    "colour": "rainbow",
+    "kind": "fire",
+    "kinds": [
+     "fire",
+     "dump",
+     "digger",
+     "car",
+     "mixer"
+    ]
+   },
+   "title": "Sing Along!",
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_b_work.mp3",
+    "from": 0.0,
+    "to": 14.5,
+    "at": 0.0
+   }
+  },
+  {
+   "action": "dig",
+   "cast": {
+    "diggy": {
+     "x": -2.0
+    },
+    "mixie": {
+     "x": 2.4
+    }
+   },
+   "lines": [],
+   "args": {
+    "who": "diggy"
+   },
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_b_work.mp3",
+    "from": 14.5,
+    "to": 31.0,
+    "at": 0.0
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "medi": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "medi",
+     "Oh! My wheels are wobbly!"
+    ],
+    [
+     "narrator",
+     "Medi needs new wheels! Let's watch!"
+    ]
+   ],
+   "camera": {
+    "aim": "medi",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "title": "New Wheels!"
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [
+    [
+     "narrator",
+     "Off come the old wheels... on go the new ones!",
+     0.5
+    ]
+   ],
+   "args": {
+    "name": "wheels",
+    "colour": "red",
+    "kind": "ambulance"
+   }
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [
+    [
+     "narrator",
+     "Diggy gets new wheels too! Spin, spin, spin!",
+     0.5
+    ]
+   ],
+   "args": {
+    "name": "wheels",
+    "colour": "yellow",
+    "kind": "digger"
+   }
+  },
+  {
+   "action": "spot",
+   "cast": {
+    "mixie": {
+     "x": -3.5
+    }
+   },
+   "lines": [
+    [
+     "mixie",
+     "I'll take the muddy road!"
+    ],
+    [
+     "narrator",
+     "Oh no, Mixie! Not the mud!"
+    ]
+   ],
+   "args": {
+    "who": "mixie"
+   },
+   "title": "Mixie Is Stuck!",
+   "set": "mud"
+  },
+  {
+   "action": "stuck",
+   "cast": {
+    "mixie": {
+     "x": -5.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Squelch! Mixie is stuck too!",
+     1.6
+    ],
+    [
+     "mixie",
+     "Help! I'm too heavy!"
+    ]
+   ],
+   "args": {
+    "who": "mixie"
+   },
+   "camera": {
+    "aim": [
+     2.0,
+     0,
+     0.6
+    ],
+    "dist": 8,
+    "side": 30
+   },
+   "set": "mud"
+  },
+  {
+   "action": "dig",
+   "cast": {
+    "diggy": {
+     "x": -2.0
+    },
+    "mixie": {
+     "x": 2.6,
+     "z": -0.22,
+     "muddy": true
+    }
+   },
+   "lines": [
+    [
+     "diggy",
+     "I'll dig the mud away!",
+     0.4
+    ],
+    [
+     "narrator",
+     "Dig, dig, dig, Diggy!"
+    ]
+   ],
+   "args": {
+    "who": "diggy"
+   },
+   "camera": {
+    "aim": [
+     0.4,
+     0,
+     0.8
+    ],
+    "dist": 10,
+    "side": 30
+   },
+   "set": "mud"
+  },
+  {
+   "action": "tow",
+   "cast": {
+    "bumpy": {
+     "x": 6.0
+    },
+    "mixie": {
+     "x": 2.6,
+     "z": -0.22,
+     "muddy": true
+    }
+   },
+   "lines": [
+    [
+     "bumpy",
+     "Now I pull! Ready?",
+     0.3
+    ],
+    [
+     "narrator",
+     "Help Bumpy pull! Pull! Pull! Pull!"
+    ]
+   ],
+   "args": {
+    "helper": "bumpy",
+    "who": "mixie"
+   },
+   "camera": {
+    "aim": [
+     4.2,
+     0,
+     0.8
+    ],
+    "dist": 10,
+    "side": 20
+   },
+   "set": "mud"
+  },
+  {
+   "action": "wash",
+   "cast": {
+    "mixie": {
+     "x": -1.6,
+     "muddy": true
+    },
+    "rolly": {
+     "x": 1.8,
+     "yaw": 180
+    }
+   },
+   "lines": [
+    [
+     "rolly",
+     "And I wash! Whoosh!",
+     0.4
+    ],
+    [
+     "narrator",
+     "Splish, splash! Clean and blue again!",
+     3.2
+    ]
+   ],
+   "args": {
+    "helper": "rolly",
+    "who": "mixie"
+   },
+   "camera": {
+    "aim": [
+     0.0,
+     0,
+     0.9
+    ],
+    "dist": 8.5,
+    "side": 8,
+    "push": 0.15
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "mixie": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "mixie",
+     "Thank you, friends!"
+    ],
+    [
+     "narrator",
+     "Diggy dug, Bumpy pulled, Rolly washed. Teamwork!"
+    ]
+   ],
+   "camera": {
+    "aim": "mixie",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "The trucks need fresh paint for the show!"
+    ],
+    [
+     "narrator",
+     "Let's say the colours together!"
+    ]
+   ],
+   "camera": {
+    "aim": "zip",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "title": "Colour Splash!"
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [
+    [
+     "narrator",
+     "Yellow paint for Diggy! Yellow!",
+     3.0
+    ]
+   ],
+   "args": {
+    "name": "pour",
+    "colour": "yellow",
+    "kind": "digger"
+   }
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [
+    [
+     "narrator",
+     "Orange paint for Bumpy! Orange!",
+     3.0
+    ]
+   ],
+   "args": {
+    "name": "pour",
+    "colour": "orange",
+    "kind": "dump"
+   }
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [
+    [
+     "narrator",
+     "Blue paint for Mixie! Blue!",
+     3.0
+    ]
+   ],
+   "args": {
+    "name": "pour",
+    "colour": "blue",
+    "kind": "mixer"
+   }
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [
+    [
+     "narrator",
+     "Red paint for Rolly! Red!",
+     3.0
+    ]
+   ],
+   "args": {
+    "name": "pour",
+    "colour": "red",
+    "kind": "fire"
+   }
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [
+    [
+     "narrator",
+     "And green paint for Zip! Green!",
+     3.0
+    ]
+   ],
+   "args": {
+    "name": "pour",
+    "colour": "green",
+    "kind": "car"
+   }
+  },
+  {
+   "action": "template",
+   "cast": {},
+   "lines": [
+    [
+     "narrator",
+     "Now let's sing the counting song again!",
+     0.5
+    ]
+   ],
+   "args": {
+    "name": "convoy",
+    "colour": "rainbow",
+    "kind": "fire",
+    "kinds": [
+     "fire",
+     "dump",
+     "digger",
+     "car",
+     "mixer"
+    ]
+   }
+  },
+  {
+   "action": "parade",
+   "cast": {
+    "diggy": {},
+    "bumpy": {},
+    "mixie": {},
+    "rolly": {},
+    "medi": {}
+   },
+   "lines": [],
+   "args": {
+    "order": [
+     "medi",
+     "rolly",
+     "mixie",
+     "bumpy",
+     "diggy"
+    ]
+   },
+   "camera": {
+    "aim": [
+     -5.0,
+     0,
+     0.9
+    ],
+    "dist": 11,
+    "side": 18,
+    "push": 0.0,
+    "pan": 12,
+    "lens": 40
+   },
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_c_count.mp3",
+    "from": 0.0,
+    "to": 22.1
+   }
+  },
+  {
+   "action": "dance",
+   "cast": {
+    "medi": {
+     "x": -5.6
+    },
+    "rolly": {
+     "x": -2.8
+    },
+    "zip": {
+     "x": 0.0
+    },
+    "mixie": {
+     "x": 2.8
+    },
+    "bumpy": {
+     "x": 5.6
+    }
+   },
+   "lines": [],
+   "camera": {
+    "aim": [
+     0.0,
+     0,
+     0.9
+    ],
+    "dist": 15,
+    "side": 12,
+    "push": 0.08,
+    "lens": 45
+   },
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_c_count.mp3",
+    "from": 22.1,
+    "to": 41.0,
+    "at": 0.0
+   }
+  },
+  {
+   "action": "drive_in",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Welcome to the Big Truck Show!",
+     1.0
+    ],
+    [
+     "zip",
+     "First, the big jump!"
+    ]
+   ],
+   "args": {
+    "who": "zip",
+    "to": 0.0
+   },
+   "title": "The Big Truck Show!"
+  },
+  {
+   "action": "jump",
+   "cast": {
+    "rolly": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "rolly",
+     "Watch me jump!",
+     0.2
+    ],
+    [
+     "narrator",
+     "Up, up, and... boing!"
+    ]
+   ],
+   "args": {
+    "who": "rolly"
+   },
+   "camera": {
+    "aim": [
+     4.0,
+     0,
+     1.4
+    ],
+    "dist": 15.0,
+    "side": 18,
+    "push": 0.08
+   }
+  },
+  {
+   "action": "jump",
+   "cast": {
+    "bumpy": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "bumpy",
+     "My turn! Bump, bump, jump!",
+     0.2
+    ],
+    [
+     "narrator",
+     "Hooray, Bumpy! Can you jump too?"
+    ]
+   ],
+   "args": {
+    "who": "bumpy"
+   },
+   "camera": {
+    "aim": [
+     4.0,
+     0,
+     1.4
+    ],
+    "dist": 15.0,
+    "side": 18,
+    "push": 0.08
+   },
+   "min": 7
+  },
+  {
+   "action": "race",
+   "cast": {
+    "mixie": {},
+    "medi": {}
+   },
+   "lines": [
+    [
+     "narrator",
+     "Next, a race! Mixie and Medi!",
+     0.2
+    ],
+    [
+     "narrator",
+     "Ready, steady, go!"
+    ],
+    [
+     "narrator",
+     "Medi wins!",
+     4.6
+    ]
+   ],
+   "args": {
+    "a": "medi",
+    "b": "mixie",
+    "winner": "medi"
+   }
+  },
+  {
+   "action": "dig",
+   "cast": {
+    "diggy": {
+     "x": -2.0
+    },
+    "zip": {
+     "x": 2.4,
+     "yaw": 180
+    }
+   },
+   "lines": [
+    [
+     "diggy",
+     "Look what I can do! The biggest dirt hill!"
+    ],
+    [
+     "zip",
+     "Wow, Diggy! So big!"
+    ]
+   ],
+   "args": {
+    "who": "diggy"
+   }
+  },
+  {
+   "action": "hide",
+   "cast": {
+    "medi": {
+     "x": -2.5
+    },
+    "zip": {}
+   },
+   "lines": [
+    [
+     "narrator",
+     "Now Zip hides! Where is Zip?"
+    ],
+    [
+     "narrator",
+     "Peekaboo, Zip!"
+    ]
+   ],
+   "args": {
+    "who": "zip",
+    "seeker": "medi",
+    "bush_x": 1.2
+   },
+   "min": 7
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "diggy": {
+     "x": -5.6
+    },
+    "bumpy": {
+     "x": -2.8
+    },
+    "zip": {
+     "x": 0.0
+    },
+    "mixie": {
+     "x": 2.8
+    },
+    "rolly": {
+     "x": 5.6
+    }
+   },
+   "lines": [
+    [
+     "narrator",
+     "Zip found all five big trucks!"
+    ],
+    [
+     "zip",
+     "Thank you for helping me!"
+    ],
+    [
+     "narrator",
+     "Give yourself a big clap! Clap, clap, clap!"
+    ]
+   ],
+   "camera": {
+    "aim": [
+     0.0,
+     0,
+     0.9
+    ],
+    "dist": 15,
+    "side": 12,
+    "push": 0.08,
+    "lens": 45
+   },
+   "min": 9
+  },
+  {
+   "action": "parade",
+   "cast": {
+    "diggy": {},
+    "bumpy": {},
+    "mixie": {},
+    "rolly": {},
+    "medi": {},
+    "zip": {}
+   },
+   "lines": [],
+   "args": {
+    "order": [
+     "diggy",
+     "bumpy",
+     "mixie",
+     "rolly",
+     "medi",
+     "zip"
+    ]
+   },
+   "camera": {
+    "aim": [
+     -5.0,
+     0,
+     0.9
+    ],
+    "dist": 11,
+    "side": 18,
+    "push": 0.0,
+    "pan": 12,
+    "lens": 40
+   },
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_a_where.mp3",
+    "from": 0.0,
+    "to": 23.5
+   }
+  },
+  {
+   "action": "dance",
+   "cast": {
+    "diggy": {
+     "x": -5.6
+    },
+    "bumpy": {
+     "x": -2.8
+    },
+    "zip": {
+     "x": 0.0
+    },
+    "mixie": {
+     "x": 2.8
+    },
+    "rolly": {
+     "x": 5.6
+    }
+   },
+   "lines": [],
+   "camera": {
+    "aim": [
+     0.0,
+     0,
+     0.9
+    ],
+    "dist": 15,
+    "side": 12,
+    "push": 0.08,
+    "lens": 45
+   },
+   "song": {
+    "file": "toddler_find5/video04_trucks/songs/song_a_where.mp3",
+    "from": 23.5,
+    "to": 46.0,
+    "at": 0.0
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "zip": {
+     "x": 0.0
+    }
+   },
+   "lines": [
+    [
+     "zip",
+     "Bye bye, friends! Beep beep!"
+    ],
+    [
+     "narrator",
+     "Next time: let's find five rainbow fruits! See you soon!"
+    ]
+   ],
+   "camera": {
+    "aim": "zip",
+    "dist": 5.6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   },
+   "title": "Bye Bye!",
+   "min": 7
+  }
+ ]
+}

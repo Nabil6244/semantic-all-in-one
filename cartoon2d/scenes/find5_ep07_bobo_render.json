@@ -1,0 +1,231 @@
+{
+ "timeline": "cartoon2d/build/find5_ep07_bobo/audio/timeline.json",
+ "build": "cartoon2d/build/find5_ep07_bobo",
+ "name": "find5_ep07_bobo",
+ "host": "molly",
+ "kids": [
+  "tobi",
+  "rosie"
+ ],
+ "start_place": "cottage",
+ "places": {
+  "cottage": {
+   "background": "cartoon2d/art/bg/find5e7_cottage.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "bobo": 0.44,
+    "rosie": 0.6579,
+    "fizz": 0.8656,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "tobi": 1.8499999999999999,
+    "pip": -1.0,
+    "dot": 2.15
+   }
+  },
+  "garden": {
+   "background": "cartoon2d/art/bg/find5e7_garden.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "bobo": 0.3855,
+    "rosie": 0.5489,
+    "nia": 0.7107,
+    "pip": 0.8791,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "tobi": -0.7,
+    "fizz": 1.8499999999999999,
+    "dot": -1.0
+   }
+  },
+  "beach": {
+   "background": "cartoon2d/art/bg/find5e7_beach.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "bobo": 0.4355,
+    "tobi": 0.6522,
+    "dot": 0.8622,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "rosie": 1.8499999999999999,
+    "fizz": -1.0,
+    "pip": 2.15
+   }
+  },
+  "meadow": {
+   "background": "cartoon2d/art/bg/find5e7_meadow.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "bobo": 0.3808,
+    "nia": 0.5681,
+    "rosie": 0.725,
+    "fizz": 0.8735,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "tobi": -0.7,
+    "pip": 1.8499999999999999,
+    "dot": -1.0
+   }
+  },
+  "park": {
+   "background": "cartoon2d/art/bg/find5e7_park.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "bobo": 0.3864,
+    "pip": 0.5574,
+    "tobi": 0.7014,
+    "dot": 0.8623,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "rosie": 1.8499999999999999,
+    "fizz": -1.0
+   }
+  },
+  "playroom": {
+   "background": "cartoon2d/art/bg/find5e7_playroom.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "bobo": 0.4209,
+    "poppy": 0.6483,
+    "fizz": 0.8656,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "tobi": -0.7,
+    "rosie": 1.8499999999999999,
+    "pip": -1.0,
+    "dot": 2.15
+   }
+  },
+  "bakery": {
+   "background": "cartoon2d/art/bg/find5e7_bakery.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "bobo": 0.3872,
+    "nia": 0.581,
+    "rosie": 0.7444,
+    "tobi": 0.8825,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "fizz": -0.7,
+    "pip": 1.8499999999999999,
+    "dot": -1.0
+   }
+  },
+  "home": {
+   "background": "cartoon2d/art/bg/find5e7_home.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "bobo": 0.3813,
+    "rosie": 0.5405,
+    "dot": 0.6929,
+    "fizz": 0.8656,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "tobi": 1.8499999999999999,
+    "pip": -1.0
+   }
+  }
+ },
+ "cast": {
+  "lina": {
+   "dir": "cartoon2d/cast/lina",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl"
+  },
+  "molly": {
+   "dir": "cartoon2d/cast/molly",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl",
+   "hop": 0.1,
+   "listen": 3.0
+  },
+  "nia": {
+   "dir": "cartoon2d/cast/nia",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sl"
+  },
+  "poppy": {
+   "dir": "cartoon2d/cast/poppy",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  },
+  "tobi": {
+   "dir": "cartoon2d/cast/tobi",
+   "height": 0.4,
+   "tilt": 0.9,
+   "hold_side": "sr"
+  },
+  "rosie": {
+   "dir": "cartoon2d/cast/rosie",
+   "height": 0.38,
+   "tilt": 0.9,
+   "hold_side": "sl"
+  },
+  "fizz": {
+   "dir": "cartoon2d/cast/fizz",
+   "height": 0.5,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "pip": {
+   "dir": "cartoon2d/cast/pip",
+   "height": 0.42,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "dot": {
+   "dir": "cartoon2d/cast/dot",
+   "height": 0.52,
+   "tilt": 0.6,
+   "hold_side": "sl"
+  },
+  "bobo": {
+   "dir": "cartoon2d/cast/bobo",
+   "height": 0.56,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  }
+ },
+ "music": {
+  "cottage": "sunny",
+  "garden": "sunny",
+  "beach": "sunny",
+  "meadow": "sunny",
+  "park": "sunny",
+  "playroom": "sunny",
+  "bakery": "sunny",
+  "home": "calm"
+ },
+ "props": [
+  "cartoon2d/art/props"
+ ],
+ "script": "cartoon2d/scenes/find5_ep07_bobo.json",
+ "storycheck": true,
+ "adventure": true,
+ "goal": {
+  "pic": "happyheart",
+  "n": 5
+ },
+ "hero": "bobo",
+ "giver": "find5_happyjar",
+ "collection": false,
+ "rules": {
+  "max_stay": 240
+ }
+}

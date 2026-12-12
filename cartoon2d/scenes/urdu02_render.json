@@ -1,0 +1,161 @@
+{
+ "timeline": "cartoon2d/build/urdu02/audio/timeline.json",
+ "build": "cartoon2d/build/urdu02",
+ "name": "urdu02_jungle_ka_khazana",
+ "host": "lily",
+ "kids": [
+  "ollie",
+  "poppy",
+  "rosie"
+ ],
+ "start_place": "garden",
+ "places": {
+  "garden": {
+   "background": "cartoon2d/art/bg/garden.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lily": 0.12,
+    "poppy": 0.31,
+    "ollie": 0.5,
+    "rosie": 0.69,
+    "bobo": 0.88,
+    "fizz": -0.4,
+    "pip": 1.55,
+    "dot": -0.7
+   }
+  },
+  "woods": {
+   "background": "cartoon2d/art/bg/ep06_woods.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lily": 0.12,
+    "poppy": 0.31,
+    "ollie": 0.5,
+    "rosie": 0.69,
+    "fizz": 0.88,
+    "bobo": -0.4,
+    "pip": 1.55,
+    "dot": -0.7
+   }
+  },
+  "pond": {
+   "background": "cartoon2d/art/bg/ep05_pond.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lily": 0.12,
+    "poppy": 0.31,
+    "ollie": 0.5,
+    "rosie": 0.69,
+    "pip": 0.88,
+    "bobo": -0.4,
+    "fizz": 1.55,
+    "dot": -0.7
+   }
+  },
+  "cave": {
+   "background": "cartoon2d/art/bg/find5e2_cave.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lily": 0.12,
+    "poppy": 0.31,
+    "ollie": 0.5,
+    "rosie": 0.69,
+    "dot": 0.88,
+    "bobo": -0.4,
+    "fizz": 1.55,
+    "pip": -0.7
+   }
+  },
+  "hill": {
+   "background": "cartoon2d/art/bg/ep06_rainbow.png",
+   "floor_y": 0.9,
+   "spots": {
+    "fizz": 0.07,
+    "lily": 0.1929,
+    "poppy": 0.3157,
+    "bobo": 0.4386,
+    "ollie": 0.5614,
+    "rosie": 0.6843,
+    "pip": 0.8071,
+    "dot": 0.93
+   }
+  }
+ },
+ "cast": {
+  "lily": {
+   "dir": "cartoon2d/cast/lily",
+   "height": 0.5,
+   "tilt": 0.6,
+   "hold_side": "sl",
+   "hop": 0.1,
+   "listen": 3.0
+  },
+  "ollie": {
+   "dir": "cartoon2d/cast/ollie",
+   "height": 0.45,
+   "tilt": 1.0,
+   "hold_side": "sr"
+  },
+  "poppy": {
+   "dir": "cartoon2d/cast/poppy",
+   "height": 0.52,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  },
+  "rosie": {
+   "dir": "cartoon2d/cast/rosie",
+   "height": 0.38,
+   "tilt": 0.9,
+   "hold_side": "sl"
+  },
+  "bobo": {
+   "dir": "cartoon2d/cast/bobo",
+   "height": 0.62,
+   "tilt": 0.6,
+   "hop": 0.1,
+   "listen": 3.0,
+   "hold_side": "sr"
+  },
+  "fizz": {
+   "dir": "cartoon2d/cast/fizz",
+   "height": 0.5,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "pip": {
+   "dir": "cartoon2d/cast/pip",
+   "height": 0.42,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "dot": {
+   "dir": "cartoon2d/cast/dot",
+   "height": 0.55,
+   "tilt": 0.6,
+   "hold_side": "sl"
+  }
+ },
+ "music": {
+  "garden": "playroom",
+  "woods": "sunny",
+  "pond": "sunny",
+  "cave": "calm",
+  "hill": "sunny"
+ },
+ "props": [
+  "cartoon2d/art/props"
+ ],
+ "script": "cartoon2d/scenes/urdu02_jungle_khazana.json",
+ "storycheck": false,
+ "journey": false,
+ "hook": false,
+ "collection": false,
+ "map_stops": [
+  "1",
+  "2",
+  "3",
+  "4"
+ ],
+ "map_title": "Khazane ka Naqsha!",
+ "end_text": "Allah Hafiz!"
+}

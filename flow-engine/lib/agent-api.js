@@ -135,6 +135,8 @@ export function buildUiAgentMessage(sceneTexts, { aspect = "16:9", opening = "",
   return [
     `Generate exactly ${sceneTexts.length} still images (photos only, not videos), one per scene below, in this order, aspect ratio ${aspect}.`,
     "Use each scene's text exactly as written. Do not ask questions — just generate.",
+    // Nano Banana 2.1 is free; the agent's default Nano Banana 3 spends a small daily quota (owner, 2026-12-12).
+    "Use the Nano Banana 2.1 image model for every image.",
     ...(opening ? [`Shared style (put at the start of every prompt): ${norm(opening)}`] : []),
     ...(shared ? [`Shared details (add to every prompt, word for word, right after the scene text): ${norm(shared)}`] : []),
     ...(ending ? [`Shared ending (put at the end of every prompt): ${norm(ending)}`] : []),

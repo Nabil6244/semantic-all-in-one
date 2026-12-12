@@ -1,0 +1,203 @@
+{
+ "timeline": "cartoon2d/build/find5_ep01_piglets/audio/timeline.json",
+ "build": "cartoon2d/build/find5_ep01_piglets",
+ "name": "find5_ep01_piglets",
+ "host": "lina",
+ "kids": [
+  "tobi",
+  "rosie"
+ ],
+ "start_place": "gate",
+ "places": {
+  "gate": {
+   "background": "cartoon2d/art/bg/find5e1_gate.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "nia": 0.3906,
+    "tobi": 0.5624,
+    "rosie": 0.7056,
+    "fizz": 0.8656,
+    "poppy": -0.4,
+    "pip": 1.5499999999999998,
+    "dot": -0.7
+   }
+  },
+  "hay": {
+   "background": "cartoon2d/art/bg/find5e1_hay.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "tobi": 0.575,
+    "rosie": 0.7254,
+    "pip": 0.8791,
+    "nia": -0.4,
+    "poppy": 1.5499999999999998,
+    "fizz": -0.7,
+    "dot": 1.8499999999999999
+   }
+  },
+  "coop": {
+   "background": "cartoon2d/art/bg/find5e1_coop.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "rosie": 0.4108,
+    "poppy": 0.6281,
+    "fizz": 0.8656,
+    "nia": -0.4,
+    "tobi": 1.5499999999999998,
+    "pip": -0.7,
+    "dot": 1.8499999999999999
+   }
+  },
+  "pond": {
+   "background": "cartoon2d/art/bg/find5e1_pond.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "tobi": 0.3636,
+    "rosie": 0.5051,
+    "nia": 0.6718,
+    "dot": 0.8622,
+    "poppy": -0.4,
+    "fizz": 1.5499999999999998,
+    "pip": -0.7
+   }
+  },
+  "orchard": {
+   "background": "cartoon2d/art/bg/find5e1_orchard.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "rosie": 0.5304,
+    "dot": 0.8623,
+    "nia": -0.4,
+    "poppy": 1.5499999999999998,
+    "tobi": -0.7,
+    "fizz": 1.8499999999999999,
+    "pip": -1.0
+   }
+  },
+  "garden": {
+   "background": "cartoon2d/art/bg/find5e1_garden.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "tobi": 0.372,
+    "rosie": 0.5219,
+    "poppy": 0.6972,
+    "pip": 0.8791,
+    "nia": -0.4,
+    "fizz": 1.5499999999999998,
+    "dot": -0.7
+   }
+  },
+  "mud": {
+   "background": "cartoon2d/art/bg/find5e1_mud.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "rosie": 0.3644,
+    "tobi": 0.5101,
+    "fizz": 0.6761,
+    "dot": 0.8622,
+    "nia": -0.4,
+    "poppy": 1.5499999999999998,
+    "pip": -0.7
+   }
+  },
+  "home": {
+   "background": "cartoon2d/art/bg/find5e1_sunset.png",
+   "floor_y": 0.9,
+   "spots": {
+    "lina": 0.1681,
+    "tobi": 0.3678,
+    "rosie": 0.5135,
+    "fizz": 0.6761,
+    "dot": 0.8622,
+    "nia": -0.4,
+    "poppy": 1.5499999999999998,
+    "pip": -0.7
+   }
+  }
+ },
+ "cast": {
+  "lina": {
+   "dir": "cartoon2d/cast/lina",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl",
+   "hop": 0.1,
+   "listen": 3.0
+  },
+  "nia": {
+   "dir": "cartoon2d/cast/nia",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sl"
+  },
+  "poppy": {
+   "dir": "cartoon2d/cast/poppy",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  },
+  "tobi": {
+   "dir": "cartoon2d/cast/tobi",
+   "height": 0.4,
+   "tilt": 0.9,
+   "hold_side": "sr"
+  },
+  "rosie": {
+   "dir": "cartoon2d/cast/rosie",
+   "height": 0.38,
+   "tilt": 0.9,
+   "hold_side": "sl"
+  },
+  "fizz": {
+   "dir": "cartoon2d/cast/fizz",
+   "height": 0.5,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "pip": {
+   "dir": "cartoon2d/cast/pip",
+   "height": 0.42,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "dot": {
+   "dir": "cartoon2d/cast/dot",
+   "height": 0.52,
+   "tilt": 0.6,
+   "hold_side": "sl"
+  }
+ },
+ "music": {
+  "gate": "sunny",
+  "hay": "sunny",
+  "coop": "sunny",
+  "pond": "sunny",
+  "orchard": "sunny",
+  "garden": "sunny",
+  "mud": "sunny",
+  "home": "calm"
+ },
+ "props": [
+  "cartoon2d/art/props"
+ ],
+ "script": "cartoon2d/scenes/find5_ep01_piglets.json",
+ "storycheck": true,
+ "adventure": true,
+ "goal": {
+  "pic": "piglet",
+  "n": 5
+ },
+ "hero": "rosie",
+ "giver": "mama_pig",
+ "collection": false,
+ "rules": {
+  "max_stay": 240
+ }
+}

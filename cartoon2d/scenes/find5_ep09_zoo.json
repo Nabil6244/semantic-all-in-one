@@ -1,0 +1,1174 @@
+{
+ "voices": {
+  "lina": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+0Hz"
+  },
+  "molly": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
+  "nia": {
+   "voice": "en-US-AnaNeural",
+   "rate": "-2%",
+   "pitch": "-6Hz"
+  },
+  "poppy": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+2%",
+   "pitch": "+4Hz"
+  },
+  "tobi": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+8%",
+   "pitch": "-16Hz"
+  },
+  "rosie": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+6%",
+   "pitch": "+10Hz"
+  },
+  "fizz": {
+   "voice": "en-US-GuyNeural",
+   "rate": "+4%",
+   "pitch": "+18Hz"
+  },
+  "pip": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+10%",
+   "pitch": "-24Hz"
+  },
+  "dot": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-6%",
+   "pitch": "+8Hz"
+  },
+  "bobo": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-4%",
+   "pitch": "+14Hz"
+  }
+ },
+ "bpm": 104,
+ "lead_in": 0.6,
+ "gap": 0.45,
+ "tail": 22.0,
+ "lines": [
+  {
+   "who": "rosie",
+   "text": "The zoo! The zoo! It's Baby Animal Day!",
+   "act": "jump",
+   "place": "gate",
+   "cam": "kids",
+   "sfx": "whoosh",
+   "pic": "find5_zoomap",
+   "chapter": "Baby Animal Day"
+  },
+  {
+   "who": "molly",
+   "text": "Five baby animals are playing hide and seek! Let's find all five before the baby party!",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_zoomap",
+   "goal": true
+  },
+  {
+   "who": "nia",
+   "text": "A baby lion, elephant, giraffe, monkey and penguin! One, two, three, four, five!",
+   "act": "count",
+   "cam": "group",
+   "card": "1 2 3 4 5"
+  },
+  {
+   "who": "rosie",
+   "text": "I love baby animals! I want to find all five and give them a little wave!",
+   "beat": "want",
+   "act": "cheer",
+   "cam": "kids"
+  },
+  {
+   "who": "rosie",
+   "text": "But the grown-up animals are so big. And so loud. What if they roar at me?",
+   "beat": "want",
+   "act": "wobble",
+   "face": "surprised",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Big animals can feel a bit scary, Rosie. We'll stay together and say hello, one step at a time.",
+   "act": "open",
+   "cam": "host",
+   "card": "TOGETHER"
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "tobi",
+    "nia",
+    "pip"
+   ],
+   "text": "Ready or not, here we come!",
+   "act": "yay",
+   "also": {
+    "rosie": "yay",
+    "tobi": "yay",
+    "nia": "yay",
+    "pip": "yay"
+   },
+   "cam": "group",
+   "title": "Zoo Hide\nand Seek!",
+   "fx": "confetti",
+   "sfx": "success",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "Clap along with our hello song!",
+   "act": "clap",
+   "also": {
+    "rosie": "clap",
+    "tobi": "clap",
+    "nia": "clap",
+    "pip": "clap"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "chapter": "Hello song",
+   "gap_after": 0.4
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "tobi",
+    "nia",
+    "pip"
+   ],
+   "text": "Hello, hello, zoo friends too! Hide and seek, we'll find you!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "rosie": "dance",
+    "tobi": "dance",
+    "nia": "dance",
+    "pip": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Hi friends! I'm Ms Molly!",
+   "act": "wave",
+   "cam": "host",
+   "gap_after": 0.4
+  },
+  {
+   "who": "rosie",
+   "text": "I'm Rosie! I'm the smallest, but I'm a good finder!",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "tobi",
+   "text": "I'm Tobi! I have the zoo map!",
+   "act": "point",
+   "cam": "kids",
+   "pic": "find5_zoomap"
+  },
+  {
+   "who": "nia",
+   "text": "I'm Nia! I brought binoculars! Look far, far away!",
+   "act": "hands_up",
+   "cam": "group",
+   "pic": "find5_binoculars"
+  },
+  {
+   "who": "pip",
+   "text": "And I'm Pip! I'm a frog. Am I in the zoo too? Ribbit!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "funny": true,
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Make binoculars with your hands, and look! What can you see?",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_binoculars",
+   "card": "LOOK",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "The map says lions first! This way!",
+   "act": "run",
+   "cam": "kids",
+   "sfx": "pop"
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "tobi",
+    "dot"
+   ],
+   "text": "The lion rocks! Big sunny rocks!",
+   "act": "run",
+   "also": {},
+   "place": "lions",
+   "title": "Lion\nRocks!",
+   "cam": "group",
+   "chapter": "Lion Rocks!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "dot",
+   "text": "I see a fluffy tail! The baby lion is hiding behind the big rock, at the back!",
+   "find": {
+    "pic": "zoobaby_lion",
+    "x": 0.318,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "dot",
+   "text": "ROAR! That was Mama Lion! So loud!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "sfx": "boing"
+  },
+  {
+   "who": "rosie",
+   "text": "Eek! I'm hiding behind Ms Molly!",
+   "act": "wobble",
+   "cam": "kids",
+   "face": "surprised"
+  },
+  {
+   "who": "molly",
+   "text": "Mama Lion is just saying hello, Rosie. A roar is how lions talk. Let's roar back, nicely!",
+   "act": "open",
+   "cam": "host",
+   "card": "ROAR"
+  },
+  {
+   "who": "molly",
+   "text": "Make your lion claws, and give a big friendly ROAR!",
+   "act": "hands_up",
+   "also": {
+    "rosie": "hands_up",
+    "tobi": "hands_up",
+    "dot": "hands_up"
+   },
+   "cam": "group",
+   "card": "ROAR!",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing the Peekaboo Zoo song to find the baby!",
+   "act": "clap",
+   "also": {
+    "rosie": "clap",
+    "tobi": "clap",
+    "dot": "clap"
+   },
+   "cam": "group",
+   "chapter": "Peekaboo zoo song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "tobi",
+    "dot"
+   ],
+   "text": "Peekaboo, peekaboo, who is hiding in the zoo? Peekaboo, peekaboo, I can see you! A fluffy lion with a little roar, an elephant stomping on the floor, a tall giraffe and a monkey too, a waddly penguin says how do you do! Peekaboo, peekaboo, who is hiding in the zoo? Peekaboo, peekaboo, I can see you!",
+   "chant": true,
+   "song": "toddler_find5/video09_zoo/songs/song_a_peekaboo.mp3",
+   "song_bpm": 104,
+   "act": "dance",
+   "also": {
+    "rosie": "dance",
+    "tobi": "dance",
+    "dot": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "peekaboo": "PEEKABOO!",
+    "lion": "LION",
+    "elephant": "ELEPHANT",
+    "giraffe": "GIRAFFE",
+    "penguin": "PENGUIN"
+   }
+  },
+  {
+   "who": "tobi",
+   "text": "Peekaboo, baby lion! Come and play! Here's a ball, catch, Rosie!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "tobi",
+    "to": "rosie",
+    "pic": "ball",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "rosie",
+   "text": "Peekaboo! I found the baby lion! The first baby!",
+   "found": "zoobaby_lion",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "One! The baby lion! Lions roar!",
+   "act": "cheer",
+   "also": {
+    "rosie": "cheer",
+    "tobi": "cheer",
+    "dot": "cheer"
+   },
+   "cam": "group",
+   "card": "1",
+   "sfx": "success"
+  },
+  {
+   "who": "rosie",
+   "text": "The roar was loud, but it was only hello. Hello, Mama Lion! I waved!",
+   "beat": "try",
+   "act": "wave",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "One baby found! Four more are hiding!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_zoomap"
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "nia",
+    "fizz",
+    "pip"
+   ],
+   "text": "The elephant pool! Splashy water!",
+   "act": "run",
+   "also": {},
+   "place": "elephants",
+   "title": "Elephant\nPool!",
+   "cam": "group",
+   "chapter": "Elephant Pool!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "I see a little grey trunk! The baby elephant is hiding in the tall grass, over there!",
+   "find": {
+    "pic": "zoobaby_elephant",
+    "x": 0.286,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "fizz",
+   "text": "Splash! Mama Elephant sprayed me with her trunk! I'm a wet cat!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true,
+   "sfx": "pop"
+  },
+  {
+   "who": "rosie",
+   "text": "Elephants are SO big. Their feet go stomp, stomp!",
+   "act": "wobble",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Big, but gentle. Let's stomp like elephants and swing our trunks!",
+   "act": "open",
+   "cam": "host",
+   "card": "STOMP",
+   "chapter": "Elephant song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "nia",
+    "fizz",
+    "pip"
+   ],
+   "text": "Stomp, stomp, like an elephant, swing your trunk, so elegant! Stomp, stomp, big and slow, spray the water, here we go! Big ears flap, flap, flap, big feet tap, tap, tap, trumpet loud, toot toot toot, a baby elephant is so cute! Stomp, stomp, like an elephant, swing your trunk, so elegant!",
+   "chant": true,
+   "song": "toddler_find5/video09_zoo/songs/song_b_stomp.mp3",
+   "song_bpm": 100,
+   "act": "stomp",
+   "also": {
+    "rosie": "stomp",
+    "nia": "stomp",
+    "fizz": "stomp",
+    "pip": "stomp"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "stomp": "STOMP",
+    "trunk": "TRUNK",
+    "ears": "EARS",
+    "toot": "TOOT!"
+   }
+  },
+  {
+   "who": "pip",
+   "text": "I'll hop through the grass! Hop, hop! Here you go, Nia! Catch the peanut!",
+   "act": "frog",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "pip",
+    "to": "nia",
+    "pic": "find5_peanut",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "nia",
+   "text": "The baby elephant followed the peanut! The second baby!",
+   "found": "zoobaby_elephant",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Two! The baby elephant! Elephants stomp and toot!",
+   "act": "cheer",
+   "also": {
+    "rosie": "cheer",
+    "nia": "cheer",
+    "fizz": "cheer",
+    "pip": "cheer"
+   },
+   "cam": "group",
+   "card": "2",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "Make a trunk with your arm, and trumpet! Toot, toot!",
+   "act": "hands_up",
+   "also": {
+    "rosie": "hands_up",
+    "nia": "hands_up",
+    "fizz": "hands_up",
+    "pip": "hands_up"
+   },
+   "cam": "group",
+   "card": "TOOT",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "poppy",
+    "dot"
+   ],
+   "text": "The giraffe trees! Look up, up, up!",
+   "act": "run",
+   "also": {},
+   "place": "giraffes",
+   "title": "Giraffe\nTrees!",
+   "cam": "group",
+   "chapter": "Giraffe Trees!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "poppy",
+   "text": "The baby giraffe is hiding behind the tallest tree trunk! I only see its spots!",
+   "find": {
+    "pic": "zoobaby_giraffe",
+    "x": 0.31,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "dot",
+   "text": "Mama Giraffe is so tall! Her head is in the clouds! Hello up there!",
+   "act": "hands_up",
+   "cam": "cu:dot",
+   "funny": true
+  },
+  {
+   "who": "rosie",
+   "text": "She's tall, but she's munching leaves. Munch, munch. She's not scary. She's gentle!",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Stretch your neck up tall like a giraffe! Tall, tall, tall!",
+   "act": "hands_up",
+   "also": {
+    "rosie": "hands_up",
+    "poppy": "hands_up",
+    "dot": "hands_up"
+   },
+   "cam": "group",
+   "card": "TALL",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Let's count the baby's spots! One, two, three, four, five!",
+   "act": "count",
+   "cam": "host",
+   "card": "1 2 3 4 5",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "poppy",
+   "text": "Baby giraffe, catch the leaf! Here, Dot, throw it to the baby!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "poppy",
+    "to": "dot",
+    "pic": "find5_leaf",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "dot",
+   "text": "The baby giraffe came out for the leaf! The third baby!",
+   "found": "zoobaby_giraffe",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Three! The baby giraffe! Giraffes are tall!",
+   "act": "cheer",
+   "also": {
+    "rosie": "cheer",
+    "poppy": "cheer",
+    "dot": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "rosie",
+   "text": "I said hello to Mama Giraffe all by myself! She's so big, and I'm so small, but I did it!",
+   "beat": "try",
+   "act": "yay",
+   "cam": "kids"
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "tobi"
+   ],
+   "text": "The monkey jungle! Vines and swings!",
+   "act": "run",
+   "also": {},
+   "place": "monkeys",
+   "title": "Monkey\nJungle!",
+   "cam": "group",
+   "chapter": "Monkey Jungle!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "The baby monkey is hiding by the swing, in the leaves!",
+   "find": {
+    "pic": "zoobaby_monkey",
+    "x": 0.526,
+    "y": 0.84,
+    "size": 0.11,
+    "on": "swing",
+    "who": "tobi"
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "tobi",
+   "text": "Ooh ooh, ah ah! I'm a cheeky monkey! Scratch, scratch!",
+   "act": "giggle",
+   "cam": "kids",
+   "funny": true,
+   "sfx": "boing"
+  },
+  {
+   "who": "tobi",
+   "text": "Wheee! I'll swing high, like a monkey, and look in the leaves!",
+   "act": "cheer",
+   "cam": "group",
+   "game": {
+    "type": "swing",
+    "who": "tobi",
+    "lines": 8
+   }
+  },
+  {
+   "who": "molly",
+   "text": "Scratch like a monkey! Ooh ooh, ah ah! Swing your arms!",
+   "act": "dance",
+   "also": {
+    "rosie": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group",
+   "card": "OOH OOH",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Count Tobi's swings! One, two, three, four, five!",
+   "act": "count",
+   "cam": "host",
+   "card": "5",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "I see you! The baby monkey! The fourth baby!",
+   "found": "zoobaby_monkey",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Four! The baby monkey! Monkeys swing and say ooh ooh!",
+   "act": "cheer",
+   "also": {
+    "rosie": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "4",
+   "sfx": "success"
+  },
+  {
+   "who": "tobi",
+   "text": "Uh oh. The baby monkey grabbed a vine... wheee!",
+   "act": "point",
+   "cam": "kids"
+  },
+  {
+   "who": "rosie",
+   "text": "Oh no! The baby monkey swung away again! It wants to keep playing hide and seek!",
+   "setback": true,
+   "pic": "zoobaby_monkey",
+   "act": "hands_up",
+   "face": "surprised",
+   "cam": "group",
+   "sfx": "boing",
+   "lost": "zoobaby"
+  },
+  {
+   "who": "tobi",
+   "text": "It swung towards the penguin pool!",
+   "setback": true,
+   "act": "point",
+   "pic": "find5_zoomap",
+   "cam": "group",
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Silly baby monkey! That's okay. Let's follow, and find the baby penguin too.",
+   "act": "open",
+   "cam": "host",
+   "card": "TRY AGAIN"
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "nia",
+    "pip",
+    "poppy"
+   ],
+   "text": "The penguin pool! Icy rocks and cold water!",
+   "act": "run",
+   "also": {},
+   "place": "penguins",
+   "title": "Penguin\nPool!",
+   "cam": "group",
+   "chapter": "Penguin Pool!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "The baby penguin is hiding behind the big ice block, at the back!",
+   "find": {
+    "pic": "zoobaby_penguin",
+    "x": 0.284,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "pip",
+   "text": "Brrr! It's chilly! My froggy toes are cold!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "Waddle like a penguin! Arms down, feet out. Waddle, waddle!",
+   "act": "walk",
+   "also": {
+    "rosie": "walk",
+    "nia": "walk",
+    "pip": "walk",
+    "poppy": "walk"
+   },
+   "cam": "group",
+   "card": "WADDLE",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "poppy",
+   "text": "Penguins love fish! Here's the fish bucket! Catch, Rosie!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "poppy",
+    "to": "rosie",
+    "pic": "find5_fish_bucket",
+    "bounces": 0
+   }
+  },
+  {
+   "who": "rosie",
+   "text": "The baby penguin waddled out for a fish! The fifth baby!",
+   "found": "zoobaby_penguin",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "nia",
+   "text": "And look who's on the ice! The baby monkey, eating a banana!",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "nia",
+   "text": "We found the baby monkey again! Peekaboo!",
+   "found": "zoobaby_monkey",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Five! All five baby animals are found!",
+   "act": "cheer",
+   "also": {
+    "rosie": "cheer",
+    "nia": "cheer",
+    "pip": "cheer",
+    "poppy": "cheer"
+   },
+   "cam": "group",
+   "card": "5",
+   "sfx": "success",
+   "fx": "confetti"
+  },
+  {
+   "who": "pip",
+   "text": "Penguin song!",
+   "act": "clap",
+   "also": {
+    "rosie": "clap",
+    "nia": "clap",
+    "pip": "clap",
+    "poppy": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "nia",
+    "pip",
+    "poppy"
+   ],
+   "text": "Waddle, waddle, slide on the ice! Baby penguin, isn't it nice!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "rosie": "dance",
+    "nia": "dance",
+    "pip": "dance",
+    "poppy": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "All five babies! Now to the zoo train, for the baby party!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_zoomap"
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "tobi",
+    "dot",
+    "fizz"
+   ],
+   "text": "The zoo train station! All aboard!",
+   "act": "walk",
+   "also": {},
+   "place": "station",
+   "title": "Zoo\nTrain!",
+   "cam": "group",
+   "chapter": "Zoo Train!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "dot",
+   "text": "The party bag is on the train's front seat, by the big rhino's fence!",
+   "find": {
+    "pic": "find5_zookeeper_hat",
+    "x": 0.288,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "rosie",
+   "text": "The rhino is the biggest of all. Hmm. Can I say hello to him by myself?",
+   "act": "think",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "You can do it, Rosie. We're right here with you.",
+   "act": "open",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": "tobi",
+   "text": "All aboard the zoo train! Choo choo! Hold on, everybody!",
+   "act": "cheer",
+   "cam": "group",
+   "game": {
+    "type": "train",
+    "who": [
+     "tobi",
+     "dot",
+     "fizz"
+    ],
+    "lines": 6,
+    "off": true
+   }
+  },
+  {
+   "who": "rosie",
+   "text": "Hello, big rhino! He... he smiled at me! I'm not scared of the zoo anymore!",
+   "beat": "payoff",
+   "act": "wave",
+   "also": {
+    "rosie": "wave",
+    "tobi": "wave",
+    "dot": "wave",
+    "fizz": "wave"
+   },
+   "sfx": "success",
+   "cam": "kids",
+   "fx": "stars"
+  },
+  {
+   "who": "molly",
+   "text": "Rosie! You were a little bit scared, and you said hello anyway. That's brave!",
+   "act": "cheer",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing Rosie's song! All the zoo animals are dancing!",
+   "act": "clap",
+   "also": {
+    "rosie": "clap",
+    "tobi": "clap",
+    "dot": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "chapter": "Not scared of the zoo song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "tobi",
+    "dot",
+    "fizz"
+   ],
+   "text": "I'm not scared of the zoo, of the zoo, of the zoo! Big animals say hello, and I say hello too! The lion roars, it's just hello, the elephant stomps so big and slow, the giraffe is tall, the monkey's small, I can wave to them all! I'm not scared of the zoo, of the zoo, of the zoo! Big animals say hello, and I say hello too!",
+   "chant": true,
+   "song": "toddler_find5/video09_zoo/songs/song_c_zoo.mp3",
+   "song_bpm": 100,
+   "act": "dance",
+   "also": {
+    "rosie": "dance",
+    "tobi": "dance",
+    "dot": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "zoo": "ZOO",
+    "hello": "HELLO!",
+    "lion": "LION",
+    "monkey": "MONKEY"
+   }
+  },
+  {
+   "who": "fizz",
+   "text": "Ooh ooh! The baby monkey is waving at me! Or is he picking my fur? Ha ha!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "nia",
+    "dot",
+    "pip"
+   ],
+   "text": "The zoo picnic lawn, at sunset. The baby party!",
+   "act": "walk",
+   "also": {},
+   "place": "picnic",
+   "title": "Baby\nParty!",
+   "cam": "group",
+   "chapter": "Baby Party!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "All five baby animals are playing together! So cute!",
+   "act": "giggle",
+   "cam": "kids",
+   "pic": "find5_zoomap",
+   "fx": "hearts"
+  },
+  {
+   "who": "molly",
+   "text": "Let's sit on the blanket and rest. Take a big breath in... and out.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "chapter": "Quiet time and goodbye",
+   "gap_after": 1.6
+  },
+  {
+   "who": "rosie",
+   "text": "Baby one: the lion. Roar means hello.",
+   "act": "wave",
+   "cam": "kids",
+   "calm": true,
+   "pic": "zoobaby_lion"
+  },
+  {
+   "who": "nia",
+   "text": "Baby two: the elephant. Stomp, and toot.",
+   "act": "giggle",
+   "cam": "group",
+   "calm": true,
+   "pic": "zoobaby_elephant"
+  },
+  {
+   "who": "dot",
+   "text": "Baby three: the giraffe. So tall!",
+   "act": "hands_up",
+   "cam": "cu:dot",
+   "calm": true,
+   "pic": "zoobaby_giraffe"
+  },
+  {
+   "who": "pip",
+   "text": "Baby four: the monkey. Ooh ooh!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "calm": true,
+   "pic": "zoobaby_monkey"
+  },
+  {
+   "who": "molly",
+   "text": "And baby five: the penguin. Waddle, waddle.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "pic": "zoobaby_penguin"
+  },
+  {
+   "who": "rosie",
+   "text": "Big animals are gentle friends. I'm small, but I'm brave!",
+   "act": "yay",
+   "cam": "kids",
+   "calm": true,
+   "card": "BRAVE"
+  },
+  {
+   "who": "molly",
+   "text": "Wave goodnight to the zoo animals. Goodnight, lion! Goodnight, penguin!",
+   "act": "wave",
+   "cam": "host",
+   "calm": true,
+   "card": "GOODNIGHT",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Next time... a whole hour of our songs and stories! Rawr!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "teaser": true
+  },
+  {
+   "who": "molly",
+   "text": "Wave goodbye with us! Let's sing our goodbye song!",
+   "act": "wave",
+   "also": {
+    "rosie": "wave",
+    "nia": "wave",
+    "dot": "wave",
+    "pip": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "nia",
+    "dot",
+    "pip"
+   ],
+   "text": "Bye bye, bye bye, see you soon! Bye bye, bye bye, sleepy moon!",
+   "chant": true,
+   "act": "wave",
+   "also": {
+    "rosie": "wave",
+    "nia": "wave",
+    "dot": "wave",
+    "pip": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "rosie",
+    "nia",
+    "dot",
+    "pip"
+   ],
+   "text": "Bye bye, friends! See you next time!",
+   "act": "wave",
+   "also": {
+    "rosie": "wave",
+    "nia": "wave",
+    "dot": "wave",
+    "pip": "wave"
+   },
+   "cam": "group",
+   "endcard": "Bye bye!\nSee you next time!",
+   "sfx": "success"
+  }
+ ],
+ "learn": [
+  "lion",
+  "elephant",
+  "giraffe",
+  "monkey",
+  "penguin",
+  "roar",
+  "brave"
+ ]
+}

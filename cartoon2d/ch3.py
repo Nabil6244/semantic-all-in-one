@@ -32,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LINA, NIA, POPPY, TOBI, ROSIE, FIZZ, PIP, DOT = "lina", "nia", "poppy", "tobi", "rosie", "fizz", "pip", "dot"
 MOLLY = "molly"                      # Ms Molly (Ch1/Ch2 host), the toddler "Find the 5" host from 2026-12-10
+BOBO = "bobo"                        # Bobo the Bear (Ch1/Ch2 sidekick), toddler title 7's hero
 CAST = {   # height (share of the world height), head tilt, the hand that holds things, Edge voice, rate, pitch
     LINA: (0.7, 0.35, "sl", "en-US-AvaNeural", "-4%", "+0Hz"),
     MOLLY: (0.7, 0.35, "sl", "en-US-AvaNeural", "-4%", "+6Hz"),
@@ -42,6 +43,7 @@ CAST = {   # height (share of the world height), head tilt, the hand that holds 
     FIZZ: (0.5, 0.6, "sr", "en-US-GuyNeural", "+4%", "+18Hz"),
     PIP: (0.42, 0.6, "sr", "en-US-AnaNeural", "+10%", "-24Hz"),
     DOT: (0.52, 0.6, "sl", "en-US-GuyNeural", "-6%", "+8Hz"),
+    BOBO: (0.56, 0.5, "sr", "en-US-GuyNeural", "-4%", "+14Hz"),
 }
 ASPECT = 1440 / 2560
 ROOM = {None: (0.3, 0.3), "slide": (1.2, 0.3), "swing": (0.9, 0.9), "pit": (0.45, 0.45), "train": (0.3, 0.3)}   # in heights

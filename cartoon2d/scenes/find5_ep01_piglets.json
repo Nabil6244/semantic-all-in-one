@@ -1,0 +1,1430 @@
+{
+ "voices": {
+  "lina": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+0Hz"
+  },
+  "nia": {
+   "voice": "en-US-AnaNeural",
+   "rate": "-2%",
+   "pitch": "-6Hz"
+  },
+  "poppy": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+2%",
+   "pitch": "+4Hz"
+  },
+  "tobi": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+8%",
+   "pitch": "-16Hz"
+  },
+  "rosie": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+6%",
+   "pitch": "+10Hz"
+  },
+  "fizz": {
+   "voice": "en-US-GuyNeural",
+   "rate": "+4%",
+   "pitch": "+18Hz"
+  },
+  "pip": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+10%",
+   "pitch": "-24Hz"
+  },
+  "dot": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-6%",
+   "pitch": "+8Hz"
+  }
+ },
+ "bpm": 104,
+ "lead_in": 0.6,
+ "gap": 0.45,
+ "tail": 22.0,
+ "lines": [
+  {
+   "who": "tobi",
+   "text": "Oh no! The farm gate is wide open! And Mama Pig is crying!",
+   "act": "hands_up",
+   "place": "gate",
+   "cam": "group",
+   "pic": "mama_pig",
+   "sfx": "whoosh",
+   "face": "surprised",
+   "chapter": "Mama Pig needs help"
+  },
+  {
+   "who": "rosie",
+   "text": "Her five little piglets ran away! Let's find all five and bring them home!",
+   "act": "point",
+   "also": {
+    "tobi": "wobble"
+   },
+   "cam": "kids",
+   "pic": "piglet_red",
+   "goal": true
+  },
+  {
+   "who": "lina",
+   "text": "Five piglets with five colour bows. Red, blue, yellow, green and purple. Let's learn our colours too!",
+   "act": "open",
+   "cam": "host",
+   "card": "1 2 3 4 5"
+  },
+  {
+   "who": "rosie",
+   "text": "I want to help! I'll find every single piglet!",
+   "beat": "want",
+   "act": "jump",
+   "cam": "kids"
+  },
+  {
+   "who": "rosie",
+   "text": "But... piglets love mud. And I do NOT like getting muddy. Yucky!",
+   "beat": "want",
+   "act": "wobble",
+   "face": "surprised",
+   "cam": "kids"
+  },
+  {
+   "who": "lina",
+   "text": "That's okay, Rosie. Being brave means trying, one little step at a time.",
+   "act": "open",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": [
+    "lina",
+    "nia",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Farm adventure! Let's go!",
+   "act": "yay",
+   "also": {
+    "nia": "yay",
+    "tobi": "yay",
+    "rosie": "yay",
+    "fizz": "yay"
+   },
+   "cam": "group",
+   "title": "Farm\nAdventure!",
+   "fx": "confetti",
+   "sfx": "success",
+   "gap_after": 1.4
+  },
+  {
+   "who": "lina",
+   "text": "Clap along with our hello song!",
+   "act": "clap",
+   "also": {
+    "nia": "clap",
+    "tobi": "clap",
+    "rosie": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "chapter": "Hello song",
+   "gap_after": 0.4
+  },
+  {
+   "who": [
+    "lina",
+    "nia",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Hello, hello, come and play! It's a farm adventure day!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "nia": "dance",
+    "tobi": "dance",
+    "rosie": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Hi friends! I'm Ms Lina!",
+   "act": "wave",
+   "cam": "host",
+   "gap_after": 0.4
+  },
+  {
+   "who": "tobi",
+   "text": "I'm Tobi! I love tractors!",
+   "act": "jump",
+   "cam": "kids"
+  },
+  {
+   "who": "rosie",
+   "text": "I'm Rosie! I love pink things. Like piglets!",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "fizz",
+   "text": "And I'm Fizz the fox! I can say every animal sound! Moo! Oops, that's a cow!",
+   "act": "cheer",
+   "cam": "cu:fizz",
+   "sfx": "boing"
+  },
+  {
+   "who": "lina",
+   "text": "Piglets say oink oink. Can you say oink oink?",
+   "act": "open",
+   "cam": "host",
+   "pic": "piglet_red",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "lina",
+    "nia",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Oink oink! Where are the piglets? Where, oh where? Under the hay or over there? Look up high and look down low. Oink oink, oink oink, here we go! Little pink noses, curly tails, hiding by the buckets and the pails. Point with your finger, shout it out! Find a piglet, wiggle about! Where are the piglets? Where, oh where? Under the hay or over there? Look up high and look down low. Oink oink, oink oink, here we go! Here we go!",
+   "chant": true,
+   "song": "toddler_find5/video01_piglets/songs/song_a_where.mp3",
+   "song_bpm": 104,
+   "act": "dance",
+   "also": {
+    "nia": "dance",
+    "tobi": "dance",
+    "rosie": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "oink": "OINK!",
+    "high": "HIGH",
+    "low": "LOW"
+   }
+  },
+  {
+   "who": "tobi",
+   "text": "Shh! Listen! Oink... oink... It's coming from the hay!",
+   "act": "point",
+   "cam": "kids",
+   "sfx": "pop"
+  },
+  {
+   "who": [
+    "lina",
+    "tobi",
+    "rosie",
+    "pip"
+   ],
+   "text": "The hay yard! Big round hay bales!",
+   "act": "run",
+   "also": {},
+   "place": "hay",
+   "title": "Hay\nYard!",
+   "cam": "group",
+   "chapter": "Hay Yard!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "I see a little pink ear in the hay! A piglet is buried! Only its ears are peeking out!",
+   "find": {
+    "pic": "piglet_red",
+    "x": 0.311,
+    "y": 0.84,
+    "size": 0.11,
+    "peek": 0.5,
+    "mound": [
+     232,
+     190,
+     90
+    ]
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "First we listen, to be sure it's a piglet. Lots of animals live on a farm. Listen! Moo!",
+   "act": "think",
+   "cam": "host",
+   "pic": "find5_cow",
+   "card": "MOO"
+  },
+  {
+   "who": "lina",
+   "text": "Who says moo? Is it a cow, or a piglet?",
+   "act": "think",
+   "cam": "host",
+   "pic": "find5_cow",
+   "gap_after": 2.0,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie"
+   ],
+   "text": "A cow!",
+   "act": "yay",
+   "cam": "kids",
+   "sfx": "ding_5"
+  },
+  {
+   "who": "tobi",
+   "text": "And this one... oink! Oink!",
+   "act": "point",
+   "cam": "kids",
+   "card": "OINK"
+  },
+  {
+   "who": "rosie",
+   "text": "That's a piglet! It IS in the hay!",
+   "act": "jump",
+   "cam": "kids",
+   "sfx": "pop"
+  },
+  {
+   "who": "lina",
+   "text": "The hay slide goes right down next to it. Tobi, do you want to slide?",
+   "act": "point",
+   "cam": "host"
+  },
+  {
+   "who": "tobi",
+   "text": "Yes! Wheee! Down the hay slide!",
+   "act": "cheer",
+   "game": {
+    "type": "slide",
+    "who": "tobi"
+   },
+   "cam": "group",
+   "gap_after": 0.8
+  },
+  {
+   "who": "lina",
+   "text": "Now dig with Tobi! Dig, dig, dig in the hay!",
+   "act": "squat",
+   "also": {
+    "tobi": "squat",
+    "rosie": "squat",
+    "pip": "squat"
+   },
+   "cam": "group",
+   "gap_after": 1.4,
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "A little piglet with a RED bow! Hello, little piggy!",
+   "found": "piglet_red",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "We listened first, and we found it! That's one piglet!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "pip": "cheer"
+   },
+   "cam": "group",
+   "card": "1",
+   "sfx": "success"
+  },
+  {
+   "who": "lina",
+   "text": "Colours time! What colour is its bow? Red! Can you say red?",
+   "act": "point",
+   "cam": "host",
+   "card": "RED",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "lina",
+   "text": "Mama Pig is waiting by the barn. One found, four to go, Mama Pig!",
+   "waiting": true,
+   "act": "wave",
+   "cam": "host",
+   "pic": "mama_pig"
+  },
+  {
+   "who": "rosie",
+   "text": "Listen! Cluck cluck... and a little oink! It's the hen house!",
+   "act": "point",
+   "cam": "kids",
+   "sfx": "pop"
+  },
+  {
+   "who": [
+    "lina",
+    "rosie",
+    "poppy",
+    "fizz"
+   ],
+   "text": "The chicken coop! The yellow hen house!",
+   "act": "run",
+   "also": {},
+   "place": "coop",
+   "title": "Hen\nHouse!",
+   "cam": "group",
+   "chapter": "Hen House!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "poppy",
+   "text": "The blue piglet is in the hen house! But Mrs Hen is sitting on the door, and she won't move!",
+   "find": {
+    "pic": "piglet_blue",
+    "x": 0.311,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Mrs Hen is keeping her eggs warm. Let's ask her very nicely.",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_hen"
+  },
+  {
+   "who": "lina",
+   "text": "Hens say cluck cluck. Can you say cluck cluck?",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_hen",
+   "card": "CLUCK",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "Let's count her eggs, so she knows they're safe!",
+   "act": "point",
+   "cam": "cu:fizz"
+  },
+  {
+   "who": "lina",
+   "text": "Count the eggs with me! One, two, three, four, five!",
+   "act": "count",
+   "cam": "host",
+   "card": "1 2 3 4 5",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "Five eggs! All safe, Mrs Hen!",
+   "act": "count",
+   "cam": "kids",
+   "card": "5"
+  },
+  {
+   "who": "poppy",
+   "text": "Let's give Mrs Hen some corn, for a treat. Catch, Fizz!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "poppy",
+    "to": "fizz",
+    "pic": "ball",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "fizz",
+   "text": "Got it! Here you go, Mrs Hen! Yummy corn!",
+   "act": "catch",
+   "cam": "group",
+   "sfx": "pop"
+  },
+  {
+   "who": "poppy",
+   "text": "Hen song! Flap your wings!",
+   "act": "clap",
+   "also": {
+    "rosie": "clap",
+    "poppy": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "lina",
+    "rosie",
+    "poppy",
+    "fizz"
+   ],
+   "text": "Cluck, cluck, little hen! Hop off the door and say amen... I mean, cluck!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "rosie": "dance",
+    "poppy": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Look! Mrs Hen is hopping down to eat the corn. The door is open!",
+   "act": "point",
+   "cam": "host",
+   "sfx": "sparkle"
+  },
+  {
+   "who": "lina",
+   "text": "Can you call the piglet? Oink, oink, come out!",
+   "act": "open",
+   "cam": "host",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "rosie",
+   "text": "A piglet with a BLUE bow! It was having a nap in the straw!",
+   "found": "piglet_blue",
+   "sfx": "ding_3",
+   "fx": "hearts",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "We were kind to Mrs Hen, and she helped us. Two piglets!",
+   "act": "cheer",
+   "also": {
+    "rosie": "cheer",
+    "poppy": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "group",
+   "card": "2",
+   "sfx": "success"
+  },
+  {
+   "who": "lina",
+   "text": "More colours! Red and blue. Can you say blue?",
+   "act": "point",
+   "cam": "host",
+   "card": "BLUE",
+   "gap_after": 1.4,
+   "your_turn": true
+  },
+  {
+   "who": "lina",
+   "text": "Mama Pig, we found two! Three more to go!",
+   "waiting": true,
+   "act": "wave",
+   "cam": "host",
+   "pic": "mama_pig"
+  },
+  {
+   "who": "nia",
+   "text": "Quick! I can see something yellow floating on the duck pond!",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": [
+    "lina",
+    "tobi",
+    "rosie",
+    "nia",
+    "dot"
+   ],
+   "text": "The duck pond! Splish, splash!",
+   "act": "run",
+   "also": {},
+   "place": "pond",
+   "title": "Duck\nPond!",
+   "cam": "group",
+   "chapter": "Duck Pond!",
+   "sfx": "whoosh",
+   "gap_after": 0.5,
+   "fx": "bubbles"
+  },
+  {
+   "who": "nia",
+   "text": "The yellow piglet is on a lily pad, and it's floating away! Piglets can't swim very well!",
+   "find": {
+    "pic": "piglet_yellow",
+    "x": 0.286,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "rosie",
+   "text": "I'll go to the edge of the pond. It's a little bit muddy... but just a little. I can do it!",
+   "beat": "try",
+   "act": "jump",
+   "cam": "kids"
+  },
+  {
+   "who": "lina",
+   "text": "Mama Duck has ducklings. Ducklings are good at pushing things in the water!",
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_duck"
+  },
+  {
+   "who": "lina",
+   "text": "Ducks say quack quack! Can you say quack quack, to call the ducklings?",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_duck",
+   "card": "QUACK",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "Here they come! Five little ducklings!",
+   "act": "point",
+   "cam": "kids",
+   "card": "5"
+  },
+  {
+   "who": "nia",
+   "text": "I'll throw them the ball to push! Catch, Tobi, then into the water!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "nia",
+    "to": "tobi",
+    "pic": "ball",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "lina",
+   "text": "Five ducklings! Push, ducklings, push! Paddle with your hands!",
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "nia": "dance",
+    "dot": "dance"
+   },
+   "cam": "group",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "nia",
+   "text": "The lily pad is at the edge! I've got the YELLOW piglet!",
+   "found": "piglet_yellow",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Three piglets! Red, blue and yellow!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "nia": "cheer",
+    "dot": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "dot",
+   "text": "Three piglets! I'm SO happy! Big happy dinosaur stomp! STOMP STOMP STOMP!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "sfx": "boing"
+  },
+  {
+   "who": "rosie",
+   "text": "Oh no! The big stomp scared the yellow piglet! It jumped down and ran away!",
+   "setback": true,
+   "pic": "piglet_yellow",
+   "act": "hands_up",
+   "face": "surprised",
+   "cam": "group",
+   "sfx": "boing",
+   "lost": "piglet"
+  },
+  {
+   "who": "tobi",
+   "text": "It's running into the apple trees!",
+   "setback": true,
+   "act": "point",
+   "cam": "group",
+   "sfx": "boing"
+  },
+  {
+   "who": "dot",
+   "text": "Oh no... that was my fault. My feet were too big and loud.",
+   "act": "wobble",
+   "cam": "cu:dot"
+  },
+  {
+   "who": "lina",
+   "text": "It's okay, Dot. Everybody makes mistakes. We can fix it together.",
+   "act": "open",
+   "cam": "host"
+  },
+  {
+   "who": "lina",
+   "text": "Can you show Dot gentle feet? Tiptoe, tiptoe, very quietly.",
+   "act": "march",
+   "cam": "host",
+   "card": "TIPTOE",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "lina",
+    "rosie",
+    "dot"
+   ],
+   "text": "The apple orchard! So many apple trees!",
+   "act": "march",
+   "also": {},
+   "place": "orchard",
+   "title": "Apple\nOrchard!",
+   "cam": "group",
+   "chapter": "Apple Orchard!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "dot",
+   "text": "There! Behind the apple basket! The yellow piglet is shaking. It's still scared!",
+   "find": {
+    "pic": "piglet_yellow",
+    "x": 0.32,
+    "y": 0.84,
+    "size": 0.11,
+    "on": "swing",
+    "who": "rosie"
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "rosie",
+   "text": "I'll swing very slowly, and sing softly, so it feels safe.",
+   "act": "giggle",
+   "game": {
+    "type": "swing",
+    "who": "rosie",
+    "lines": 10
+   },
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "While Rosie swings, let's look at the apples. This apple is red!",
+   "act": "point",
+   "cam": "host",
+   "pic": "apple",
+   "card": "RED"
+  },
+  {
+   "who": "lina",
+   "text": "Can you see a green apple? Point to the green one!",
+   "act": "think",
+   "cam": "host",
+   "card": "GREEN",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "Green, like Pip! And there's a yellow apple, like the piglet's bow!",
+   "act": "point",
+   "cam": "kids",
+   "card": "YELLOW",
+   "sfx": "pop"
+  },
+  {
+   "who": "lina",
+   "text": "Swing high! Swing low! Reach up high, then crouch down low!",
+   "act": "hands_up",
+   "also": {
+    "dot": "hands_up"
+   },
+   "cam": "group",
+   "card": "HIGH LOW",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "I'll go with gentle feet. Tiptoe... tiptoe... tiptoe...",
+   "act": "march",
+   "cam": "cu:dot"
+  },
+  {
+   "who": "lina",
+   "text": "Tiptoe with Dot! Shhh, quiet, quiet.",
+   "act": "march",
+   "also": {
+    "rosie": "march",
+    "dot": "march"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.8
+  },
+  {
+   "who": "dot",
+   "text": "Whisper with us!",
+   "act": "clap",
+   "also": {
+    "rosie": "clap",
+    "dot": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "lina",
+    "rosie",
+    "dot"
+   ],
+   "text": "Tiptoe, tiptoe, soft and slow. Little piggy, here we go.",
+   "chant": true,
+   "act": "sway",
+   "also": {
+    "rosie": "sway",
+    "dot": "sway"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "dot",
+   "text": "It came to me! It's snuggling my tail! I'm sorry I was loud, little piggy.",
+   "found": "piglet_yellow",
+   "sfx": "ding_3",
+   "fx": "hearts",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Dot used gentle feet and fixed it! Three piglets again!",
+   "act": "cheer",
+   "also": {
+    "rosie": "cheer",
+    "dot": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "dot",
+   "text": "Gentle feet for piglets. Big stomps... for dancing!",
+   "act": "giggle",
+   "cam": "cu:dot",
+   "funny": true
+  },
+  {
+   "who": "lina",
+   "text": "Mama Pig, we have three! Two more piglets, then we're coming home.",
+   "waiting": true,
+   "act": "wave",
+   "cam": "host",
+   "pic": "mama_pig"
+  },
+  {
+   "who": "poppy",
+   "text": "I hear lots of animals in the garden! Moo, baa, neigh... and a little oink!",
+   "act": "point",
+   "cam": "group",
+   "sfx": "pop"
+  },
+  {
+   "who": [
+    "lina",
+    "tobi",
+    "rosie",
+    "poppy",
+    "pip"
+   ],
+   "text": "The vegetable garden! Carrots, pumpkins and cabbages!",
+   "act": "run",
+   "also": {},
+   "place": "garden",
+   "title": "Veggie\nGarden!",
+   "cam": "group",
+   "chapter": "Veggie Garden!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "poppy",
+   "text": "The green piglet is hiding in the cabbages! But the cabbages are green, and its bow is green too! It's so hard to see!",
+   "find": {
+    "pic": "piglet_green",
+    "x": 0.29,
+    "y": 0.84,
+    "size": 0.11,
+    "peek": 0.55,
+    "mound": [
+     70,
+     150,
+     50
+    ]
+   },
+   "act": "think",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "All the farm animals came to help us look! Here is the cow.",
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_cow"
+  },
+  {
+   "who": "tobi",
+   "text": "And the horse! Can you say neigh?",
+   "act": "point",
+   "cam": "kids",
+   "pic": "find5_horse",
+   "card": "NEIGH",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "lina",
+   "text": "Let's sing the Farm Sounds song, and make every animal sound. Maybe the piglet will oink back!",
+   "act": "clap",
+   "also": {
+    "tobi": "clap",
+    "rosie": "clap",
+    "poppy": "clap",
+    "pip": "clap"
+   },
+   "cam": "group",
+   "chapter": "Farm Sounds song",
+   "your_turn": true,
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "lina",
+    "tobi",
+    "rosie",
+    "poppy",
+    "pip"
+   ],
+   "text": "Who is that behind the barn? Who is singing on the farm? The cow says moo, moo, moo. The duck says quack, quack, quack. The sheep says baa, baa, baa. And the piglet says oink, oink, oink! Who is that beside the gate? Who is waiting, who can't wait? The horse says neigh, neigh, neigh. The hen says cluck, cluck, cluck. The dog says woof, woof, woof. And the piglet says oink, oink, oink! Can you say it? Say it loud! Moo! Quack! Baa! Oink! Oink, oink, oink!",
+   "chant": true,
+   "song": "toddler_find5/video01_piglets/songs/song_b_farm_sounds.mp3",
+   "song_bpm": 110,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "poppy": "dance",
+    "pip": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "moo": "MOO",
+    "quack": "QUACK",
+    "baa": "BAA",
+    "neigh": "NEIGH",
+    "cluck": "CLUCK",
+    "woof": "WOOF",
+    "oink": "OINK!"
+   }
+  },
+  {
+   "who": "rosie",
+   "text": "Listen! The cabbages are oinking!",
+   "act": "point",
+   "cam": "kids",
+   "sfx": "pop"
+  },
+  {
+   "who": "tobi",
+   "text": "Let's ride the little farm train down the rows to get there! Choo choo!",
+   "act": "cheer",
+   "cam": "group",
+   "game": {
+    "type": "train",
+    "who": [
+     "tobi",
+     "poppy",
+     "pip"
+    ],
+    "lines": 6,
+    "off": true
+   }
+  },
+  {
+   "who": "lina",
+   "text": "Can you find the green bow in the green cabbages? Where is it?",
+   "act": "think",
+   "cam": "host",
+   "card": "GREEN",
+   "gap_after": 2.0,
+   "your_turn": true
+  },
+  {
+   "who": "poppy",
+   "text": "There! The GREEN piglet! It was eating a carrot!",
+   "found": "piglet_green",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Four piglets! Just one more!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "poppy": "cheer",
+    "pip": "cheer"
+   },
+   "cam": "group",
+   "card": "4",
+   "sfx": "success"
+  },
+  {
+   "who": "rosie",
+   "text": "Oink... oink... It's coming from the big muddy pig pen. Oh no.",
+   "act": "think",
+   "cam": "kids"
+  },
+  {
+   "who": [
+    "lina",
+    "rosie",
+    "tobi",
+    "fizz",
+    "dot"
+   ],
+   "text": "The pig pen. And the biggest mud puddle on the farm.",
+   "act": "walk",
+   "also": {},
+   "place": "mud",
+   "title": "The Mud\nPuddle!",
+   "cam": "group",
+   "chapter": "The Mud Puddle!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "There it is! The purple piglet is stuck in the deep, deep mud! It can't get out by itself!",
+   "find": {
+    "pic": "piglet_purple",
+    "x": 0.288,
+    "y": 0.84,
+    "size": 0.11,
+    "peek": 0.5,
+    "mound": [
+     120,
+     70,
+     30
+    ]
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "tobi",
+   "text": "Mama Pig is waiting. This is the very last one!",
+   "waiting": true,
+   "cam": "kids",
+   "pic": "mama_pig"
+  },
+  {
+   "who": "rosie",
+   "text": "It's scared. And I'm scared of the mud. It's so squishy.",
+   "act": "wobble",
+   "cam": "kids"
+  },
+  {
+   "who": "lina",
+   "text": "Squish your hands like mud! Squishy, squishy!",
+   "act": "squat",
+   "also": {
+    "rosie": "squat",
+    "tobi": "squat",
+    "fizz": "squat",
+    "dot": "squat"
+   },
+   "cam": "group",
+   "card": "SQUISH",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "lina",
+   "text": "Remember the pond, Rosie? You tried a little bit of mud, and you were okay. One little step at a time.",
+   "act": "open",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": "fizz",
+   "text": "I'll throw you the rope, Rosie! Catch!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "fizz",
+    "to": "rosie",
+    "pic": "ball"
+   }
+  },
+  {
+   "who": "rosie",
+   "text": "Got it! Okay. I'll try. Will you count my steps with me?",
+   "act": "catch",
+   "cam": "kids"
+  },
+  {
+   "who": "lina",
+   "text": "Count Rosie's steps! One, two, three, four, five!",
+   "act": "march",
+   "also": {
+    "rosie": "march"
+   },
+   "cam": "host",
+   "card": "5",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "Squelch! Squelch! I'm in the mud! I've got you, little piglet. Hold on!",
+   "act": "squat",
+   "cam": "group",
+   "sfx": "boing"
+  },
+  {
+   "who": "rosie",
+   "text": "The PURPLE piglet! The last piglet is safe!",
+   "found": "piglet_purple",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "rosie",
+   "text": "Splat! I'm all muddy... and I don't mind! I did it!",
+   "beat": "payoff",
+   "act": "yay",
+   "also": {
+    "rosie": "yay",
+    "tobi": "yay",
+    "fizz": "yay",
+    "dot": "yay"
+   },
+   "sfx": "success",
+   "cam": "kids",
+   "fx": "stars"
+  },
+  {
+   "who": "lina",
+   "text": "Rosie! You were scared, and you did it anyway. That's brave!",
+   "act": "cheer",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": "lina",
+   "text": "Brave song! Clap for Rosie!",
+   "act": "clap",
+   "also": {
+    "rosie": "clap",
+    "tobi": "clap",
+    "fizz": "clap",
+    "dot": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "lina",
+    "rosie",
+    "tobi",
+    "fizz",
+    "dot"
+   ],
+   "text": "Squish and squelch and splat, hooray! Rosie was brave in the mud today!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "rosie": "dance",
+    "tobi": "dance",
+    "fizz": "dance",
+    "dot": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Five piglets! We found them all! Let's take them home to Mama Pig!",
+   "act": "cheer",
+   "also": {
+    "rosie": "cheer",
+    "tobi": "cheer",
+    "fizz": "cheer",
+    "dot": "cheer"
+   },
+   "cam": "group",
+   "card": "5",
+   "fx": "confetti"
+  },
+  {
+   "who": [
+    "lina",
+    "tobi",
+    "rosie",
+    "fizz",
+    "dot"
+   ],
+   "text": "Here's the barn at sunset. Mama Pig, look!",
+   "act": "walk",
+   "also": {},
+   "place": "home",
+   "title": "Home Again!",
+   "cam": "group",
+   "chapter": "Home Again!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "Mama Pig says oink oink! Thank you, friends!",
+   "act": "giggle",
+   "cam": "kids",
+   "pic": "mama_pig",
+   "fx": "hearts"
+  },
+  {
+   "who": "lina",
+   "text": "Let's count the piglets home with our counting song! Hold up your fingers!",
+   "act": "count",
+   "also": {
+    "tobi": "count",
+    "rosie": "count",
+    "fizz": "count",
+    "dot": "count"
+   },
+   "cam": "group",
+   "chapter": "Counting song",
+   "your_turn": true,
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "lina",
+    "tobi",
+    "rosie",
+    "fizz",
+    "dot"
+   ],
+   "text": "We found the piglets, every one. Now let's count them, this is fun! One little piglet, two little piglets, three little piglets, oink! Four little piglets, five little piglets, five little piglets, oink! Hold up your fingers, one to five. Clap your hands and do a jive! One, two, three, four, five, five little piglets, oink! One, two, three, four, five, thank you for helping, oink, oink! Bye bye!",
+   "chant": true,
+   "song": "toddler_find5/video01_piglets/songs/song_c_count.mp3",
+   "song_bpm": 100,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "fizz": "dance",
+    "dot": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "one": "1",
+    "two": "2",
+    "three": "3",
+    "four": "4",
+    "five": "5"
+   }
+  },
+  {
+   "who": "lina",
+   "text": "Let's sit and rest. Take a big breath in... and out.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "chapter": "Quiet time and goodbye",
+   "gap_after": 1.6
+  },
+  {
+   "who": "tobi",
+   "text": "Red piglet, in the hay.",
+   "act": "count",
+   "cam": "kids",
+   "calm": true,
+   "pic": "piglet_red"
+  },
+  {
+   "who": "rosie",
+   "text": "Blue piglet, in the hen house.",
+   "act": "sway",
+   "cam": "kids",
+   "calm": true,
+   "pic": "piglet_blue"
+  },
+  {
+   "who": "dot",
+   "text": "Yellow piglet, on the pond. I learned gentle feet.",
+   "act": "march",
+   "cam": "cu:dot",
+   "calm": true,
+   "pic": "piglet_yellow"
+  },
+  {
+   "who": "lina",
+   "text": "Green piglet, in the green cabbages. Same colours!",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "pic": "piglet_green"
+  },
+  {
+   "who": "rosie",
+   "text": "Purple piglet, in the mud. I was scared, but I tried. I'm brave!",
+   "act": "hands_up",
+   "cam": "kids",
+   "calm": true,
+   "card": "BRAVE",
+   "pic": "piglet_purple"
+  },
+  {
+   "who": "lina",
+   "text": "Say it with Rosie, nice and proud. I am brave!",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "card": "BRAVE",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Next time... MY baby dinosaurs are lost! Five baby dinos! Rawr!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "teaser": true
+  },
+  {
+   "who": "lina",
+   "text": "Wave goodbye with us! Let's sing our goodbye song!",
+   "act": "wave",
+   "also": {
+    "tobi": "wave",
+    "rosie": "wave",
+    "fizz": "wave",
+    "dot": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "lina",
+    "tobi",
+    "rosie",
+    "fizz",
+    "dot"
+   ],
+   "text": "Bye bye, bye bye, see you soon! Bye bye, bye bye, oink oink oo!",
+   "chant": true,
+   "act": "wave",
+   "also": {
+    "tobi": "wave",
+    "rosie": "wave",
+    "fizz": "wave",
+    "dot": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "lina",
+    "tobi",
+    "rosie",
+    "fizz",
+    "dot"
+   ],
+   "text": "Bye bye, friends! See you next time!",
+   "act": "wave",
+   "also": {
+    "tobi": "wave",
+    "rosie": "wave",
+    "fizz": "wave",
+    "dot": "wave"
+   },
+   "cam": "group",
+   "endcard": "Bye bye!\nSee you next time!",
+   "sfx": "success"
+  }
+ ],
+ "learn": [
+  "piglet",
+  "oink",
+  "moo",
+  "count",
+  "colours",
+  "gentle",
+  "brave"
+ ]
+}

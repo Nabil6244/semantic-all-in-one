@@ -1,0 +1,1324 @@
+{
+ "voices": {
+  "lina": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+0Hz"
+  },
+  "molly": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
+  "nia": {
+   "voice": "en-US-AnaNeural",
+   "rate": "-2%",
+   "pitch": "-6Hz"
+  },
+  "poppy": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+2%",
+   "pitch": "+4Hz"
+  },
+  "tobi": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+8%",
+   "pitch": "-16Hz"
+  },
+  "rosie": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+6%",
+   "pitch": "+10Hz"
+  },
+  "fizz": {
+   "voice": "en-US-GuyNeural",
+   "rate": "+4%",
+   "pitch": "+18Hz"
+  },
+  "pip": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+10%",
+   "pitch": "-24Hz"
+  },
+  "dot": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-6%",
+   "pitch": "+8Hz"
+  },
+  "bobo": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-4%",
+   "pitch": "+14Hz"
+  }
+ },
+ "bpm": 104,
+ "lead_in": 0.6,
+ "gap": 0.45,
+ "tail": 22.0,
+ "lines": [
+  {
+   "who": "bobo",
+   "text": "Good morning... Hmm. I don't feel happy today.",
+   "act": "wobble",
+   "place": "cottage",
+   "cam": "cu:bobo",
+   "sfx": "whoosh",
+   "pic": "find5_happyjar",
+   "chapter": "Bobo's happy"
+  },
+  {
+   "who": "rosie",
+   "text": "Bobo's happy jar is empty! His happy hearts are gone!",
+   "act": "point",
+   "cam": "kids",
+   "pic": "find5_happyjar"
+  },
+  {
+   "who": "molly",
+   "text": "Five happy hearts are hiding! Let's find all five and fill Bobo's happy jar!",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_happyjar",
+   "goal": true
+  },
+  {
+   "who": "fizz",
+   "text": "Five hearts! Red, orange, yellow, green and purple! One, two, three, four, five!",
+   "act": "count",
+   "cam": "cu:fizz",
+   "card": "1 2 3 4 5"
+  },
+  {
+   "who": "bobo",
+   "text": "I want my happy back! I want to bounce and giggle again!",
+   "beat": "want",
+   "act": "cheer",
+   "cam": "kids"
+  },
+  {
+   "who": "bobo",
+   "text": "But my tummy feels grey and heavy. What if my happy never comes back?",
+   "beat": "want",
+   "act": "wobble",
+   "face": "surprised",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Everybody has big feelings, Bobo. Feelings come and go, like clouds. We'll help you, one step at a time.",
+   "act": "open",
+   "cam": "host",
+   "card": "FEELINGS"
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Happy hearts! Let's go!",
+   "act": "yay",
+   "also": {
+    "bobo": "yay",
+    "rosie": "yay",
+    "fizz": "yay"
+   },
+   "cam": "group",
+   "title": "Find Bobo's\nHappy!",
+   "fx": "confetti",
+   "sfx": "success",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "Clap along with our hello song!",
+   "act": "clap",
+   "also": {
+    "bobo": "clap",
+    "rosie": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "chapter": "Hello song",
+   "gap_after": 0.4
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Hello, hello, how do you feel? Every feeling, big or small, is real!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "bobo": "dance",
+    "rosie": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Hi friends! I'm Ms Molly!",
+   "act": "wave",
+   "cam": "host",
+   "gap_after": 0.4
+  },
+  {
+   "who": "bobo",
+   "text": "I'm Bobo the bear. Hello.",
+   "act": "wave",
+   "cam": "cu:bobo"
+  },
+  {
+   "who": "rosie",
+   "text": "I'm Rosie! I'm Bobo's friend!",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "fizz",
+   "text": "And I'm Fizz! I'll make Bobo giggle! Look, I'm a teapot! Whistle!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true,
+   "sfx": "boing"
+  },
+  {
+   "who": "bobo",
+   "text": "Hmm. That's a little bit funny.",
+   "act": "think",
+   "cam": "cu:bobo"
+  },
+  {
+   "who": "molly",
+   "text": "How do you feel today? Show me a happy face! Now a sad face!",
+   "act": "open",
+   "cam": "host",
+   "card": "FEELINGS",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Put your hand on your tummy. Is it a happy tummy?",
+   "act": "open",
+   "cam": "host",
+   "card": "TUMMY",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "I see something red, out in the garden! Let's go!",
+   "act": "run",
+   "cam": "kids",
+   "sfx": "pop"
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "rosie",
+    "nia",
+    "pip"
+   ],
+   "text": "The garden! Flowers and butterflies!",
+   "act": "run",
+   "also": {},
+   "place": "garden",
+   "title": "The\nGarden!",
+   "cam": "group",
+   "chapter": "The Garden!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "There's a red heart! It's deep inside the big flower pot!",
+   "find": {
+    "pic": "happyheart_red",
+    "x": 0.286,
+    "y": 0.84,
+    "size": 0.11,
+    "peek": 0.5,
+    "mound": [
+     190,
+     90,
+     60
+    ]
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "bobo",
+   "text": "And look. My red balloon got caught on the rose bush. Pop! It's gone. Now I feel sad.",
+   "act": "wobble",
+   "cam": "cu:bobo",
+   "pic": "find5_balloon_pop",
+   "face": "surprised"
+  },
+  {
+   "who": "molly",
+   "text": "Sad is a feeling. It's okay to feel sad. What helps when we feel sad?",
+   "act": "open",
+   "cam": "host",
+   "card": "SAD"
+  },
+  {
+   "who": "rosie",
+   "text": "A big hug! Come here, Bobo!",
+   "act": "hands_up",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Give yourself a big hug. Squeeze! A hug helps sad feel better.",
+   "act": "hands_up",
+   "also": {
+    "bobo": "hands_up",
+    "rosie": "hands_up",
+    "nia": "hands_up",
+    "pip": "hands_up"
+   },
+   "cam": "group",
+   "card": "HUG",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "pip",
+   "text": "I'll dig the heart out with my froggy feet! Catch it, Bobo!",
+   "act": "frog",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "pip",
+    "to": "bobo",
+    "pic": "happyheart_red",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "bobo",
+   "text": "A red happy heart! The first one!",
+   "found": "happyheart_red",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "One! A red heart, from a big hug!",
+   "act": "cheer",
+   "also": {
+    "bobo": "cheer",
+    "rosie": "cheer",
+    "nia": "cheer",
+    "pip": "cheer"
+   },
+   "cam": "group",
+   "card": "1",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing the Feelings song! Make a face for every feeling!",
+   "act": "clap",
+   "also": {
+    "bobo": "clap",
+    "rosie": "clap",
+    "nia": "clap",
+    "pip": "clap"
+   },
+   "cam": "group",
+   "chapter": "Feelings song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "rosie",
+    "nia",
+    "pip"
+   ],
+   "text": "Happy, sad, cross and scared, all my feelings, everywhere! Big or small, it's okay, feelings come and go away! When I'm happy, I smile wide! When I'm sad, I cry inside. When I'm cross, I stamp my feet. When I'm scared, a hug is sweet! Happy, sad, cross and scared, all my feelings, everywhere! Big or small, it's okay, feelings come and go away!",
+   "chant": true,
+   "song": "toddler_find5/video07_bobo/songs/song_a_feelings.mp3",
+   "song_bpm": 104,
+   "act": "dance",
+   "also": {
+    "bobo": "dance",
+    "rosie": "dance",
+    "nia": "dance",
+    "pip": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "happy": "HAPPY",
+    "sad": "SAD",
+    "cross": "CROSS",
+    "scared": "SCARED",
+    "hug": "HUG"
+   }
+  },
+  {
+   "who": "bobo",
+   "text": "The hug helped. My tummy is a tiny bit less grey.",
+   "beat": "try",
+   "act": "think",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "One heart in the happy jar! Four to go!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_happyjar"
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "tobi",
+    "dot"
+   ],
+   "text": "The beach! Sand, sea and seagulls!",
+   "act": "run",
+   "also": {},
+   "place": "beach",
+   "title": "The\nBeach!",
+   "cam": "group",
+   "chapter": "The Beach!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "dot",
+   "text": "The orange heart is on top of the tall rock, by the sea!",
+   "find": {
+    "pic": "happyheart_orange",
+    "x": 0.311,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "bobo",
+   "text": "I'll build a sandcastle first. Pat, pat... SPLASH! A wave knocked it down!",
+   "act": "wobble",
+   "cam": "cu:bobo",
+   "pic": "find5_sandcastle",
+   "sfx": "boing"
+  },
+  {
+   "who": "bobo",
+   "text": "Grrr! I'm CROSS! I'm so cross!",
+   "act": "stomp",
+   "cam": "cu:bobo",
+   "face": "surprised"
+  },
+  {
+   "who": "molly",
+   "text": "Cross is a feeling too. When we feel cross, we can stamp our feet, and count to five.",
+   "act": "open",
+   "cam": "host",
+   "card": "CROSS"
+  },
+  {
+   "who": "dot",
+   "text": "Dinosaurs stamp best! Let's sing the stamp song!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "chapter": "Stamp and count song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "tobi",
+    "dot"
+   ],
+   "text": "Stamp, stamp, stamp your feet, when you're cross, feel the beat! Count to five, and breathe it out, now we don't need to shout! One, two, three, four, five, big breath in, I feel alive! Shake your hands and roll your arms, now I'm calm and I'm warm! Stamp, stamp, stamp your feet, when you're cross, feel the beat! Count to five, and breathe it out, now we don't need to shout!",
+   "chant": true,
+   "song": "toddler_find5/video07_bobo/songs/song_b_stamp.mp3",
+   "song_bpm": 108,
+   "act": "stomp",
+   "also": {
+    "bobo": "stomp",
+    "tobi": "stomp",
+    "dot": "stomp"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "stamp": "STAMP",
+    "five": "5",
+    "breathe": "BREATHE",
+    "calm": "CALM"
+   }
+  },
+  {
+   "who": "bobo",
+   "text": "Phew. I'm not cross anymore. Let's build it again, together!",
+   "act": "cheer",
+   "cam": "cu:bobo"
+  },
+  {
+   "who": "tobi",
+   "text": "I'll climb the rock! Got the heart! Catch, Bobo!",
+   "act": "hands_up",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "tobi",
+    "to": "bobo",
+    "pic": "happyheart_orange",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "bobo",
+   "text": "An orange happy heart! The second one!",
+   "found": "happyheart_orange",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Two! An orange heart, from stamping and counting!",
+   "act": "cheer",
+   "also": {
+    "bobo": "cheer",
+    "tobi": "cheer",
+    "dot": "cheer"
+   },
+   "cam": "group",
+   "card": "2",
+   "sfx": "success"
+  },
+  {
+   "who": "tobi",
+   "text": "Look! Our new sandcastle has a seagull on top! He's the king!",
+   "act": "giggle",
+   "cam": "group",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "Count to five with your fingers. One, two, three, four, five!",
+   "act": "count",
+   "cam": "host",
+   "card": "5",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "nia",
+    "rosie",
+    "fizz"
+   ],
+   "text": "The meadow! Oh, big grey clouds!",
+   "act": "run",
+   "also": {},
+   "place": "meadow",
+   "title": "The\nMeadow!",
+   "cam": "group",
+   "chapter": "The Meadow!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "The yellow heart is way over there, by the old tree, across the long grass!",
+   "find": {
+    "pic": "happyheart_yellow",
+    "x": 0.284,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "fizz",
+   "text": "Rumble, rumble! Was that my tummy? No! It's thunder!",
+   "act": "wobble",
+   "cam": "cu:fizz",
+   "sfx": "boing",
+   "funny": true
+  },
+  {
+   "who": "bobo",
+   "text": "Thunder is loud. I feel scared.",
+   "act": "wobble",
+   "cam": "cu:bobo",
+   "face": "surprised"
+  },
+  {
+   "who": "molly",
+   "text": "Scared is a feeling. When we feel scared, we hold a friend's hand.",
+   "act": "open",
+   "cam": "host",
+   "card": "SCARED"
+  },
+  {
+   "who": "rosie",
+   "text": "Hold my hand, Bobo! Let's walk in a line, like a train! Choo choo!",
+   "act": "cheer",
+   "cam": "group",
+   "game": {
+    "type": "train",
+    "who": [
+     "bobo",
+     "rosie",
+     "nia"
+    ],
+    "lines": 6,
+    "off": true
+   }
+  },
+  {
+   "who": "molly",
+   "text": "Hold hands with someone next to you. Squeeze, and say: I'm with you!",
+   "act": "open",
+   "cam": "host",
+   "card": "HOLD HANDS",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "nia",
+   "text": "Look! The clouds are going. There's a rainbow!",
+   "act": "point",
+   "cam": "group",
+   "pic": "find5_umbrella_rainbow",
+   "fx": "hearts"
+  },
+  {
+   "who": "nia",
+   "text": "And under the rainbow, a yellow happy heart! The third one!",
+   "found": "happyheart_yellow",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Three! A yellow heart, from holding hands!",
+   "act": "cheer",
+   "also": {
+    "bobo": "cheer",
+    "nia": "cheer",
+    "rosie": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "bobo",
+   "text": "I was scared, but holding hands helped. I feel a bit brighter now. Like the sun!",
+   "beat": "try",
+   "act": "cheer",
+   "cam": "kids"
+  },
+  {
+   "who": "fizz",
+   "text": "Uh oh. Feel that? Whooo! The wind!",
+   "act": "hands_up",
+   "cam": "cu:fizz"
+  },
+  {
+   "who": "bobo",
+   "text": "Oh no! The wind blew the lid off my happy jar, and the yellow heart flew away!",
+   "setback": true,
+   "pic": "happyheart_yellow",
+   "act": "hands_up",
+   "face": "surprised",
+   "cam": "group",
+   "sfx": "boing",
+   "lost": "happyheart"
+  },
+  {
+   "who": "rosie",
+   "text": "It blew all the way to the park, into the leaves!",
+   "setback": true,
+   "act": "point",
+   "cam": "group",
+   "sfx": "boing"
+  },
+  {
+   "who": "bobo",
+   "text": "Now I feel sad again. Grey and heavy.",
+   "act": "wobble",
+   "cam": "cu:bobo"
+  },
+  {
+   "who": "molly",
+   "text": "Feelings come and go, Bobo. We know what helps now. Let's try again, together.",
+   "act": "open",
+   "cam": "host",
+   "card": "TRY AGAIN"
+  },
+  {
+   "who": "molly",
+   "text": "Blow like the wind! Whooo!",
+   "act": "hands_up",
+   "also": {
+    "bobo": "hands_up",
+    "nia": "hands_up",
+    "rosie": "hands_up",
+    "fizz": "hands_up"
+   },
+   "cam": "group",
+   "card": "WHOOO",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "pip",
+    "tobi",
+    "dot"
+   ],
+   "text": "The park! Big piles of crunchy leaves!",
+   "act": "run",
+   "also": {},
+   "place": "park",
+   "title": "The\nPark!",
+   "cam": "group",
+   "chapter": "The Park!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "dot",
+   "text": "The yellow heart is in the big leaf pile! Only a little bit is sticking out!",
+   "find": {
+    "pic": "happyheart_yellow",
+    "x": 0.287,
+    "y": 0.84,
+    "size": 0.11,
+    "peek": 0.5,
+    "mound": [
+     214,
+     120,
+     40
+    ]
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "pip",
+   "text": "Let's kick the leaves! Kick, kick! Crunch, crunch!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Kick the leaves with Pip! Kick, kick, crunch!",
+   "act": "stomp",
+   "also": {
+    "bobo": "stomp",
+    "pip": "stomp",
+    "tobi": "stomp",
+    "dot": "stomp"
+   },
+   "cam": "group",
+   "card": "KICK",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "Leaves everywhere! Catch the ball, Dot, it was under the leaves too!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "tobi",
+    "to": "dot",
+    "pic": "ball",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "bobo",
+   "text": "Ha! A leaf landed on Dot's head! Dot, you look like a tree! Ha ha ha!",
+   "act": "laugh",
+   "cam": "cu:bobo",
+   "funny": true
+  },
+  {
+   "who": "dot",
+   "text": "The yellow heart is back! Three again!",
+   "found": "happyheart_yellow",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Three again! And Bobo, you laughed! I heard a giggle!",
+   "act": "cheer",
+   "also": {
+    "bobo": "cheer",
+    "pip": "cheer",
+    "tobi": "cheer",
+    "dot": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "pip",
+   "text": "Leaf song!",
+   "act": "clap",
+   "also": {
+    "bobo": "clap",
+    "pip": "clap",
+    "tobi": "clap",
+    "dot": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "pip",
+    "tobi",
+    "dot"
+   ],
+   "text": "Crunch, crunch, leaves go round! Happy giggles all around!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "bobo": "dance",
+    "pip": "dance",
+    "tobi": "dance",
+    "dot": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Three hearts back in the jar! Two more to go!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_happyjar"
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "poppy",
+    "fizz"
+   ],
+   "text": "The playroom! Toys and a dress-up box!",
+   "act": "run",
+   "also": {},
+   "place": "playroom",
+   "title": "Play-\nroom!",
+   "cam": "group",
+   "chapter": "Play- room!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "poppy",
+   "text": "The green heart is on top of the tall toy shelf! Too high to reach!",
+   "find": {
+    "pic": "happyheart_green",
+    "x": 0.304,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "fizz",
+   "text": "Silly is a feeling too! Look, I'm wearing a pot on my head! I'm a robot! Beep boop!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true,
+   "sfx": "pop"
+  },
+  {
+   "who": "bobo",
+   "text": "Ha ha! Fizz, you're so silly!",
+   "act": "laugh",
+   "cam": "cu:bobo"
+  },
+  {
+   "who": "molly",
+   "text": "Silly feels bubbly and giggly! Let's have a silly dance party!",
+   "act": "open",
+   "cam": "host",
+   "card": "SILLY"
+  },
+  {
+   "who": "molly",
+   "text": "Wiggle your arms! Wobble your legs! Make the silliest face you can!",
+   "act": "dance",
+   "also": {
+    "bobo": "dance",
+    "poppy": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group",
+   "card": "WIGGLE",
+   "gap_after": 2.0,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "Let's bounce the ball up to the shelf and knock the heart down! Catch, Poppy!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "fizz",
+    "to": "poppy",
+    "pic": "ball",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "poppy",
+   "text": "It fell down! A green happy heart! The fourth one!",
+   "found": "happyheart_green",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Four! A green heart, from being silly together!",
+   "act": "cheer",
+   "also": {
+    "bobo": "cheer",
+    "poppy": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "group",
+   "card": "4",
+   "sfx": "success"
+  },
+  {
+   "who": "bobo",
+   "text": "I'm bouncing! I'm a bouncy bear again! Boing!",
+   "act": "jump",
+   "cam": "cu:bobo",
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Bounce like Bobo! Boing, boing, boing!",
+   "act": "jump",
+   "also": {
+    "bobo": "jump",
+    "poppy": "jump",
+    "fizz": "jump"
+   },
+   "cam": "group",
+   "card": "BOING",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "nia",
+    "rosie",
+    "tobi"
+   ],
+   "text": "The bakery! Mmm, it smells yummy!",
+   "act": "walk",
+   "also": {},
+   "place": "bakery",
+   "title": "The\nBakery!",
+   "cam": "group",
+   "chapter": "The Bakery!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "The purple heart is inside the oven window! We have to wait for the timer!",
+   "find": {
+    "pic": "happyheart_purple",
+    "x": 0.287,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "nia",
+   "text": "Let's bake cupcakes while we wait! Mix, mix, stir!",
+   "act": "spin",
+   "cam": "group",
+   "pic": "find5_cupcake"
+  },
+  {
+   "who": "molly",
+   "text": "Stir the bowl with us! Round and round and round!",
+   "act": "spin",
+   "also": {
+    "bobo": "spin",
+    "nia": "spin",
+    "rosie": "spin",
+    "tobi": "spin"
+   },
+   "cam": "group",
+   "card": "STIR",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "Ding! The cupcakes are ready! Here's one for you, Tobi! Catch!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "rosie",
+    "to": "tobi",
+    "pic": "find5_cupcake",
+    "bounces": 0
+   }
+  },
+  {
+   "who": "bobo",
+   "text": "Tobi didn't get a cupcake yesterday. I'll give him mine. Sharing is kind.",
+   "act": "open",
+   "cam": "cu:bobo",
+   "pic": "find5_cupcake"
+  },
+  {
+   "who": "tobi",
+   "text": "Thank you, Bobo! That makes me so happy!",
+   "act": "cheer",
+   "cam": "kids"
+  },
+  {
+   "who": "bobo",
+   "text": "And the oven is open! A purple happy heart! The fifth one!",
+   "found": "happyheart_purple",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Five! A purple heart, from being kind! The happy jar is full!",
+   "act": "cheer",
+   "also": {
+    "bobo": "cheer",
+    "nia": "cheer",
+    "rosie": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "5",
+   "sfx": "success",
+   "fx": "confetti"
+  },
+  {
+   "who": "bobo",
+   "text": "Being kind made ME feel happy too! My tummy feels warm and sunny!",
+   "act": "yay",
+   "cam": "cu:bobo"
+  },
+  {
+   "who": "nia",
+   "text": "Kind song!",
+   "act": "clap",
+   "also": {
+    "bobo": "clap",
+    "nia": "clap",
+    "rosie": "clap",
+    "tobi": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "nia",
+    "rosie",
+    "tobi"
+   ],
+   "text": "Share a little, help a friend! Kindness goes round and round again!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "bobo": "dance",
+    "nia": "dance",
+    "rosie": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Back home, with a full happy jar!",
+   "act": "walk",
+   "also": {},
+   "place": "home",
+   "title": "Happy\nHome!",
+   "cam": "group",
+   "chapter": "Happy Home!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "Five hearts! Red, orange, yellow, green and purple! The jar is glowing!",
+   "act": "giggle",
+   "cam": "kids",
+   "pic": "find5_happyjar",
+   "fx": "hearts"
+  },
+  {
+   "who": "bobo",
+   "text": "I found my happy! It wasn't lost. It was with my friends, all along!",
+   "beat": "payoff",
+   "act": "yay",
+   "also": {
+    "bobo": "yay",
+    "rosie": "yay",
+    "dot": "yay",
+    "fizz": "yay"
+   },
+   "sfx": "success",
+   "cam": "kids",
+   "fx": "stars"
+  },
+  {
+   "who": "molly",
+   "text": "Bobo! You had big feelings today, and you found ways to help them. Well done!",
+   "act": "cheer",
+   "cam": "host",
+   "card": "HAPPY"
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing the happy song! Jump and twirl with Bobo!",
+   "act": "clap",
+   "also": {
+    "bobo": "clap",
+    "rosie": "clap",
+    "dot": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "chapter": "I found my happy song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "I found my happy, I found my happy, it was with my friends all along! I found my happy, I found my happy, now I'm singing my happy song! A hug for sad, a stamp for cross, a hand to hold when I feel lost. A giggle, a wiggle, a share with you, now my happy's shining through! I found my happy, I found my happy, it was with my friends all along!",
+   "chant": true,
+   "song": "toddler_find5/video07_bobo/songs/song_c_happy.mp3",
+   "song_bpm": 98,
+   "act": "dance",
+   "also": {
+    "bobo": "dance",
+    "rosie": "dance",
+    "dot": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "happy": "HAPPY",
+    "hug": "HUG",
+    "friends": "FRIENDS",
+    "giggle": "GIGGLE"
+   }
+  },
+  {
+   "who": "molly",
+   "text": "Let's sit and rest. Take a big breath in... and out.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "chapter": "Quiet time and goodbye",
+   "gap_after": 1.6
+  },
+  {
+   "who": "bobo",
+   "text": "Sad: a big hug helps.",
+   "act": "hands_up",
+   "cam": "cu:bobo",
+   "calm": true,
+   "pic": "happyheart_red"
+  },
+  {
+   "who": "dot",
+   "text": "Cross: stamp your feet and count to five.",
+   "act": "count",
+   "cam": "cu:dot",
+   "calm": true,
+   "pic": "happyheart_orange"
+  },
+  {
+   "who": "rosie",
+   "text": "Scared: hold a friend's hand.",
+   "act": "giggle",
+   "cam": "kids",
+   "calm": true,
+   "pic": "happyheart_yellow"
+  },
+  {
+   "who": "fizz",
+   "text": "Silly: a wiggly dance party!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "calm": true,
+   "pic": "happyheart_green"
+  },
+  {
+   "who": "molly",
+   "text": "And kind: share with a friend. It makes everybody happy.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "pic": "happyheart_purple"
+  },
+  {
+   "who": "molly",
+   "text": "Give yourself one more big hug. You are loved!",
+   "act": "hands_up",
+   "cam": "host",
+   "calm": true,
+   "card": "HUG",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Next time... a freeze dance! Head, shoulders, knees and toes! Rawr!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "teaser": true
+  },
+  {
+   "who": "molly",
+   "text": "Wave goodbye with us! Let's sing our goodbye song!",
+   "act": "wave",
+   "also": {
+    "bobo": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Bye bye, bye bye, see you soon! Bye bye, bye bye, sleepy moon!",
+   "chant": true,
+   "act": "wave",
+   "also": {
+    "bobo": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "bobo",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Bye bye, friends! See you next time!",
+   "act": "wave",
+   "also": {
+    "bobo": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "endcard": "Bye bye!\nSee you next time!",
+   "sfx": "success"
+  }
+ ],
+ "learn": [
+  "happy",
+  "sad",
+  "cross",
+  "scared",
+  "silly",
+  "kind",
+  "hug"
+ ]
+}

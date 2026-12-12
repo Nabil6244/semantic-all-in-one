@@ -368,6 +368,13 @@ export async function runAgentSlice(params) {
           emit("status", { message: `Flow shows "unusual activity" on ${label}: its ${batch.length} scene(s) go to other accounts` });
           return rest(batch, coolDown);
         }
+        if (!images.length && uiResult?.diag?.outcome === "quota_blocked") {
+          // Flow's agent asked which model to use (Nano Banana 3 quota card) and offered none that makes every picture: nothing was
+          // made, so this account rests and its scenes go to the other accounts now.
+          coolDown = UNUSUAL_ON_PAGE;
+          emit("status", { message: `Flow agent quota used up on ${label}: its ${batch.length} scene(s) go to other accounts` });
+          return rest(batch, coolDown);
+        }
         if (!images.length && uiResult?.diag?.outcome === "refused") {
           // Flow refused the whole paste (its policy filter, often over one prompt): nothing was made, so it is safe to send
           // again. Each scene goes through the standard path with its own prompt; only a prompt Flow refuses on its own fails.

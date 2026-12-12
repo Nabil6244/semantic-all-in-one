@@ -1,0 +1,1346 @@
+{
+ "voices": {
+  "lina": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+0Hz"
+  },
+  "molly": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
+  "nia": {
+   "voice": "en-US-AnaNeural",
+   "rate": "-2%",
+   "pitch": "-6Hz"
+  },
+  "poppy": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+2%",
+   "pitch": "+4Hz"
+  },
+  "tobi": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+8%",
+   "pitch": "-16Hz"
+  },
+  "rosie": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+6%",
+   "pitch": "+10Hz"
+  },
+  "fizz": {
+   "voice": "en-US-GuyNeural",
+   "rate": "+4%",
+   "pitch": "+18Hz"
+  },
+  "pip": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+10%",
+   "pitch": "-24Hz"
+  },
+  "dot": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-6%",
+   "pitch": "+8Hz"
+  },
+  "bobo": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-4%",
+   "pitch": "+14Hz"
+  }
+ },
+ "bpm": 104,
+ "lead_in": 0.6,
+ "gap": 0.45,
+ "tail": 22.0,
+ "lines": [
+  {
+   "who": "fizz",
+   "text": "Wiggle, wiggle, shake, shake! I love dancing!",
+   "act": "dance",
+   "place": "home",
+   "cam": "cu:fizz",
+   "sfx": "whoosh",
+   "pic": "find5_musicbox",
+   "chapter": "Freeze dance day"
+  },
+  {
+   "who": "rosie",
+   "text": "Tonight is the Big Freeze Dance Show! But listen. The music box is silent!",
+   "act": "point",
+   "cam": "kids",
+   "pic": "find5_musicbox"
+  },
+  {
+   "who": "molly",
+   "text": "Its five music notes bounced out and hid! Let's find all five, so the music can play again!",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_musicbox",
+   "goal": true
+  },
+  {
+   "who": "dot",
+   "text": "Five notes! Red, orange, yellow, green and purple! One, two, three, four, five!",
+   "act": "count",
+   "cam": "cu:dot",
+   "card": "1 2 3 4 5"
+  },
+  {
+   "who": "fizz",
+   "text": "I want to win the Freeze Dance Show! I want the golden trophy!",
+   "beat": "want",
+   "act": "cheer",
+   "pic": "find5_trophy",
+   "cam": "kids"
+  },
+  {
+   "who": "fizz",
+   "text": "But when the music stops, I can't freeze! My tail keeps wiggling! I always lose.",
+   "beat": "want",
+   "act": "wobble",
+   "face": "surprised",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Freezing is tricky, Fizz. We'll practise with every body part, one little step at a time.",
+   "act": "open",
+   "cam": "host",
+   "card": "FREEZE"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "pip"
+   ],
+   "text": "Freeze dance! Let's go!",
+   "act": "yay",
+   "also": {
+    "fizz": "yay",
+    "rosie": "yay",
+    "dot": "yay",
+    "pip": "yay"
+   },
+   "cam": "group",
+   "title": "Freeze\nDance!",
+   "fx": "confetti",
+   "sfx": "success",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "Clap along with our hello song!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "rosie": "clap",
+    "dot": "clap",
+    "pip": "clap"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "chapter": "Hello song",
+   "gap_after": 0.4
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "pip"
+   ],
+   "text": "Hello, hello, wiggle and play! Freeze and dance the whole of the day!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "rosie": "dance",
+    "dot": "dance",
+    "pip": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Hi friends! I'm Ms Molly!",
+   "act": "wave",
+   "cam": "host",
+   "gap_after": 0.4
+  },
+  {
+   "who": "fizz",
+   "text": "I'm Fizz! The wiggliest dancer in town!",
+   "act": "dance",
+   "cam": "cu:fizz"
+  },
+  {
+   "who": "rosie",
+   "text": "I'm Rosie! I love twirling!",
+   "act": "spin",
+   "cam": "kids"
+  },
+  {
+   "who": "pip",
+   "text": "I'm Pip! I do the froggy hop dance! Ribbit!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "sfx": "boing"
+  },
+  {
+   "who": "dot",
+   "text": "I'm Dot! I do the dino stomp! Rawr!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Let's warm up! Stretch up high to the sky. Now touch the floor!",
+   "act": "hands_up",
+   "also": {
+    "fizz": "hands_up",
+    "rosie": "hands_up",
+    "dot": "hands_up",
+    "pip": "hands_up"
+   },
+   "cam": "group",
+   "card": "STRETCH",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Let's try a tiny freeze dance! Wiggle, wiggle... FREEZE!",
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "rosie": "dance",
+    "dot": "dance",
+    "pip": "dance"
+   },
+   "cam": "group",
+   "card": "FREEZE!",
+   "gap_after": 1.0,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "pip"
+   ],
+   "text": "Freeze!",
+   "act": "hands_up",
+   "also": {
+    "fizz": "hands_up",
+    "rosie": "hands_up",
+    "dot": "hands_up",
+    "pip": "hands_up"
+   },
+   "cam": "group",
+   "sfx": "pop",
+   "gap_after": 1.6
+  },
+  {
+   "who": "fizz",
+   "text": "Oops! My tail is still wiggling! Wiggle wiggle!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true,
+   "sfx": "boing"
+  },
+  {
+   "who": "rosie",
+   "text": "I hear a little ding at the dance studio! Let's go!",
+   "act": "run",
+   "cam": "kids",
+   "sfx": "pop"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "nia",
+    "poppy",
+    "tobi"
+   ],
+   "text": "The dance studio! Big mirrors and a shiny floor!",
+   "act": "run",
+   "also": {},
+   "place": "studio",
+   "title": "Dance\nStudio!",
+   "cam": "group",
+   "chapter": "Dance Studio!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "The red music note is up on the top of the tall mirror!",
+   "find": {
+    "pic": "musicnote_red",
+    "x": 0.283,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Let's wake up our heads! Nod your head yes. Shake your head no.",
+   "act": "open",
+   "cam": "host",
+   "card": "HEAD"
+  },
+  {
+   "who": "molly",
+   "text": "Now shrug your shoulders up, and down! Up, and down!",
+   "act": "hands_up",
+   "also": {
+    "fizz": "hands_up",
+    "nia": "hands_up",
+    "poppy": "hands_up",
+    "tobi": "hands_up"
+   },
+   "cam": "group",
+   "card": "SHOULDERS",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing Head, Shoulders, Knees and Toes! Touch each one!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "nia": "clap",
+    "poppy": "clap",
+    "tobi": "clap"
+   },
+   "cam": "group",
+   "chapter": "Head shoulders knees and toes",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "nia",
+    "poppy",
+    "tobi"
+   ],
+   "text": "Head, shoulders, knees and toes, knees and toes! Head, shoulders, knees and toes, knees and toes! And eyes and ears and mouth and nose! Head, shoulders, knees and toes, knees and toes! Touch your head, and touch your toes, wiggle wiggle, there it goes! Touch your ears, and touch your nose, now we freeze! And off it goes! Head, shoulders, knees and toes, knees and toes!",
+   "chant": true,
+   "song": "toddler_find5/video08_dance/songs/song_a_head.mp3",
+   "song_bpm": 104,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "nia": "dance",
+    "poppy": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "head": "HEAD",
+    "shoulders": "SHOULDERS",
+    "knees": "KNEES",
+    "toes": "TOES",
+    "nose": "NOSE"
+   }
+  },
+  {
+   "who": "tobi",
+   "text": "All that bouncing shook the note loose! Catch it, Fizz!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "tobi",
+    "to": "fizz",
+    "pic": "musicnote_red",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "fizz",
+   "text": "A red music note! The first one!",
+   "found": "musicnote_red",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "One! A red note, from our heads and shoulders!",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "nia": "cheer",
+    "poppy": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "1",
+   "sfx": "success"
+  },
+  {
+   "who": "poppy",
+   "text": "Fizz! In the mirror there are two Fizzes! Double wiggles!",
+   "act": "giggle",
+   "cam": "group",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "One note back in the music box! Four to go!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_musicbox"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "pip"
+   ],
+   "text": "The park bandstand! A stage for music!",
+   "act": "run",
+   "also": {},
+   "place": "bandstand",
+   "title": "Band-\nstand!",
+   "cam": "group",
+   "chapter": "Band- stand!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "dot",
+   "text": "The orange note is caught in the bandstand roof! Too high!",
+   "find": {
+    "pic": "musicnote_orange",
+    "x": 0.289,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Knees are for bending and bouncing! Bend your knees, and bounce, bounce, bounce!",
+   "act": "squat",
+   "cam": "host",
+   "card": "KNEES"
+  },
+  {
+   "who": "molly",
+   "text": "Bend your knees like a spring. Bounce, bounce! Now jump up high!",
+   "act": "jump",
+   "also": {
+    "fizz": "jump",
+    "rosie": "jump",
+    "dot": "jump",
+    "pip": "jump"
+   },
+   "cam": "group",
+   "card": "BOUNCE",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Time for the Freeze Dance song! When the music stops, you FREEZE!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "rosie": "clap",
+    "dot": "clap",
+    "pip": "clap"
+   },
+   "cam": "group",
+   "chapter": "Freeze dance song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "pip"
+   ],
+   "text": "Dance, dance, dance around, wiggle wiggle, up and down! When the music stops, you freeze! Freeze like a statue, if you please! Shake your arms and shake your knees, sway like a tree in the breeze! Spin around and touch the ground, freeze! Don't make a sound! Dance, dance, dance around, wiggle wiggle, up and down! When the music stops, you freeze!",
+   "chant": true,
+   "song": "toddler_find5/video08_dance/songs/song_b_freeze.mp3",
+   "song_bpm": 112,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "rosie": "dance",
+    "dot": "dance",
+    "pip": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "dance": "DANCE",
+    "freeze": "FREEZE!",
+    "knees": "KNEES",
+    "spin": "SPIN"
+   }
+  },
+  {
+   "who": "fizz",
+   "text": "I froze! For one, two... oops, my tail wiggled. But that was longer than before!",
+   "beat": "try",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "pip",
+   "text": "I'll jump on Dot's back and reach the roof! Hop! Catch, Rosie!",
+   "act": "frog",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "pip",
+    "to": "rosie",
+    "pic": "musicnote_orange",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "rosie",
+   "text": "An orange music note! The second one!",
+   "found": "musicnote_orange",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Two! An orange note, from our bendy bouncy knees!",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "rosie": "cheer",
+    "dot": "cheer",
+    "pip": "cheer"
+   },
+   "cam": "group",
+   "card": "2",
+   "sfx": "success"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "nia",
+    "tobi"
+   ],
+   "text": "The splash garden! Water sprinklers everywhere!",
+   "act": "run",
+   "also": {},
+   "place": "sprinklers",
+   "title": "Splash\nGarden!",
+   "cam": "group",
+   "chapter": "Splash Garden!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "The yellow note is right behind the splashing water jets!",
+   "find": {
+    "pic": "musicnote_yellow",
+    "x": 0.312,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "tobi",
+   "text": "If we run, we'll slip! Splash!",
+   "act": "wobble",
+   "cam": "kids",
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Toes can tiptoe, very quietly and carefully. Wiggle your toes first!",
+   "act": "open",
+   "cam": "host",
+   "card": "TOES"
+  },
+  {
+   "who": "molly",
+   "text": "Wiggle your toes! Now tiptoe, tiptoe, very quiet. Shh!",
+   "act": "walk",
+   "also": {
+    "fizz": "walk",
+    "nia": "walk",
+    "tobi": "walk"
+   },
+   "cam": "group",
+   "card": "TIPTOE",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "Tiptoe, tiptoe... splash! A sprinkler got my tail! Ha ha!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true,
+   "sfx": "pop"
+  },
+  {
+   "who": "nia",
+   "text": "I tiptoed past the jets! Got it! Catch, Tobi!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "nia",
+    "to": "tobi",
+    "pic": "musicnote_yellow",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "tobi",
+   "text": "A yellow music note! The third one!",
+   "found": "musicnote_yellow",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Three! A yellow note, from our tiptoeing toes!",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "nia": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "Splash dance! Jump in the puddles! Splash, splash... FREEZE!",
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "nia": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group",
+   "card": "FREEZE!",
+   "gap_after": 1.0,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "nia",
+    "tobi"
+   ],
+   "text": "Freeze!",
+   "act": "hands_up",
+   "also": {
+    "fizz": "hands_up",
+    "nia": "hands_up",
+    "tobi": "hands_up"
+   },
+   "cam": "group",
+   "sfx": "pop",
+   "gap_after": 1.6
+  },
+  {
+   "who": "fizz",
+   "text": "Splash, splash, I can't stop! Whoops! Bump!",
+   "act": "wobble",
+   "cam": "cu:fizz",
+   "sfx": "boing"
+  },
+  {
+   "who": "tobi",
+   "text": "Oh no! Fizz bumped the music box, and the yellow note popped out again!",
+   "setback": true,
+   "pic": "musicnote_yellow",
+   "act": "hands_up",
+   "face": "surprised",
+   "cam": "group",
+   "sfx": "boing",
+   "lost": "musicnote"
+  },
+  {
+   "who": "nia",
+   "text": "It bounced all the way to the soft play, into the ball pit!",
+   "setback": true,
+   "act": "point",
+   "cam": "group",
+   "sfx": "boing"
+  },
+  {
+   "who": "fizz",
+   "text": "I'm sorry. My wiggles are too wiggly.",
+   "act": "wobble",
+   "cam": "cu:fizz"
+  },
+  {
+   "who": "molly",
+   "text": "It's okay, Fizz. Stopping is hard. Let's practise listening. That's the secret of freezing!",
+   "act": "open",
+   "cam": "host",
+   "card": "LISTEN"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "tobi",
+    "rosie"
+   ],
+   "text": "The soft play! A big ball pit!",
+   "act": "run",
+   "also": {},
+   "place": "softplay",
+   "title": "Soft\nPlay!",
+   "cam": "group",
+   "chapter": "Soft Play!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "There's the yellow note, deep in the ball pit! Only the top is showing!",
+   "find": {
+    "pic": "musicnote_yellow",
+    "x": 0.3,
+    "y": 0.84,
+    "size": 0.11,
+    "peek": 0.5,
+    "mound": [
+     80,
+     160,
+     230
+    ]
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Ears help us listen. Eyes help us look. Point to your ears! Point to your eyes!",
+   "act": "point",
+   "cam": "host",
+   "card": "EARS"
+  },
+  {
+   "who": "molly",
+   "text": "Cup your hands round your ears. Can you hear the music? Shh, listen!",
+   "act": "open",
+   "cam": "host",
+   "card": "LISTEN",
+   "gap_after": 2.0,
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "Into the ball pit! Look with your eyes! Splash in the balls!",
+   "act": "cheer",
+   "cam": "group",
+   "game": {
+    "type": "pit",
+    "who": [
+     "tobi",
+     "rosie"
+    ],
+    "lines": 8
+   }
+  },
+  {
+   "who": "fizz",
+   "text": "I'll listen with my big ears. When the music stops, I'll stop. One, two, three, freeze!",
+   "act": "think",
+   "cam": "cu:fizz"
+  },
+  {
+   "who": "fizz",
+   "text": "I did it! I froze for a whole count of three! Listening helps!",
+   "beat": "try",
+   "act": "yay",
+   "cam": "kids"
+  },
+  {
+   "who": "rosie",
+   "text": "I see it with my eyes! The yellow note is back! Three again!",
+   "found": "musicnote_yellow",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Three again! Our eyes and ears found it!",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "tobi": "cheer",
+    "rosie": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "Close your eyes. Now open them! Peekaboo!",
+   "act": "open",
+   "cam": "host",
+   "card": "PEEKABOO",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Three notes in the music box! Two more to go!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_musicbox"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "poppy",
+    "dot",
+    "pip"
+   ],
+   "text": "The big red barn! A barn dance!",
+   "act": "run",
+   "also": {},
+   "place": "barn",
+   "title": "Barn\nDance!",
+   "cam": "group",
+   "chapter": "Barn Dance!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "poppy",
+   "text": "The green note is up in the hay loft! Up the wooden ladder!",
+   "find": {
+    "pic": "musicnote_green",
+    "x": 0.283,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Arms swing, and hands clap! Clap your hands! Wave your arms!",
+   "act": "clap",
+   "cam": "host",
+   "card": "CLAP"
+  },
+  {
+   "who": "molly",
+   "text": "Clap high, clap low, clap clap clap! Now wave your arms like a windmill!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "poppy": "clap",
+    "dot": "clap",
+    "pip": "clap"
+   },
+   "cam": "group",
+   "card": "CLAP",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Barn dance train! Hold on, everybody! Round and round the barn!",
+   "act": "cheer",
+   "cam": "group",
+   "game": {
+    "type": "train",
+    "who": [
+     "dot",
+     "poppy",
+     "pip"
+    ],
+    "lines": 6,
+    "off": true
+   }
+  },
+  {
+   "who": "poppy",
+   "text": "Barn dance song!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "poppy": "clap",
+    "dot": "clap",
+    "pip": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "poppy",
+    "dot",
+    "pip"
+   ],
+   "text": "Clap your hands and stamp your feet! Swing your partner to the beat!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "poppy": "dance",
+    "dot": "dance",
+    "pip": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "pip",
+   "text": "I'll hop up the ladder! Hop, hop! Got it! Catch, Fizz!",
+   "act": "frog",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "pip",
+    "to": "fizz",
+    "pic": "musicnote_green",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "fizz",
+   "text": "A green music note! The fourth one!",
+   "found": "musicnote_green",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Four! A green note, from our clapping hands and swinging arms!",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "poppy": "cheer",
+    "dot": "cheer",
+    "pip": "cheer"
+   },
+   "cam": "group",
+   "card": "4",
+   "sfx": "success"
+  },
+  {
+   "who": "dot",
+   "text": "Moo! I mean, rawr! The cows want to dance too!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "funny": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "nia",
+    "rosie",
+    "tobi"
+   ],
+   "text": "The Big Freeze Dance Show! Lights and a red curtain!",
+   "act": "walk",
+   "also": {},
+   "place": "stage",
+   "title": "The Big\nShow!",
+   "cam": "group",
+   "chapter": "The Big Show!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "The last note, the purple one, is on top of the golden trophy, way up on the stand!",
+   "find": {
+    "pic": "musicnote_purple",
+    "x": 0.289,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "fizz",
+   "text": "This is it. The big show. My tail is nervous.",
+   "act": "wobble",
+   "cam": "cu:fizz",
+   "face": "surprised"
+  },
+  {
+   "who": "molly",
+   "text": "Remember, Fizz. Listen with your ears, and when the music stops, freeze your whole body.",
+   "act": "open",
+   "cam": "host",
+   "card": "LISTEN"
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing Wiggle and Freeze! Wiggle every body part!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "nia": "clap",
+    "rosie": "clap",
+    "tobi": "clap"
+   },
+   "cam": "group",
+   "chapter": "Wiggle and freeze song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "nia",
+    "rosie",
+    "tobi"
+   ],
+   "text": "Wiggle your head, wiggle your nose, wiggle your knees, and wiggle your toes! Wiggle it all, from top to the floor, and freeze! And now wiggle some more! Shoulders up and shoulders down, arms go swinging round and round, listen close, the music stops, freeze like ice! Then hop, hop, hop! Wiggle your head, wiggle your nose, wiggle your knees, and wiggle your toes!",
+   "chant": true,
+   "song": "toddler_find5/video08_dance/songs/song_c_wiggle.mp3",
+   "song_bpm": 100,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "nia": "dance",
+    "rosie": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "head": "HEAD",
+    "nose": "NOSE",
+    "knees": "KNEES",
+    "toes": "TOES",
+    "freeze": "FREEZE!"
+   }
+  },
+  {
+   "who": "fizz",
+   "text": "I froze! Head, shoulders, knees, toes, and even my tail! Like a statue!",
+   "beat": "payoff",
+   "act": "hands_up",
+   "also": {
+    "fizz": "hands_up",
+    "nia": "hands_up",
+    "rosie": "hands_up",
+    "tobi": "hands_up"
+   },
+   "sfx": "success",
+   "cam": "kids",
+   "fx": "stars"
+  },
+  {
+   "who": "rosie",
+   "text": "Fizz froze the longest! Fizz is the freeze champion!",
+   "act": "cheer",
+   "cam": "kids",
+   "pic": "find5_trophy"
+  },
+  {
+   "who": "tobi",
+   "text": "And the purple note slid down the trophy! Catch, Nia!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "tobi",
+    "to": "nia",
+    "pic": "musicnote_purple",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "nia",
+   "text": "A purple music note! The fifth one!",
+   "found": "musicnote_purple",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Five! The music box is full! Listen... it's playing!",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "nia": "cheer",
+    "rosie": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "5",
+   "sfx": "success",
+   "fx": "confetti"
+  },
+  {
+   "who": "molly",
+   "text": "Fizz, you practised, you listened, and you did it. Here's your golden trophy!",
+   "act": "cheer",
+   "cam": "host",
+   "pic": "find5_trophy",
+   "card": "CHAMPION"
+  },
+  {
+   "who": "molly",
+   "text": "One last freeze dance, everybody! Dance, dance, dance... FREEZE!",
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "nia": "dance",
+    "rosie": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group",
+   "card": "FREEZE!",
+   "gap_after": 1.0,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "nia",
+    "rosie",
+    "tobi"
+   ],
+   "text": "Freeze!",
+   "act": "hands_up",
+   "also": {
+    "fizz": "hands_up",
+    "nia": "hands_up",
+    "rosie": "hands_up",
+    "tobi": "hands_up"
+   },
+   "cam": "group",
+   "sfx": "pop",
+   "gap_after": 1.6
+  },
+  {
+   "who": "fizz",
+   "text": "Frozen! Look, not one wiggle! Hee hee!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "pip"
+   ],
+   "text": "Home again. Time to rest our dancing bodies.",
+   "act": "walk",
+   "also": {},
+   "place": "bedtime",
+   "title": "Bedtime!",
+   "cam": "group",
+   "chapter": "Bedtime!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "The music box is playing a lullaby. So soft.",
+   "act": "giggle",
+   "cam": "kids",
+   "pic": "find5_musicbox",
+   "fx": "hearts"
+  },
+  {
+   "who": "molly",
+   "text": "Let's lie still and say goodnight to every body part. Take a big breath in... and out.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "chapter": "Quiet time and goodbye",
+   "gap_after": 1.6
+  },
+  {
+   "who": "fizz",
+   "text": "Goodnight, head. Goodnight, shoulders.",
+   "act": "hands_up",
+   "cam": "cu:fizz",
+   "calm": true,
+   "pic": "musicnote_red"
+  },
+  {
+   "who": "dot",
+   "text": "Goodnight, knees.",
+   "act": "squat",
+   "cam": "cu:dot",
+   "calm": true,
+   "pic": "musicnote_orange"
+  },
+  {
+   "who": "rosie",
+   "text": "Goodnight, toes. Wiggle, wiggle, still.",
+   "act": "giggle",
+   "cam": "kids",
+   "calm": true,
+   "pic": "musicnote_yellow"
+  },
+  {
+   "who": "pip",
+   "text": "Goodnight, eyes and ears.",
+   "act": "frog",
+   "cam": "cu:pip",
+   "calm": true,
+   "pic": "musicnote_yellow"
+  },
+  {
+   "who": "molly",
+   "text": "Goodnight, hands and arms. Clap, clap... and rest.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "pic": "musicnote_green"
+  },
+  {
+   "who": "fizz",
+   "text": "I listened, and I froze. Practising helps. I'm a freeze champion!",
+   "act": "yay",
+   "cam": "cu:fizz",
+   "calm": true,
+   "pic": "find5_trophy"
+  },
+  {
+   "who": "molly",
+   "text": "Touch your head, shoulders, knees and toes, slowly, slowly. Goodnight, body!",
+   "act": "hands_up",
+   "cam": "host",
+   "calm": true,
+   "card": "GOODNIGHT",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Next time... hide and seek at the zoo! Lions and elephants! Rawr!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "teaser": true
+  },
+  {
+   "who": "molly",
+   "text": "Wave goodbye with us! Let's sing our goodbye song!",
+   "act": "wave",
+   "also": {
+    "fizz": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "pip": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "pip"
+   ],
+   "text": "Bye bye, bye bye, see you soon! Bye bye, bye bye, sleepy moon!",
+   "chant": true,
+   "act": "wave",
+   "also": {
+    "fizz": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "pip": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "pip"
+   ],
+   "text": "Bye bye, friends! See you next time!",
+   "act": "wave",
+   "also": {
+    "fizz": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "pip": "wave"
+   },
+   "cam": "group",
+   "endcard": "Bye bye!\nSee you next time!",
+   "sfx": "success"
+  }
+ ],
+ "learn": [
+  "head",
+  "shoulders",
+  "knees",
+  "toes",
+  "eyes",
+  "ears",
+  "freeze"
+ ]
+}

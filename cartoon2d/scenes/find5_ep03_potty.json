@@ -1,0 +1,1463 @@
+{
+ "voices": {
+  "lina": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+0Hz"
+  },
+  "molly": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
+  "nia": {
+   "voice": "en-US-AnaNeural",
+   "rate": "-2%",
+   "pitch": "-6Hz"
+  },
+  "poppy": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+2%",
+   "pitch": "+4Hz"
+  },
+  "tobi": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+8%",
+   "pitch": "-16Hz"
+  },
+  "rosie": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+6%",
+   "pitch": "+10Hz"
+  },
+  "fizz": {
+   "voice": "en-US-GuyNeural",
+   "rate": "+4%",
+   "pitch": "+18Hz"
+  },
+  "pip": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+10%",
+   "pitch": "-24Hz"
+  },
+  "dot": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-6%",
+   "pitch": "+8Hz"
+  }
+ },
+ "bpm": 104,
+ "lead_in": 0.6,
+ "gap": 0.45,
+ "tail": 22.0,
+ "lines": [
+  {
+   "who": "tobi",
+   "text": "Wake up, wake up! It's my Big Kid Day!",
+   "act": "jump",
+   "place": "bedroom",
+   "cam": "kids",
+   "sfx": "whoosh",
+   "pic": "goldstar",
+   "chapter": "Big Kid Day"
+  },
+  {
+   "who": "molly",
+   "text": "Five gold stars are hiding at home and in the park. Let's find all five for Tobi's sticker chart!",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_chart",
+   "goal": true
+  },
+  {
+   "who": "rosie",
+   "text": "Every star is for a big-kid habit! Like the potty, and washing hands!",
+   "act": "point",
+   "cam": "kids",
+   "card": "1 2 3 4 5"
+  },
+  {
+   "who": "tobi",
+   "text": "I want to be a big kid! I want all five stars!",
+   "beat": "want",
+   "act": "cheer",
+   "cam": "kids"
+  },
+  {
+   "who": "tobi",
+   "text": "But... the big toilet goes WHOOSH! It's so loud. I'm scared of it.",
+   "beat": "want",
+   "act": "wobble",
+   "face": "surprised",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Lots of kids feel that way, Tobi. Being brave means trying, one little step at a time.",
+   "act": "open",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Big Kid Day! Let's go!",
+   "act": "yay",
+   "also": {
+    "tobi": "yay",
+    "rosie": "yay",
+    "dot": "yay",
+    "fizz": "yay"
+   },
+   "cam": "group",
+   "title": "Big Kid\nDay!",
+   "fx": "confetti",
+   "sfx": "success",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "Clap along with our hello song!",
+   "act": "clap",
+   "also": {
+    "tobi": "clap",
+    "rosie": "clap",
+    "dot": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "chapter": "Hello song",
+   "gap_after": 0.4
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Hello, hello, rise and shine! Big kid habits, one at a time!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "dot": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Hi friends! I'm Ms Molly!",
+   "act": "wave",
+   "cam": "host",
+   "gap_after": 0.4
+  },
+  {
+   "who": "tobi",
+   "text": "I'm Tobi! Today I'm a big kid!",
+   "act": "jump",
+   "cam": "kids"
+  },
+  {
+   "who": "rosie",
+   "text": "I'm Rosie! I'm Tobi's helper!",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "dot",
+   "text": "I'm Dot! Big dinosaurs have big habits! Rawr!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "sfx": "boing"
+  },
+  {
+   "who": "fizz",
+   "text": "And I'm Fizz! My big-kid habit is... napping! Zzz.",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "Are you a big kid too? Stand up tall and say: I'm a big kid!",
+   "act": "hands_up",
+   "cam": "host",
+   "card": "BIG KID",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "First, big kids get dressed! Socks, then shoes!",
+   "act": "point",
+   "cam": "kids",
+   "pic": "hat"
+  },
+  {
+   "who": "molly",
+   "text": "Let's pretend! Pull on your socks. Now stamp into your shoes! Stamp, stamp!",
+   "act": "stomp",
+   "also": {
+    "tobi": "stomp",
+    "rosie": "stomp",
+    "dot": "stomp",
+    "fizz": "stomp"
+   },
+   "cam": "group",
+   "card": "SHOES",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "Ta-da! I'm dressed! Oops, my sock is on my ear!",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true,
+   "sfx": "boing"
+  },
+  {
+   "who": "dot",
+   "text": "Fizz! Socks go on your feet, silly!",
+   "act": "laugh",
+   "cam": "cu:dot"
+  },
+  {
+   "who": "tobi",
+   "text": "Oh! I need to go potty! Where's the first star?",
+   "act": "hands_up",
+   "cam": "kids",
+   "sfx": "pop"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "poppy"
+   ],
+   "text": "The bathroom! Little potty, big toilet, and a sink!",
+   "act": "run",
+   "also": {},
+   "place": "bathroom",
+   "title": "Bath-\nroom!",
+   "cam": "group",
+   "chapter": "Bath- room!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "poppy",
+   "text": "There's the first gold star! It's stuck right on the little potty!",
+   "find": {
+    "pic": "goldstar",
+    "x": 0.317,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "tobi",
+   "text": "The big toilet is too loud. But I'll try the little potty. It doesn't whoosh!",
+   "beat": "try",
+   "act": "squat",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Where do wee wee and poo poo go? In the potty! Can you say potty?",
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_potty",
+   "card": "POTTY",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Good trying, Tobi! Take your time. Sit, and wait.",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_potty"
+  },
+  {
+   "who": "tobi",
+   "text": "I did a wee wee in the potty! I did it!",
+   "act": "yay",
+   "cam": "kids",
+   "sfx": "sparkle"
+  },
+  {
+   "who": "rosie",
+   "text": "Wipe, flush the little potty, and then... wash our hands!",
+   "act": "point",
+   "cam": "kids",
+   "pic": "find5_toiletroll"
+  },
+  {
+   "who": "poppy",
+   "text": "Here's the soap! Catch, Tobi!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "poppy",
+    "to": "tobi",
+    "pic": "find5_soap",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing our hand-washing song! Rub your hands with me!",
+   "act": "clap",
+   "also": {
+    "tobi": "clap",
+    "rosie": "clap",
+    "poppy": "clap"
+   },
+   "cam": "group",
+   "chapter": "Wash your hands song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "poppy"
+   ],
+   "text": "Wash, wash, wash your hands. Bubbles, bubbles, scrub, scrub, scrub! Wash, wash, wash your hands. Rinse them clean, rub-a-dub-dub! Soap on the front and soap on the back. Wiggle your fingers, clap, clap, clap! In between and round your thumbs. Shake, shake, shake, and dry them, yum! Wash, wash, wash your hands. Bubbles, bubbles, scrub, scrub, scrub! Wash, wash, wash your hands. Rinse them clean, rub-a-dub-dub!",
+   "chant": true,
+   "song": "toddler_find5/video03_potty/songs/song_a_wash.mp3",
+   "song_bpm": 104,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "poppy": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "wash": "WASH",
+    "bubbles": "BUBBLES",
+    "scrub": "SCRUB",
+    "clap": "CLAP"
+   }
+  },
+  {
+   "who": "tobi",
+   "text": "Clean hands! And the first GOLD STAR!",
+   "found": "goldstar",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "One gold star for using the potty and washing hands!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "poppy": "cheer"
+   },
+   "cam": "group",
+   "card": "1",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "One star on the sticker chart! Four to go!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_chart"
+  },
+  {
+   "who": "nia",
+   "text": "Breakfast time! And something shiny is on top of the fridge!",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "nia",
+    "dot",
+    "fizz"
+   ],
+   "text": "The kitchen! Yummy breakfast time!",
+   "act": "run",
+   "also": {},
+   "place": "kitchen",
+   "title": "Break-\nfast!",
+   "cam": "group",
+   "chapter": "Break- fast!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "The second gold star is way up on top of the fridge! Nobody can reach it!",
+   "find": {
+    "pic": "goldstar",
+    "x": 0.281,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "dot",
+   "text": "I'm tall! But not tall enough. I need a big breakfast to grow big and strong!",
+   "act": "hands_up",
+   "cam": "cu:dot"
+  },
+  {
+   "who": "molly",
+   "text": "Healthy food makes strong bodies. An apple is red and crunchy!",
+   "act": "point",
+   "cam": "host",
+   "pic": "apple",
+   "card": "RED"
+  },
+  {
+   "who": "molly",
+   "text": "Can you take a big pretend bite? Crunch, crunch!",
+   "act": "open",
+   "cam": "host",
+   "pic": "apple",
+   "card": "CRUNCH",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "nia",
+   "text": "And a banana! Catch, Fizz!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "nia",
+    "to": "fizz",
+    "pic": "banana",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "fizz",
+   "text": "Got it! Yellow banana! Yum! Hello? Hello? Oh, it's not a phone.",
+   "act": "catch",
+   "cam": "cu:fizz",
+   "sfx": "pop",
+   "funny": true
+  },
+  {
+   "who": "nia",
+   "text": "Fizz! You peel a banana, you don't call it!",
+   "act": "laugh",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "And a glass of water. Glug, glug, glug! Can you pretend to drink?",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_water",
+   "card": "WATER",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "nia",
+   "text": "Yummy song!",
+   "act": "clap",
+   "also": {
+    "tobi": "clap",
+    "nia": "clap",
+    "dot": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "nia",
+    "dot",
+    "fizz"
+   ],
+   "text": "Crunch the apple, munch munch munch! Big strong bodies, eat your lunch!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "nia": "dance",
+    "dot": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "dot",
+   "text": "I feel so strong! Let me stretch up, up, up!",
+   "act": "hands_up",
+   "cam": "cu:dot"
+  },
+  {
+   "who": "dot",
+   "text": "I can reach it! The second GOLD STAR!",
+   "found": "goldstar",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Two gold stars! For eating healthy food and drinking water!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "nia": "cheer",
+    "dot": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "group",
+   "card": "2",
+   "sfx": "success"
+  },
+  {
+   "who": "tobi",
+   "text": "Now let's play! To the playroom!",
+   "act": "run",
+   "cam": "kids"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "pip",
+    "dot"
+   ],
+   "text": "The playroom! Oh my. Toys everywhere!",
+   "act": "run",
+   "also": {},
+   "place": "playroom",
+   "title": "Play-\nroom!",
+   "cam": "group",
+   "chapter": "Play- room!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "I see a gold star under all the messy toys! We can't get it out!",
+   "find": {
+    "pic": "goldstar",
+    "x": 0.292,
+    "y": 0.84,
+    "size": 0.11,
+    "peek": 0.5,
+    "mound": [
+     230,
+     120,
+     60
+    ]
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Look at the sticker chart! Two stars on it already!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_chart"
+  },
+  {
+   "who": "pip",
+   "text": "Ribbit! I'll just hop on top of the mess! Whoa! Wobble wobble! Bump!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "sfx": "boing",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "Big kids tidy up. Every toy goes back in the toy box!",
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_toybox"
+  },
+  {
+   "who": "dot",
+   "text": "I'll throw the ball in the toy box! Catch it, Tobi!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "dot",
+    "to": "tobi",
+    "pic": "ball",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "rosie",
+   "text": "Tidy up song!",
+   "act": "clap",
+   "also": {
+    "tobi": "clap",
+    "rosie": "clap",
+    "pip": "clap",
+    "dot": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "pip",
+    "dot"
+   ],
+   "text": "Tidy up, tidy up, toys away! Tidy up, tidy up, then we play!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "pip": "dance",
+    "dot": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Count the blocks as we tidy! One, two, three, four, five!",
+   "act": "count",
+   "cam": "host",
+   "card": "1 2 3 4 5",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "The floor is tidy! The third GOLD STAR!",
+   "found": "goldstar",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Three gold stars! For tidying up!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "pip": "cheer",
+    "dot": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "pip",
+   "text": "Three stars! Ah... ah... AH-CHOOO!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "sfx": "boing"
+  },
+  {
+   "who": "tobi",
+   "text": "Oh no! Pip's big sneeze blew the star right out of the window!",
+   "setback": true,
+   "pic": "goldstar",
+   "act": "hands_up",
+   "face": "surprised",
+   "cam": "group",
+   "sfx": "boing",
+   "lost": "goldstar"
+  },
+  {
+   "who": "rosie",
+   "text": "It floated down into the garden!",
+   "setback": true,
+   "act": "point",
+   "cam": "group",
+   "sfx": "boing"
+  },
+  {
+   "who": "pip",
+   "text": "Oh no. I'm sorry, Tobi.",
+   "act": "wobble",
+   "cam": "cu:pip"
+  },
+  {
+   "who": "molly",
+   "text": "It's okay, Pip. And look, here's another big-kid habit: cover your sneeze with your elbow!",
+   "act": "open",
+   "cam": "host",
+   "card": "ELBOW"
+  },
+  {
+   "who": "molly",
+   "text": "Can you show me? Sneeze into your elbow! Ah-choo!",
+   "act": "point",
+   "cam": "host",
+   "card": "ELBOW",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "nia",
+    "fizz",
+    "pip"
+   ],
+   "text": "The garden! Flowers everywhere!",
+   "act": "run",
+   "also": {},
+   "place": "garden",
+   "title": "The\nGarden!",
+   "cam": "group",
+   "chapter": "The Garden!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "There's the star! It landed in the flowers, but the bushes are too prickly to reach in!",
+   "find": {
+    "pic": "goldstar",
+    "x": 0.285,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "fizz",
+   "text": "Let's ride the garden train around to the other side! Choo choo!",
+   "act": "cheer",
+   "cam": "group",
+   "game": {
+    "type": "train",
+    "who": [
+     "tobi",
+     "nia",
+     "fizz"
+    ],
+    "lines": 6,
+    "off": true
+   }
+  },
+  {
+   "who": "tobi",
+   "text": "Wait! Uh oh. I need a wee!",
+   "act": "wobble",
+   "cam": "kids",
+   "face": "surprised"
+  },
+  {
+   "who": "molly",
+   "text": "What do big kids do when they need to go?",
+   "act": "think",
+   "cam": "host"
+  },
+  {
+   "who": "molly",
+   "text": "Tell a grown-up straight away! Can you say: I need the potty?",
+   "act": "open",
+   "cam": "host",
+   "card": "POTTY",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "Ms Molly! I need the potty, please!",
+   "act": "hands_up",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Good telling, Tobi! Quick, to the little potty. And wash your hands after!",
+   "act": "cheer",
+   "cam": "host",
+   "pic": "find5_potty"
+  },
+  {
+   "who": "tobi",
+   "text": "I made it in time! And I washed my hands!",
+   "act": "yay",
+   "cam": "kids",
+   "sfx": "sparkle"
+  },
+  {
+   "who": "nia",
+   "text": "Telling song!",
+   "act": "clap",
+   "also": {
+    "tobi": "clap",
+    "nia": "clap",
+    "fizz": "clap",
+    "pip": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "nia",
+    "fizz",
+    "pip"
+   ],
+   "text": "I need to go, I tell right away! Big kids say it, hooray, hooray!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "nia": "dance",
+    "fizz": "dance",
+    "pip": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "nia",
+   "text": "From this side the flowers are soft! Here's the gold star again!",
+   "found": "goldstar",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Three gold stars again! For telling a grown-up!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "nia": "cheer",
+    "fizz": "cheer",
+    "pip": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "pip",
+   "text": "Ribbit! And I'll sneeze into my elbow from now on!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "Three stars back on the chart! Two more to go!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_chart"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie"
+   ],
+   "text": "The playground! Swings and a big tree!",
+   "act": "run",
+   "also": {},
+   "place": "playground",
+   "title": "Play-\nground!",
+   "cam": "group",
+   "chapter": "Play- ground!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "The fourth gold star is up in the tree! You can only reach it from the top of the swing!",
+   "find": {
+    "pic": "goldstar",
+    "x": 0.542,
+    "y": 0.84,
+    "size": 0.11,
+    "on": "swing",
+    "who": "rosie"
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "tobi",
+   "text": "Me first! Me first!",
+   "act": "jump",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Big kids take turns. Rosie is on the swing now. Then it's your turn, Tobi.",
+   "act": "open",
+   "cam": "host",
+   "card": "TURNS"
+  },
+  {
+   "who": "rosie",
+   "text": "Wheee! Swinging high! Your turn soon, Tobi!",
+   "act": "giggle",
+   "game": {
+    "type": "swing",
+    "who": "rosie",
+    "lines": 8
+   },
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Let's count Rosie's swings while we wait! One, two, three, four, five!",
+   "act": "count",
+   "cam": "host",
+   "card": "5",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Swing high! Swing low! Reach up high, then crouch down low!",
+   "act": "hands_up",
+   "also": {
+    "tobi": "hands_up"
+   },
+   "cam": "group",
+   "card": "HIGH",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "Your turn now, Tobi! Thank you for waiting!",
+   "act": "point",
+   "cam": "kids"
+  },
+  {
+   "who": "tobi",
+   "text": "I swung up high and grabbed it! The fourth GOLD STAR!",
+   "found": "goldstar",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Four gold stars! For taking turns!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer"
+   },
+   "cam": "group",
+   "card": "4",
+   "sfx": "success"
+  },
+  {
+   "who": "tobi",
+   "text": "Uh oh. I need the potty again. But we're at the park. There's no little potty here.",
+   "act": "wobble",
+   "cam": "kids",
+   "face": "surprised"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "dot",
+    "fizz"
+   ],
+   "text": "The park bathroom. Only a big toilet in here.",
+   "act": "walk",
+   "also": {},
+   "place": "parkloo",
+   "title": "Park\nBathroom!",
+   "cam": "group",
+   "chapter": "Park Bathroom!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "dot",
+   "text": "Look! The last gold star is on the big toilet!",
+   "find": {
+    "pic": "goldstar",
+    "x": 0.312,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "tobi",
+   "text": "This is the very last star for the chart!",
+   "waiting": true,
+   "cam": "kids",
+   "pic": "find5_chart"
+  },
+  {
+   "who": "tobi",
+   "text": "But the big toilet goes WHOOSH! I'm scared.",
+   "act": "wobble",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Remember the little potty, Tobi? You tried, and you did it. A big toilet works the same way.",
+   "act": "open",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": "fizz",
+   "text": "Here's the toilet paper! Catch, Tobi!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "fizz",
+    "to": "tobi",
+    "pic": "find5_toiletroll"
+   }
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing the Potty Song together. It tells us every step!",
+   "act": "clap",
+   "also": {
+    "tobi": "clap",
+    "dot": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "chapter": "Potty song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "dot",
+    "fizz"
+   ],
+   "text": "I need to go, I need to go! Tell a grown-up, don't be slow! Sit on the potty, take your time. Wee wee, poo poo, that's just fine! Wipe, wipe, front to back. Flush the toilet, whoosh, that's that! Wash your hands, scrub, scrub, scrub. Now I'm a big kid, rub-a-dub! I need to go, I need to go! Tell a grown-up, don't be slow! Sit on the potty, take your time. Wee wee, poo poo, that's just fine!",
+   "chant": true,
+   "song": "toddler_find5/video03_potty/songs/song_b_potty.mp3",
+   "song_bpm": 108,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "dot": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "go": "GO!",
+    "potty": "POTTY",
+    "flush": "FLUSH",
+    "whoosh": "WHOOSH!",
+    "wash": "WASH"
+   }
+  },
+  {
+   "who": "tobi",
+   "text": "I sat on the big toilet. I did it! Now... I'll press the flush. Cover my ears!",
+   "act": "hands_up",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Cover your ears with Tobi! Ready? Whoosh!",
+   "act": "hands_up",
+   "also": {
+    "tobi": "hands_up",
+    "dot": "hands_up",
+    "fizz": "hands_up"
+   },
+   "cam": "group",
+   "card": "WHOOSH",
+   "gap_after": 1.6,
+   "sfx": "whoosh",
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "Bye bye, wee wee! And there's the fifth GOLD STAR!",
+   "found": "goldstar",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "tobi",
+   "text": "I used the big toilet! I'm not scared of the whoosh anymore! I'm a big kid!",
+   "beat": "payoff",
+   "act": "yay",
+   "also": {
+    "tobi": "yay",
+    "dot": "yay",
+    "fizz": "yay"
+   },
+   "sfx": "success",
+   "cam": "kids",
+   "fx": "stars"
+  },
+  {
+   "who": "molly",
+   "text": "Tobi! You were scared, and you did it anyway. That's brave!",
+   "act": "cheer",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": "molly",
+   "text": "Brave song! Clap for Tobi!",
+   "act": "clap",
+   "also": {
+    "tobi": "clap",
+    "dot": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "dot",
+    "fizz"
+   ],
+   "text": "Whoosh, whoosh, bye bye, hooray! Tobi was brave on the potty today!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "dot": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Five gold stars! Let's go home and put them on the chart!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "dot": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "group",
+   "card": "5",
+   "fx": "confetti"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Home again. It's nearly bedtime.",
+   "act": "walk",
+   "also": {},
+   "place": "home",
+   "title": "Bedtime!",
+   "cam": "group",
+   "chapter": "Bedtime!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "Five gold stars on the sticker chart! It's full!",
+   "act": "giggle",
+   "cam": "kids",
+   "pic": "find5_chart",
+   "fx": "hearts"
+  },
+  {
+   "who": "molly",
+   "text": "One more big-kid habit before bed. Brush your teeth! Brush, brush, brush!",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_toothbrush",
+   "card": "BRUSH",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "Up and down, and round and round, every tooth gets clean!",
+   "act": "dance",
+   "cam": "kids"
+  },
+  {
+   "who": "rosie",
+   "text": "Brushing song!",
+   "act": "clap",
+   "also": {
+    "tobi": "clap",
+    "rosie": "clap",
+    "dot": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Brush, brush, up and down! Brush, brush, round and round!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "dot": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "tobi",
+   "text": "All clean! Look at my shiny teeth!",
+   "act": "giggle",
+   "cam": "kids",
+   "pic": "find5_toothbrush"
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing the Big Kid song and count all five stars! Hold up your fingers!",
+   "act": "count",
+   "also": {
+    "tobi": "count",
+    "rosie": "count",
+    "dot": "count",
+    "fizz": "count"
+   },
+   "cam": "group",
+   "chapter": "Big Kid song",
+   "your_turn": true,
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "I'm a big kid now, I'm a big kid now! One, two, three, four, five gold stars, wow! I used the potty, I washed my hands. I ate my breakfast, I tidied my things. I told a grown-up, I took my turn. Look at all the stars I earned! I'm a big kid now, I'm a big kid now! One, two, three, four, five gold stars, wow!",
+   "chant": true,
+   "song": "toddler_find5/video03_potty/songs/song_c_bigkid.mp3",
+   "song_bpm": 98,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "dot": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "one": "1",
+    "two": "2",
+    "three": "3",
+    "four": "4",
+    "five": "5",
+    "wow": "WOW!"
+   }
+  },
+  {
+   "who": "molly",
+   "text": "Let's sit and rest. Take a big breath in... and out.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "chapter": "Quiet time and goodbye",
+   "gap_after": 1.6
+  },
+  {
+   "who": "tobi",
+   "text": "Star one: the little potty, and washing hands.",
+   "act": "count",
+   "cam": "kids",
+   "calm": true,
+   "pic": "find5_soap"
+  },
+  {
+   "who": "dot",
+   "text": "Star two: a healthy breakfast and water.",
+   "act": "giggle",
+   "cam": "cu:dot",
+   "calm": true,
+   "pic": "apple"
+  },
+  {
+   "who": "rosie",
+   "text": "Star three: tidying up, and telling a grown-up.",
+   "act": "giggle",
+   "cam": "kids",
+   "calm": true,
+   "pic": "find5_toybox"
+  },
+  {
+   "who": "molly",
+   "text": "Star four: taking turns.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "pic": "goldstar"
+  },
+  {
+   "who": "tobi",
+   "text": "And star five: the big toilet. I was scared, but I tried. I'm brave!",
+   "act": "hands_up",
+   "cam": "kids",
+   "calm": true,
+   "card": "BRAVE",
+   "pic": "find5_potty"
+  },
+  {
+   "who": "molly",
+   "text": "Say it with Tobi, nice and proud. I am a big kid!",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "card": "BIG KID",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Next time... five big trucks! Diggers, fire trucks, beep beep!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "teaser": true
+  },
+  {
+   "who": "molly",
+   "text": "Wave goodbye with us! Let's sing our goodbye song!",
+   "act": "wave",
+   "also": {
+    "tobi": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Bye bye, bye bye, see you soon! Bye bye, bye bye, sleepy moon!",
+   "chant": true,
+   "act": "wave",
+   "also": {
+    "tobi": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "dot",
+    "fizz"
+   ],
+   "text": "Bye bye, friends! See you next time!",
+   "act": "wave",
+   "also": {
+    "tobi": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "endcard": "Bye bye!\nSee you next time!",
+   "sfx": "success"
+  }
+ ],
+ "learn": [
+  "potty",
+  "wash",
+  "hands",
+  "big kid",
+  "brave"
+ ]
+}

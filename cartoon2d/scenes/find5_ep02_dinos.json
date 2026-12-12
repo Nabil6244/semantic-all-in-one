@@ -1,0 +1,1397 @@
+{
+ "voices": {
+  "lina": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+0Hz"
+  },
+  "molly": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
+  "nia": {
+   "voice": "en-US-AnaNeural",
+   "rate": "-2%",
+   "pitch": "-6Hz"
+  },
+  "poppy": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+2%",
+   "pitch": "+4Hz"
+  },
+  "tobi": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+8%",
+   "pitch": "-16Hz"
+  },
+  "rosie": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+6%",
+   "pitch": "+10Hz"
+  },
+  "fizz": {
+   "voice": "en-US-GuyNeural",
+   "rate": "+4%",
+   "pitch": "+18Hz"
+  },
+  "pip": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+10%",
+   "pitch": "-24Hz"
+  },
+  "dot": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-6%",
+   "pitch": "+8Hz"
+  }
+ },
+ "bpm": 104,
+ "lead_in": 0.6,
+ "gap": 0.45,
+ "tail": 22.0,
+ "lines": [
+  {
+   "who": "dot",
+   "text": "Oh no! Mama's eggs hatched, and my baby brothers and sisters are gone!",
+   "act": "hands_up",
+   "place": "nest",
+   "cam": "cu:dot",
+   "pic": "mama_dino",
+   "sfx": "whoosh",
+   "face": "surprised",
+   "chapter": "The eggs hatched!"
+  },
+  {
+   "who": "tobi",
+   "text": "Five baby dinosaurs wiggled away! Let's find all five and bring them home!",
+   "act": "point",
+   "also": {
+    "dot": "wobble"
+   },
+   "cam": "kids",
+   "pic": "babydino_green",
+   "goal": true
+  },
+  {
+   "who": "lina",
+   "text": "Green, blue, purple, orange and yellow. Five baby dinos, five colours to learn!",
+   "act": "open",
+   "cam": "host",
+   "card": "1 2 3 4 5"
+  },
+  {
+   "who": "dot",
+   "text": "I'm their big brother! I want to be the best big brother ever!",
+   "beat": "want",
+   "act": "jump",
+   "cam": "kids"
+  },
+  {
+   "who": "dot",
+   "text": "But... what if they went somewhere dark? I'm scared of the dark.",
+   "beat": "want",
+   "act": "wobble",
+   "face": "surprised",
+   "cam": "kids"
+  },
+  {
+   "who": "lina",
+   "text": "Lots of big dinos feel scared sometimes, Dot. Being brave means trying anyway.",
+   "act": "open",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": [
+    "lina",
+    "dot",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Dino adventure! Let's go!",
+   "act": "yay",
+   "also": {
+    "dot": "yay",
+    "tobi": "yay",
+    "rosie": "yay",
+    "fizz": "yay"
+   },
+   "cam": "group",
+   "title": "Dino\nAdventure!",
+   "fx": "confetti",
+   "sfx": "success",
+   "gap_after": 1.4
+  },
+  {
+   "who": "lina",
+   "text": "Stomp along with our hello song!",
+   "act": "stomp",
+   "also": {
+    "dot": "stomp",
+    "tobi": "stomp",
+    "rosie": "stomp",
+    "fizz": "stomp"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "chapter": "Hello song",
+   "gap_after": 0.4
+  },
+  {
+   "who": [
+    "lina",
+    "dot",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Hello, hello, stomp and play! It's a dino adventure day!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "dot": "dance",
+    "tobi": "dance",
+    "rosie": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Hi friends! I'm Ms Lina!",
+   "act": "wave",
+   "cam": "host",
+   "gap_after": 0.4
+  },
+  {
+   "who": "dot",
+   "text": "I'm Dot! A big purple dinosaur! Rawr!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "sfx": "boing"
+  },
+  {
+   "who": "tobi",
+   "text": "I'm Tobi! I know all the dinosaur names!",
+   "act": "jump",
+   "cam": "kids"
+  },
+  {
+   "who": "rosie",
+   "text": "I'm Rosie! I love baby animals!",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "fizz",
+   "text": "And I'm Fizz! I'm a dinosaur too! Rawr! Oh wait, I'm a fox.",
+   "act": "cheer",
+   "cam": "cu:fizz",
+   "funny": true
+  },
+  {
+   "who": "lina",
+   "text": "Dinosaurs say ROAR! Can you do a big dino roar?",
+   "act": "open",
+   "cam": "host",
+   "card": "ROAR",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "lina",
+   "text": "Let's sing our dino hunt song, and stomp, stomp, stomp!",
+   "act": "stomp",
+   "cam": "host",
+   "chapter": "Stomp Stomp song"
+  },
+  {
+   "who": [
+    "lina",
+    "dot",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Stomp, stomp! Where are the dinos? Stomp, stomp! Where did they go? Look in the ferns and look in the water. Roar, roar, dinos, hello! Five baby dinos hatched today. They wiggled out and ran away. Little green, blue, orange too. Purple and yellow, we'll find you! Stomp, stomp! Where are the dinos? Stomp, stomp! Where did they go? Look in the ferns and look in the water. Roar, roar, dinos, hello!",
+   "chant": true,
+   "song": "toddler_find5/video02_dinos/songs/song_a_stomp.mp3",
+   "song_bpm": 100,
+   "act": "stomp",
+   "also": {
+    "dot": "stomp",
+    "tobi": "stomp",
+    "rosie": "stomp",
+    "fizz": "stomp"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "stomp": "STOMP!",
+    "roar": "ROAR!",
+    "green": "GREEN",
+    "blue": "BLUE",
+    "orange": "ORANGE",
+    "purple": "PURPLE",
+    "yellow": "YELLOW"
+   }
+  },
+  {
+   "who": "tobi",
+   "text": "Look! Little footprints in the mud! They go to the big ferns!",
+   "act": "point",
+   "cam": "kids",
+   "pic": "find5_footprint",
+   "sfx": "pop"
+  },
+  {
+   "who": [
+    "lina",
+    "tobi",
+    "dot",
+    "pip"
+   ],
+   "text": "The fern jungle! Giant curly leaves!",
+   "act": "run",
+   "also": {},
+   "place": "ferns",
+   "title": "Fern\nJungle!",
+   "cam": "group",
+   "chapter": "Fern Jungle!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "There! The green baby T-rex is tangled up in a curly fern! Its little arms are too short to get out!",
+   "find": {
+    "pic": "babydino_green",
+    "x": 0.303,
+    "y": 0.84,
+    "size": 0.11,
+    "peek": 0.55,
+    "mound": [
+     70,
+     160,
+     50
+    ]
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "pip",
+   "text": "Ribbit! Don't worry, little T-rex! Frogs are great at untangling! Oops, I'm tangled too!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "sfx": "boing",
+   "funny": true
+  },
+  {
+   "who": "lina",
+   "text": "Let's follow the footprints to find the way in. Look, a big footprint!",
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_footprint",
+   "card": "BIG"
+  },
+  {
+   "who": "lina",
+   "text": "Is this footprint big, or small? Show me big with your arms!",
+   "act": "hands_up",
+   "cam": "host",
+   "card": "BIG",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "That one's mine! And the tiny ones are the baby's. Small!",
+   "act": "point",
+   "cam": "cu:dot",
+   "card": "SMALL"
+  },
+  {
+   "who": "lina",
+   "text": "The big fern leaf is a slide! It goes right down to the T-rex. Tobi?",
+   "act": "point",
+   "cam": "host"
+  },
+  {
+   "who": "tobi",
+   "text": "Wheee! Down the fern slide!",
+   "act": "cheer",
+   "game": {
+    "type": "slide",
+    "who": "tobi"
+   },
+   "cam": "group",
+   "gap_after": 0.8
+  },
+  {
+   "who": "lina",
+   "text": "Now help Tobi pull! Pull, pull, pull the fern!",
+   "act": "squat",
+   "also": {
+    "tobi": "squat",
+    "dot": "squat",
+    "pip": "squat"
+   },
+   "cam": "group",
+   "gap_after": 1.4,
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "The GREEN baby T-rex! You're free, little one!",
+   "found": "babydino_green",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "We followed the footprints, and we found one! One baby dino!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "dot": "cheer",
+    "pip": "cheer"
+   },
+   "cam": "group",
+   "card": "1",
+   "sfx": "success"
+  },
+  {
+   "who": "lina",
+   "text": "Colours time! It's a green T-rex. Can you say green?",
+   "act": "point",
+   "cam": "host",
+   "card": "GREEN",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "lina",
+   "text": "Mama Dino is waiting at the nest. One found, four to go, Mama!",
+   "waiting": true,
+   "act": "wave",
+   "cam": "host",
+   "pic": "mama_dino"
+  },
+  {
+   "who": "dot",
+   "text": "Listen! Splash, splash! Something's in the lagoon!",
+   "act": "point",
+   "cam": "cu:dot",
+   "sfx": "pop"
+  },
+  {
+   "who": [
+    "lina",
+    "nia",
+    "dot",
+    "rosie",
+    "tobi"
+   ],
+   "text": "The dino lagoon! Splish, splash!",
+   "act": "run",
+   "also": {},
+   "place": "lagoon",
+   "title": "Dino\nLagoon!",
+   "cam": "group",
+   "chapter": "Dino Lagoon!",
+   "sfx": "whoosh",
+   "gap_after": 0.5,
+   "fx": "bubbles"
+  },
+  {
+   "who": "nia",
+   "text": "The blue baby triceratops hopped out on the stepping stones. Now it's too scared to hop back!",
+   "find": {
+    "pic": "babydino_blue",
+    "x": 0.289,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "rosie",
+   "text": "Poor little thing. It's shaking its little horns!",
+   "act": "wobble",
+   "cam": "kids"
+  },
+  {
+   "who": "lina",
+   "text": "We can show it how to hop back. First let's count the stepping stones.",
+   "act": "open",
+   "cam": "host"
+  },
+  {
+   "who": "lina",
+   "text": "Count the stones with me! One, two, three, four, five!",
+   "act": "count",
+   "cam": "host",
+   "card": "1 2 3 4 5",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "nia",
+   "text": "Five stones! It's hungry. I'll throw it a yummy fruit. Catch, Tobi, then pass it on!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "nia",
+    "to": "tobi",
+    "pic": "find5_fruit",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "tobi",
+   "text": "Got it! Here, little triceratops! Come and get it!",
+   "act": "catch",
+   "cam": "kids",
+   "sfx": "pop"
+  },
+  {
+   "who": "nia",
+   "text": "Hop song! Jump with Nia!",
+   "act": "clap",
+   "also": {
+    "nia": "clap",
+    "dot": "clap",
+    "rosie": "clap",
+    "tobi": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "lina",
+    "nia",
+    "dot",
+    "rosie",
+    "tobi"
+   ],
+   "text": "Jump, jump, stone to stone! Little blue dino, hop back home!",
+   "chant": true,
+   "act": "jump",
+   "also": {
+    "nia": "jump",
+    "dot": "jump",
+    "rosie": "jump",
+    "tobi": "jump"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Jump with the baby! Jump, jump, jump!",
+   "act": "jump",
+   "also": {
+    "nia": "jump",
+    "dot": "jump",
+    "rosie": "jump",
+    "tobi": "jump"
+   },
+   "cam": "group",
+   "card": "JUMP",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "It hopped all the way back! The BLUE baby triceratops!",
+   "found": "babydino_blue",
+   "sfx": "ding_3",
+   "fx": "hearts",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Two baby dinos! Green and blue!",
+   "act": "cheer",
+   "also": {
+    "nia": "cheer",
+    "dot": "cheer",
+    "rosie": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "2",
+   "sfx": "success"
+  },
+  {
+   "who": "lina",
+   "text": "More colours! Blue, like the water. Can you say blue?",
+   "act": "point",
+   "cam": "host",
+   "card": "BLUE",
+   "gap_after": 1.4,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "I see a long purple neck, up in the tall trees!",
+   "act": "point",
+   "cam": "cu:dot"
+  },
+  {
+   "who": [
+    "lina",
+    "rosie",
+    "dot"
+   ],
+   "text": "The tall, tall trees!",
+   "act": "run",
+   "also": {},
+   "place": "trees",
+   "title": "Tall\nTrees!",
+   "cam": "group",
+   "chapter": "Tall Trees!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "The purple baby long-neck has its head way up in the leaves! It's munching, and it won't come down!",
+   "find": {
+    "pic": "babydino_purple",
+    "x": 0.32,
+    "y": 0.84,
+    "size": 0.11,
+    "on": "swing",
+    "who": "rosie"
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "dot",
+   "text": "It's shady and a little dark under these trees... but just a little. I can go under. I can do it!",
+   "beat": "try",
+   "act": "march",
+   "cam": "kids"
+  },
+  {
+   "who": "lina",
+   "text": "Baby dinos love to dance! Let's do the Dinosaur Moves. Maybe she'll come down to dance with us!",
+   "act": "clap",
+   "also": {
+    "rosie": "clap",
+    "dot": "clap"
+   },
+   "cam": "group",
+   "chapter": "Dinosaur Moves song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "lina",
+    "rosie",
+    "dot"
+   ],
+   "text": "Move like a dino, move, move, move! Move like a dino, get in the groove! T-rex says stomp, stomp, stomp! Long-neck says munch, munch, munch! Pterodactyl says flap, flap, flap! Triceratops says swish, swish, swish! Move like a dino, move, move, move! Move like a dino, get in the groove! Big dinos say roar, roar, roar! Baby dinos say rawr, rawr, rawr! Now we all stomp on the floor! Stomp, stomp, stomp, and roar!",
+   "chant": true,
+   "song": "toddler_find5/video02_dinos/songs/song_b_moves.mp3",
+   "song_bpm": 108,
+   "act": "dance",
+   "also": {
+    "rosie": "dance",
+    "dot": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "stomp": "STOMP",
+    "munch": "MUNCH",
+    "flap": "FLAP",
+    "swish": "SWISH",
+    "roar": "ROAR!"
+   }
+  },
+  {
+   "who": "rosie",
+   "text": "Look! Her head is coming down! I'll swing up on the vine to say hello.",
+   "act": "giggle",
+   "game": {
+    "type": "swing",
+    "who": "rosie",
+    "lines": 8
+   },
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "The long-neck is tall. Stretch up tall like a long-neck! Now curl up small!",
+   "act": "hands_up",
+   "also": {
+    "dot": "hands_up"
+   },
+   "cam": "group",
+   "card": "TALL",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "lina",
+   "text": "Swing high! Swing low! Is Rosie up high, or down low?",
+   "act": "point",
+   "cam": "host",
+   "card": "HIGH",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "She came down to dance with me! My PURPLE baby sister! She's purple, just like me!",
+   "found": "babydino_purple",
+   "sfx": "ding_3",
+   "fx": "hearts",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Three baby dinos! Green, blue and purple!",
+   "act": "cheer",
+   "also": {
+    "rosie": "cheer",
+    "dot": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "lina",
+   "text": "Mama, we have three! Two more babies, then we're coming home.",
+   "waiting": true,
+   "act": "wave",
+   "cam": "host",
+   "pic": "mama_dino"
+  },
+  {
+   "who": "tobi",
+   "text": "Dot! There's a little orange tail sticking out of the sand pit!",
+   "act": "point",
+   "cam": "kids",
+   "sfx": "pop"
+  },
+  {
+   "who": [
+    "lina",
+    "fizz",
+    "dot",
+    "tobi",
+    "pip"
+   ],
+   "text": "The dino dig! Warm, sandy sand!",
+   "act": "run",
+   "also": {},
+   "place": "dig",
+   "title": "Dino\nDig!",
+   "cam": "group",
+   "chapter": "Dino Dig!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "fizz",
+   "text": "The orange baby stegosaurus is buried in the sand! Only the tips of its back plates are showing!",
+   "find": {
+    "pic": "babydino_orange",
+    "x": 0.288,
+    "y": 0.84,
+    "size": 0.11,
+    "peek": 0.5,
+    "mound": [
+     235,
+     190,
+     110
+    ]
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "fizz",
+   "text": "I'm a fox! Foxes are super diggers! Dig, dig, dig! Oops, sand in my nose! Achoo!",
+   "act": "sneeze",
+   "cam": "cu:fizz",
+   "funny": true
+  },
+  {
+   "who": "lina",
+   "text": "Gently, Fizz. Let's dig together, and count what we find.",
+   "act": "open",
+   "cam": "host"
+  },
+  {
+   "who": "tobi",
+   "text": "Dinosaur bones! I found a bone!",
+   "act": "squat",
+   "cam": "kids",
+   "pic": "find5_bone"
+  },
+  {
+   "who": "lina",
+   "text": "Count the bones with Tobi! One, two, three!",
+   "act": "count",
+   "cam": "host",
+   "pic": "find5_bone",
+   "card": "1 2 3",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "I'll throw you my spade, Dot! Catch!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "fizz",
+    "to": "dot",
+    "pic": "ball"
+   }
+  },
+  {
+   "who": "dot",
+   "text": "Got it! Dig with me! Scoop, scoop, scoop!",
+   "act": "squat",
+   "also": {
+    "fizz": "squat",
+    "dot": "squat",
+    "tobi": "squat",
+    "pip": "squat"
+   },
+   "cam": "group",
+   "card": "DIG",
+   "gap_after": 1.4,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "The ORANGE baby stegosaurus! Hello, little brother!",
+   "found": "babydino_orange",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Four baby dinos!",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "dot": "cheer",
+    "tobi": "cheer",
+    "pip": "cheer"
+   },
+   "cam": "group",
+   "card": "4",
+   "sfx": "success"
+  },
+  {
+   "who": "pip",
+   "text": "Four! That's the best! Big frog ROAR! RRROOOAAARRR!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "sfx": "boing"
+  },
+  {
+   "who": "dot",
+   "text": "Oh no! The big roar echoed off the rocks! The orange baby got scared and ran away!",
+   "setback": true,
+   "pic": "babydino_orange",
+   "act": "hands_up",
+   "face": "surprised",
+   "cam": "group",
+   "sfx": "boing",
+   "lost": "babydino"
+  },
+  {
+   "who": "tobi",
+   "text": "It ran toward the big cave on the hill!",
+   "setback": true,
+   "act": "point",
+   "cam": "group",
+   "sfx": "boing"
+  },
+  {
+   "who": "pip",
+   "text": "Oh no. My roar was too loud. I'm sorry, Dot.",
+   "act": "wobble",
+   "cam": "cu:pip"
+  },
+  {
+   "who": "lina",
+   "text": "It's okay, Pip. Big roars are for dancing, quiet voices are for babies.",
+   "act": "open",
+   "cam": "host",
+   "card": "QUIET"
+  },
+  {
+   "who": "lina",
+   "text": "Can you do a tiny, quiet baby roar? Rawr.",
+   "act": "open",
+   "cam": "host",
+   "card": "QUIET",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "rosie",
+   "text": "Look up! Something yellow is flapping on the cliff!",
+   "act": "point",
+   "cam": "kids"
+  },
+  {
+   "who": [
+    "lina",
+    "poppy",
+    "dot",
+    "rosie",
+    "tobi"
+   ],
+   "text": "The rocky cliff! So high up!",
+   "act": "walk",
+   "also": {},
+   "place": "cliff",
+   "title": "Rocky\nCliff!",
+   "cam": "group",
+   "chapter": "Rocky Cliff!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "poppy",
+   "text": "The yellow baby pterodactyl is in a nest way up high! Its wings are too little to fly down!",
+   "find": {
+    "pic": "babydino_yellow",
+    "x": 0.289,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Mama, we're at the cliff! We'll bring them home soon!",
+   "waiting": true,
+   "act": "wave",
+   "cam": "host",
+   "pic": "mama_dino"
+  },
+  {
+   "who": "lina",
+   "text": "Let's ride the little dino train up the hill to reach it!",
+   "act": "point",
+   "cam": "host"
+  },
+  {
+   "who": "tobi",
+   "text": "All aboard! Choo choo, up the hill!",
+   "act": "cheer",
+   "cam": "group",
+   "game": {
+    "type": "train",
+    "who": [
+     "tobi",
+     "poppy",
+     "dot"
+    ],
+    "lines": 6,
+    "off": true
+   }
+  },
+  {
+   "who": "lina",
+   "text": "Is the nest up, or down? Point up! Now point down!",
+   "act": "point",
+   "cam": "host",
+   "card": "UP",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "poppy",
+   "text": "Little pterodactyl, flap your wings! We'll flap with you!",
+   "act": "cheer",
+   "cam": "group"
+  },
+  {
+   "who": "poppy",
+   "text": "Flap song! Flap your arms!",
+   "act": "clap",
+   "also": {
+    "poppy": "clap",
+    "dot": "clap",
+    "rosie": "clap",
+    "tobi": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "lina",
+    "poppy",
+    "dot",
+    "rosie",
+    "tobi"
+   ],
+   "text": "Flap, flap, up and down! Little yellow dino, flutter down!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "poppy": "dance",
+    "dot": "dance",
+    "rosie": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Flap your arms like wings! Flap, flap, flap!",
+   "act": "cheer",
+   "also": {
+    "poppy": "cheer",
+    "dot": "cheer",
+    "rosie": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "FLAP",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "poppy",
+   "text": "It fluttered down into my arms! The YELLOW baby pterodactyl!",
+   "found": "babydino_yellow",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Four again! Green, blue, purple and yellow!",
+   "act": "cheer",
+   "also": {
+    "poppy": "cheer",
+    "dot": "cheer",
+    "rosie": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "4",
+   "sfx": "success"
+  },
+  {
+   "who": "lina",
+   "text": "Yellow, like the sun! Can you say yellow?",
+   "act": "point",
+   "cam": "host",
+   "card": "YELLOW",
+   "gap_after": 1.4,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Now we need my orange brother. And he's in the cave. The dark cave.",
+   "act": "wobble",
+   "cam": "cu:dot",
+   "face": "surprised"
+  },
+  {
+   "who": [
+    "lina",
+    "dot",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "The big cave. It's so dark inside.",
+   "act": "walk",
+   "also": {},
+   "place": "cave",
+   "title": "The Dark\nCave!",
+   "cam": "group",
+   "chapter": "The Dark Cave!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "Listen! A tiny little rawr. The orange baby is hiding deep in the cave!",
+   "find": {
+    "pic": "babydino_orange",
+    "x": 0.29,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "tobi",
+   "text": "Mama is waiting. This is the very last baby!",
+   "waiting": true,
+   "cam": "kids",
+   "pic": "mama_dino"
+  },
+  {
+   "who": "dot",
+   "text": "I'm scared of the dark. What if it's spooky in there?",
+   "act": "wobble",
+   "cam": "cu:dot"
+  },
+  {
+   "who": "lina",
+   "text": "Look, Dot. Shiny crystals are glowing inside. Purple and blue. It's not so dark!",
+   "act": "point",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": "lina",
+   "text": "Count the glowing crystals! One, two, three, four, five!",
+   "act": "count",
+   "cam": "host",
+   "card": "5",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "I'll throw you my glowing ball, Dot. Catch! Now you have a light!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "fizz",
+    "to": "dot",
+    "pic": "ball"
+   }
+  },
+  {
+   "who": "dot",
+   "text": "Got it. Okay. I'll try. Will you hold my hand, Rosie?",
+   "act": "catch",
+   "cam": "cu:dot"
+  },
+  {
+   "who": "lina",
+   "text": "Tiptoe in with Dot, and say it: I am brave!",
+   "act": "march",
+   "also": {
+    "dot": "march",
+    "tobi": "march",
+    "rosie": "march",
+    "fizz": "march"
+   },
+   "cam": "group",
+   "card": "BRAVE",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "I found you, little brother! You were scared of the dark too, huh? I've got you!",
+   "found": "babydino_orange",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "dot",
+   "text": "I went in the dark cave! I'm a brave big brother!",
+   "beat": "payoff",
+   "act": "yay",
+   "also": {
+    "dot": "yay",
+    "tobi": "yay",
+    "rosie": "yay",
+    "fizz": "yay"
+   },
+   "sfx": "success",
+   "cam": "kids",
+   "fx": "stars"
+  },
+  {
+   "who": "lina",
+   "text": "Dot! You were scared, and you did it anyway. That's brave!",
+   "act": "cheer",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": "lina",
+   "text": "Brave song! Stomp for Dot!",
+   "act": "clap",
+   "also": {
+    "dot": "clap",
+    "tobi": "clap",
+    "rosie": "clap",
+    "fizz": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "lina",
+    "dot",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Stomp, stomp, into the dark! Dot was brave, he's got a big heart!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "dot": "dance",
+    "tobi": "dance",
+    "rosie": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "lina",
+   "text": "Five baby dinos! We found them all! Let's take them home to Mama!",
+   "act": "cheer",
+   "also": {
+    "dot": "cheer",
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "group",
+   "card": "5",
+   "fx": "confetti"
+  },
+  {
+   "who": [
+    "lina",
+    "dot",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Here's the nest at sunset. Mama, look!",
+   "act": "walk",
+   "also": {},
+   "place": "home",
+   "title": "Home Again!",
+   "cam": "group",
+   "chapter": "Home Again!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "dot",
+   "text": "Mama says rawr! Thank you, friends!",
+   "act": "giggle",
+   "cam": "cu:dot",
+   "pic": "mama_dino",
+   "fx": "hearts"
+  },
+  {
+   "who": "lina",
+   "text": "Let's count the baby dinos home with our counting song! Hold up your fingers!",
+   "act": "count",
+   "also": {
+    "dot": "count",
+    "tobi": "count",
+    "rosie": "count",
+    "fizz": "count"
+   },
+   "cam": "group",
+   "chapter": "Counting song",
+   "your_turn": true,
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "lina",
+    "dot",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "One little dino, two little dinos, three little dinos, rawr! Four little dinos, five little dinos, five little dinos, rawr! Hold up your fingers, one to five. Home in the nest, they're all inside. One, two, three, four, five. Five baby dinos, rawr, rawr, rawr!",
+   "chant": true,
+   "song": "toddler_find5/video02_dinos/songs/song_c_count.mp3",
+   "song_bpm": 96,
+   "act": "dance",
+   "also": {
+    "dot": "dance",
+    "tobi": "dance",
+    "rosie": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "one": "1",
+    "two": "2",
+    "three": "3",
+    "four": "4",
+    "five": "5"
+   }
+  },
+  {
+   "who": "lina",
+   "text": "Let's sit and rest. Take a big breath in... and out.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "chapter": "Quiet time and goodbye",
+   "gap_after": 1.6
+  },
+  {
+   "who": "tobi",
+   "text": "Green T-rex, in the ferns.",
+   "act": "count",
+   "cam": "kids",
+   "calm": true,
+   "pic": "babydino_green"
+  },
+  {
+   "who": "rosie",
+   "text": "Blue triceratops, on the stepping stones.",
+   "act": "giggle",
+   "cam": "kids",
+   "calm": true,
+   "pic": "babydino_blue"
+  },
+  {
+   "who": "dot",
+   "text": "Purple long-neck, in the tall trees. Just like me!",
+   "act": "giggle",
+   "cam": "cu:dot",
+   "calm": true,
+   "pic": "babydino_purple"
+  },
+  {
+   "who": "lina",
+   "text": "Yellow pterodactyl, on the high cliff.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "pic": "babydino_yellow"
+  },
+  {
+   "who": "dot",
+   "text": "And orange stegosaurus, in the dark cave. I was scared, but I tried. I'm brave!",
+   "act": "hands_up",
+   "cam": "cu:dot",
+   "calm": true,
+   "card": "BRAVE",
+   "pic": "babydino_orange"
+  },
+  {
+   "who": "lina",
+   "text": "Say it with Dot, nice and proud. I am brave!",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "card": "BRAVE",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "Next time... I'm learning big-kid habits! Washing hands, brushing teeth, and the potty!",
+   "act": "cheer",
+   "cam": "kids",
+   "teaser": true
+  },
+  {
+   "who": "lina",
+   "text": "Wave goodbye with us! Let's sing our goodbye song!",
+   "act": "wave",
+   "also": {
+    "dot": "wave",
+    "tobi": "wave",
+    "rosie": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "lina",
+    "dot",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Bye bye, bye bye, see you soon! Bye bye, bye bye, rawr rawr roo!",
+   "chant": true,
+   "act": "wave",
+   "also": {
+    "dot": "wave",
+    "tobi": "wave",
+    "rosie": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "lina",
+    "dot",
+    "tobi",
+    "rosie",
+    "fizz"
+   ],
+   "text": "Bye bye, friends! See you next time!",
+   "act": "wave",
+   "also": {
+    "dot": "wave",
+    "tobi": "wave",
+    "rosie": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "endcard": "Bye bye!\nSee you next time!",
+   "sfx": "success"
+  }
+ ],
+ "learn": [
+  "dinosaur",
+  "roar",
+  "count",
+  "colours",
+  "big",
+  "brave"
+ ]
+}

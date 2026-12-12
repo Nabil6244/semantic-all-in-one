@@ -1,0 +1,231 @@
+{
+ "timeline": "cartoon2d/build/find5_ep09_zoo/audio/timeline.json",
+ "build": "cartoon2d/build/find5_ep09_zoo",
+ "name": "find5_ep09_zoo",
+ "host": "molly",
+ "kids": [
+  "tobi",
+  "rosie"
+ ],
+ "start_place": "gate",
+ "places": {
+  "gate": {
+   "background": "cartoon2d/art/bg/find5e9_gate.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "rosie": 0.3687,
+    "tobi": 0.5186,
+    "nia": 0.6972,
+    "pip": 0.8791,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "fizz": -0.7,
+    "dot": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "lions": {
+   "background": "cartoon2d/art/bg/find5e9_lions.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "rosie": 0.4254,
+    "tobi": 0.632,
+    "dot": 0.8622,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "fizz": 1.8499999999999999,
+    "pip": -1.0,
+    "bobo": 2.15
+   }
+  },
+  "elephants": {
+   "background": "cartoon2d/art/bg/find5e9_elephants.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "rosie": 0.3602,
+    "nia": 0.527,
+    "fizz": 0.714,
+    "pip": 0.8791,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "tobi": -0.7,
+    "dot": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "giraffes": {
+   "background": "cartoon2d/art/bg/find5e9_giraffes.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "rosie": 0.4085,
+    "poppy": 0.6236,
+    "dot": 0.8622,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "tobi": -0.7,
+    "fizz": 1.8499999999999999,
+    "pip": -1.0,
+    "bobo": 2.15
+   }
+  },
+  "monkeys": {
+   "background": "cartoon2d/art/bg/find5e9_monkeys.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "rosie": 0.4156,
+    "tobi": 0.7475,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "fizz": 1.8499999999999999,
+    "pip": -1.0,
+    "dot": 2.15,
+    "bobo": -1.2999999999999998
+   }
+  },
+  "penguins": {
+   "background": "cartoon2d/art/bg/find5e9_penguins.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "rosie": 0.356,
+    "nia": 0.5186,
+    "pip": 0.6879,
+    "poppy": 0.8572,
+    "lina": -0.4,
+    "tobi": 1.5499999999999998,
+    "fizz": -0.7,
+    "dot": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "station": {
+   "background": "cartoon2d/art/bg/find5e9_station.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "rosie": 0.3644,
+    "tobi": 0.5101,
+    "dot": 0.6794,
+    "fizz": 0.8656,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "pip": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "picnic": {
+   "background": "cartoon2d/art/bg/find5e9_picnic.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "rosie": 0.3585,
+    "nia": 0.5236,
+    "dot": 0.7123,
+    "pip": 0.8791,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "tobi": -0.7,
+    "fizz": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  }
+ },
+ "cast": {
+  "lina": {
+   "dir": "cartoon2d/cast/lina",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl"
+  },
+  "molly": {
+   "dir": "cartoon2d/cast/molly",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl",
+   "hop": 0.1,
+   "listen": 3.0
+  },
+  "nia": {
+   "dir": "cartoon2d/cast/nia",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sl"
+  },
+  "poppy": {
+   "dir": "cartoon2d/cast/poppy",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  },
+  "tobi": {
+   "dir": "cartoon2d/cast/tobi",
+   "height": 0.4,
+   "tilt": 0.9,
+   "hold_side": "sr"
+  },
+  "rosie": {
+   "dir": "cartoon2d/cast/rosie",
+   "height": 0.38,
+   "tilt": 0.9,
+   "hold_side": "sl"
+  },
+  "fizz": {
+   "dir": "cartoon2d/cast/fizz",
+   "height": 0.5,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "pip": {
+   "dir": "cartoon2d/cast/pip",
+   "height": 0.42,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "dot": {
+   "dir": "cartoon2d/cast/dot",
+   "height": 0.52,
+   "tilt": 0.6,
+   "hold_side": "sl"
+  },
+  "bobo": {
+   "dir": "cartoon2d/cast/bobo",
+   "height": 0.56,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  }
+ },
+ "music": {
+  "gate": "sunny",
+  "lions": "sunny",
+  "elephants": "sunny",
+  "giraffes": "sunny",
+  "monkeys": "sunny",
+  "penguins": "sunny",
+  "station": "sunny",
+  "picnic": "calm"
+ },
+ "props": [
+  "cartoon2d/art/props"
+ ],
+ "script": "cartoon2d/scenes/find5_ep09_zoo.json",
+ "storycheck": true,
+ "adventure": true,
+ "goal": {
+  "pic": "zoobaby",
+  "n": 5
+ },
+ "hero": "rosie",
+ "giver": "find5_zoomap",
+ "collection": false,
+ "rules": {
+  "max_stay": 240
+ }
+}

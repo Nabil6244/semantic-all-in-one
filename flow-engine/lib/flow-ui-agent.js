@@ -392,7 +392,9 @@ async function agentRefusals(page, marker) {
 export async function agentStillBusy(page) {
   return bounded(
     page.evaluate(() => {
-      const text = (document.body?.innerText || "").slice(0, 20000);
+      // "Show thinking" is a link under every finished agent reply (live 2026-12-11): it is not work in progress, and read as
+      // "Thinking" it kept every request "busy" until its whole timeout.
+      const text = (document.body?.innerText || "").slice(0, 20000).replace(/show thinking/gi, "");
       if (/\bThinking\b|\bGenerating\b/i.test(text)) return true;
       // Stop replaces Start generation while a run is in flight (aria-label or visible label).
       // Material icon ligature on that button is "stop" while busy and "arrow_forward" when idle
@@ -441,6 +443,48 @@ async function unusualShown(page, marker = "") {
   })), PAGE_CALL_TIMEOUT_MS, null);
   return got ? unusualIn({ ...got, marker }) : false;
 }
+/**
+ * Flow's agent now paints with Nano Banana 3 (live 2026-12-11, Accounts 3-6), which has a small daily quota. When a batch asks for
+ * more pictures than are left, the agent answers with a choice card and waits for a click:
+ *   "You requested 4 images, but 🍌 Nano Banana 3 has 1 image left ... choose an option below."
+ *   ○ Generate 1 image with 🍌 Nano Banana 3   ○ Switch to 🍌 Nano Banana 2.1   ○ Switch to 🍌 Nano Banana 2 Lite
+ * Nothing was ever clicked, so every request sat out its whole timeout with no pictures. Reads the cards after our message
+ * (the last part of the page when our message is not found) and says which option makes the WHOLE batch:
+ * Nano Banana 2.1 (free) first, else 2 Lite, else Nano Banana 3 when its quota covers the request. null when no option makes every picture.
+ */
+export const QUOTA_CARD_RX = /You requested (\d+) images?\b/gi;
+export function quotaCardsIn(body, marker = "") {
+  const t = String(body || "");
+  const at = marker ? t.lastIndexOf(marker) : -1;
+  const tail = at >= 0 ? t.slice(at + marker.length) : t.slice(-6000);
+  const cards = [...tail.matchAll(QUOTA_CARD_RX)];
+  if (!cards.length) return { count: 0, choice: null, markerFound: at >= 0 };
+  const last = cards[cards.length - 1];
+  const card = tail.slice(last.index, last.index + 1200);
+  const requested = Number(last[1]) || 0;
+  const generate = card.match(/Generate (\d+) images? with\s*\S*\s*(Nano Banana[^\n]*)/i);
+  const options = [];
+  // Nano Banana 2.1 is free: always first (owner, 2026-12-12). Then 2 Lite; Nano Banana 3 only when neither is offered.
+  if (/Switch to\s*\S*\s*Nano Banana 2\.1/i.test(card)) options.push({ label: "nano_banana_2_1", rx: /Switch to\s*\S*\s*Nano Banana 2\.1/i });
+  if (/Switch to\s*\S*\s*Nano Banana 2 Lite/i.test(card)) options.push({ label: "nano_banana_2_lite", rx: /Switch to\s*\S*\s*Nano Banana 2 Lite/i });
+  if (generate && Number(generate[1]) >= requested) options.push({ label: "generate", rx: /Generate \d+ images? with/i });
+  return { count: cards.length, requested, choice: options[0] || null, options, markerFound: at >= 0 };
+}
+
+/** Clicks one option of the newest quota card ("Switch to 🍌 Nano Banana 2.1" ...). True when something was clicked. */
+async function clickQuotaOption(page, rx) {
+  const tries = [
+    page.locator('button, [role="radio"], [role="button"], [role="option"], label, li').filter({ hasText: rx }).last(),
+    page.getByText(rx).last(),
+  ];
+  for (const loc of tries) {
+    if ((await bounded(loc.count(), PAGE_CALL_TIMEOUT_MS, 0)) === 0) continue;
+    const ok = await bounded(loc.click({ timeout: PAGE_CALL_TIMEOUT_MS }).then(() => true, () => false), PAGE_CALL_TIMEOUT_MS + 1000, false);
+    if (ok) return true;
+  }
+  return false;
+}
+
 export const REPLY_GROWTH_CHARS = 40;
 export function agentLooksDead({ sinceClickMs, everBusy, tiles, replyGrowth, noActivityMs = NO_ACTIVITY_MS }) {
   if (everBusy || tiles > 0) return false;
@@ -609,7 +653,7 @@ export async function generateAgentBatchViaUI(page, {
     // Flow's agent-only layout (2026-11-21) defaults to "Confirm before generating: Always": the agent lists its plan and waits
     // for a yes, so a pasted scene list made nothing until the reply timed out and every scene fell back to one-by-one stills.
     diag.stage = "agent_confirm_never";
-    diag.agentConfirm = await bounded(setAgentConfirmNever(page), 12000, "timeout").catch((e) => `error: ${e?.message || e}`);
+    diag.agentConfirm = await bounded(setAgentConfirmNever(page), 20000, "timeout").catch((e) => `error: ${e?.message || e}`);
 
     if (referenceImages && referenceImages.length) {
       diag.stage = "attaching_references";
@@ -706,6 +750,7 @@ export async function generateAgentBatchViaUI(page, {
     let everBusy = false;
     let replyBase = null;
     let replyGrowth = null;
+    let quotaAnswered = 0;
     while (Date.now() < deadline && !shouldStop?.()) {
       // The whole gallery, not just the rendered window: new tiles below it were invisible and the wait ended early.
       const urls = await collectAllStillUrls(page);
@@ -728,6 +773,24 @@ export async function generateAgentBatchViaUI(page, {
         if (agentLooksDead({ sinceClickMs: Date.now() - diag.generationClickedAt, everBusy, tiles: ordered.length, replyGrowth, noActivityMs })) {
           diag.noActivity = true;      // never started: its scenes go on now (see agent-runner noPictureAnywhere)
           break;
+        }
+      }
+      if (ordered.length < n && !busy) {
+        // A Nano Banana 3 quota card waits for a click: answer each new one once (see quotaCardsIn).
+        const body = await bounded(page.evaluate(() => document.body?.innerText || ""), PAGE_CALL_TIMEOUT_MS, null);
+        const q = body == null ? null : quotaCardsIn(body, marker);
+        // Our message not found on the page (Account 3's layout): only a card asking for exactly this batch's count is ours.
+        if (q && q.count > quotaAnswered && (q.markerFound || q.requested === n)) {
+          quotaAnswered = q.count;
+          diag.quotaCards = (diag.quotaCards || []).concat({ requested: q.requested, options: q.options.map((o) => o.label), choice: q.choice?.label || null });
+          const clicked = q.choice ? await clickQuotaOption(page, q.choice.rx) : false;
+          diag.quotaCards[diag.quotaCards.length - 1].clicked = clicked;
+          if (!clicked) {
+            diag.quotaBlocked = true;      // no option makes the pictures: hand the scenes on now, not after the whole wait
+            break;
+          }
+          lastNewAt = Date.now();
+          everBusy = true;                 // the agent works on after the click: never "dead" because of the card
         }
       }
       if (!ordered.length && Date.now() - diag.generationClickedAt > 3000 && (await unusualShown(page, marker))) {
@@ -778,6 +841,8 @@ export async function generateAgentBatchViaUI(page, {
             ? "refused"
             : diag.unusual
               ? "unusual_activity"
+            : diag.quotaBlocked
+              ? "quota_blocked"
             : shouldStop?.()
               ? "stopped"
               : diag.noActivity

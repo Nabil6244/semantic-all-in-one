@@ -1,0 +1,231 @@
+{
+ "timeline": "cartoon2d/build/find5_ep05_fruits/audio/timeline.json",
+ "build": "cartoon2d/build/find5_ep05_fruits",
+ "name": "find5_ep05_fruits",
+ "host": "molly",
+ "kids": [
+  "tobi",
+  "rosie"
+ ],
+ "start_place": "kitchen",
+ "places": {
+  "kitchen": {
+   "background": "cartoon2d/art/bg/find5e5_kitchen.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.383,
+    "rosie": 0.5439,
+    "dot": 0.7081,
+    "pip": 0.8791,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "tobi": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "market": {
+   "background": "cartoon2d/art/bg/find5e5_market.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.3706,
+    "nia": 0.5478,
+    "poppy": 0.7334,
+    "tobi": 0.8938,
+    "lina": -0.4,
+    "rosie": 1.5499999999999998,
+    "pip": -0.7,
+    "dot": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "vegpatch": {
+   "background": "cartoon2d/art/bg/find5e5_vegpatch.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.383,
+    "dot": 0.5675,
+    "rosie": 0.7318,
+    "pip": 0.8791,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "tobi": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "berries": {
+   "background": "cartoon2d/art/bg/find5e5_berries.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.4287,
+    "nia": 0.6641,
+    "tobi": 0.8825,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "rosie": -0.7,
+    "pip": 1.8499999999999999,
+    "dot": -1.0,
+    "bobo": 2.15
+   }
+  },
+  "bananas": {
+   "background": "cartoon2d/art/bg/find5e5_bananas.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.3706,
+    "poppy": 0.5478,
+    "dot": 0.7284,
+    "pip": 0.887,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "tobi": -0.7,
+    "rosie": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "greenhouse": {
+   "background": "cartoon2d/art/bg/find5e5_greenhouse.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.431,
+    "rosie": 0.6399,
+    "nia": 0.8572,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "tobi": -0.7,
+    "pip": 1.8499999999999999,
+    "dot": -1.0,
+    "bobo": 2.15
+   }
+  },
+  "vineyard": {
+   "background": "cartoon2d/art/bg/find5e5_vineyard.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.3706,
+    "tobi": 0.5225,
+    "dot": 0.6777,
+    "poppy": 0.8583,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "rosie": -0.7,
+    "pip": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  },
+  "home": {
+   "background": "cartoon2d/art/bg/find5e5_picnic.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "fizz": 0.372,
+    "rosie": 0.5219,
+    "dot": 0.6752,
+    "nia": 0.8572,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "tobi": -0.7,
+    "pip": 1.8499999999999999,
+    "bobo": -1.0
+   }
+  }
+ },
+ "cast": {
+  "lina": {
+   "dir": "cartoon2d/cast/lina",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl"
+  },
+  "molly": {
+   "dir": "cartoon2d/cast/molly",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl",
+   "hop": 0.1,
+   "listen": 3.0
+  },
+  "nia": {
+   "dir": "cartoon2d/cast/nia",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sl"
+  },
+  "poppy": {
+   "dir": "cartoon2d/cast/poppy",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  },
+  "tobi": {
+   "dir": "cartoon2d/cast/tobi",
+   "height": 0.4,
+   "tilt": 0.9,
+   "hold_side": "sr"
+  },
+  "rosie": {
+   "dir": "cartoon2d/cast/rosie",
+   "height": 0.38,
+   "tilt": 0.9,
+   "hold_side": "sl"
+  },
+  "fizz": {
+   "dir": "cartoon2d/cast/fizz",
+   "height": 0.5,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "pip": {
+   "dir": "cartoon2d/cast/pip",
+   "height": 0.42,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "dot": {
+   "dir": "cartoon2d/cast/dot",
+   "height": 0.52,
+   "tilt": 0.6,
+   "hold_side": "sl"
+  },
+  "bobo": {
+   "dir": "cartoon2d/cast/bobo",
+   "height": 0.56,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  }
+ },
+ "music": {
+  "kitchen": "sunny",
+  "market": "sunny",
+  "vegpatch": "sunny",
+  "berries": "sunny",
+  "bananas": "sunny",
+  "greenhouse": "sunny",
+  "vineyard": "sunny",
+  "home": "calm"
+ },
+ "props": [
+  "cartoon2d/art/props"
+ ],
+ "script": "cartoon2d/scenes/find5_ep05_fruits.json",
+ "storycheck": true,
+ "adventure": true,
+ "goal": {
+  "pic": "rainbowfood",
+  "n": 5
+ },
+ "hero": "fizz",
+ "giver": "find5_basket",
+ "collection": false,
+ "rules": {
+  "max_stay": 240
+ }
+}

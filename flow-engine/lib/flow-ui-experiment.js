@@ -736,14 +736,43 @@ const confirmNeverDone = new WeakMap();
 export async function setAgentConfirmNever(page, { timeoutMs = 6000 } = {}) {
   const where = (() => { try { return String(page.url() || "").split("?")[0]; } catch { return ""; } })();
   if (where && confirmNeverDone.get(page) === where) return "cached";
-  const result = await setAgentConfirmNeverNow(page, { timeoutMs });
+  const { result, images } = await setAgentConfirmNeverNow(page, { timeoutMs });
   if (where && (result === "set" || result === "already")) confirmNeverDone.set(page, where);
-  return result;
+  return images ? `${result}; images ${images}` : result;
+}
+
+/**
+ * Agent settings → Image defaults (live 2026-12-12, Account 4): Model (Nano Banana 2 Lite / 2.1 / 3), aspect ratio, number of
+ * outputs. Flow's default was Nano Banana 3 with x2 outputs: NB3 spends a small daily quota and then stops every batch with a
+ * "which model?" card, and x2 paints two pictures per scene. The owner wants Nano Banana 2.1 (free) and one picture per scene.
+ * Returns e.g. "2.1 x1", or what could not be found.
+ */
+export const AGENT_IMAGE_MODEL_RX = /^\W*Nano Banana 2\.1\s*$/;
+async function setAgentImageDefaults(page, { timeoutMs = 4000 } = {}) {
+  const open = page.locator("button").filter({ hasText: /Image defaults/ }).first();
+  if (!(await open.isVisible().catch(() => false))) return "no_image_defaults";
+  await open.click();
+  const got = [];
+  const model = page.getByText(AGENT_IMAGE_MODEL_RX).first();
+  if (await model.waitFor({ state: "visible", timeout: timeoutMs }).then(() => true, () => false)) {
+    await model.click().catch(() => {});
+    got.push("2.1");
+  } else got.push("model_not_found");
+  const one = page.locator('button[role="radio"]').filter({ hasText: /^\s*x1\s*$/ }).first();
+  if (await one.isVisible().catch(() => false)) {
+    if ((await one.getAttribute("aria-checked").catch(() => null)) !== "true") await one.click().catch(() => {});
+    got.push("x1");
+  } else got.push("outputs_not_found");
+  await page.waitForTimeout(400);
+  const back = page.locator('button[aria-label="Back"]').first();      // back to Agent settings
+  if (await back.isVisible().catch(() => false)) await back.click().catch(() => {});
+  await page.waitForTimeout(400);
+  return got.join(" ");
 }
 
 async function setAgentConfirmNeverNow(page, { timeoutMs = 6000 } = {}) {
   const open = page.locator('button[aria-label="Agent settings"]').first();
-  if (!(await open.isVisible().catch(() => false))) return "not_found";
+  if (!(await open.isVisible().catch(() => false))) return { result: "not_found" };
   await open.click();
   const never = page.locator('button[role="radio"]').filter({ hasText: /^\s*Never/ }).first();
   let result = "not_found";
@@ -751,12 +780,13 @@ async function setAgentConfirmNeverNow(page, { timeoutMs = 6000 } = {}) {
     if ((await never.getAttribute("aria-checked").catch(() => null)) === "true") result = "already";
     else { await never.click(); result = "set"; }
   }
+  const images = await setAgentImageDefaults(page).catch((e) => `error: ${e?.message || e}`);
   // Back to the chat (the panel's own back arrow; Escape as a fallback).
   const back = page.locator('button[aria-label="Back"], button:has-text("arrow_back")').first();
   if (await back.isVisible().catch(() => false)) await back.click().catch(() => {});
   else await page.keyboard.press("Escape").catch(() => {});
   await page.waitForTimeout(600);
-  return result;
+  return { result, images };
 }
 
 export function agentPromptFor(prompt, mode, { references = 0 } = {}) {

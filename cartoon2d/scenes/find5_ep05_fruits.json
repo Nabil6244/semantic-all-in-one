@@ -1,0 +1,1384 @@
+{
+ "voices": {
+  "lina": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+0Hz"
+  },
+  "molly": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
+  "nia": {
+   "voice": "en-US-AnaNeural",
+   "rate": "-2%",
+   "pitch": "-6Hz"
+  },
+  "poppy": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+2%",
+   "pitch": "+4Hz"
+  },
+  "tobi": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+8%",
+   "pitch": "-16Hz"
+  },
+  "rosie": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+6%",
+   "pitch": "+10Hz"
+  },
+  "fizz": {
+   "voice": "en-US-GuyNeural",
+   "rate": "+4%",
+   "pitch": "+18Hz"
+  },
+  "pip": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+10%",
+   "pitch": "-24Hz"
+  },
+  "dot": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-6%",
+   "pitch": "+8Hz"
+  },
+  "bobo": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-4%",
+   "pitch": "+14Hz"
+  }
+ },
+ "bpm": 104,
+ "lead_in": 0.6,
+ "gap": 0.45,
+ "tail": 22.0,
+ "lines": [
+  {
+   "who": "fizz",
+   "text": "Picnic day! Picnic day! I'm so hungry!",
+   "act": "jump",
+   "place": "kitchen",
+   "cam": "cu:fizz",
+   "sfx": "whoosh",
+   "pic": "find5_basket",
+   "chapter": "Picnic day"
+  },
+  {
+   "who": "molly",
+   "text": "Our rainbow basket is empty! Let's find five rainbow foods for a rainbow fruit salad!",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_basket",
+   "goal": true
+  },
+  {
+   "who": "rosie",
+   "text": "One food for every colour! Red, orange, yellow, green and purple!",
+   "act": "point",
+   "cam": "kids",
+   "card": "1 2 3 4 5"
+  },
+  {
+   "who": "fizz",
+   "text": "I want the biggest rainbow salad ever! With sweet strawberries and bananas!",
+   "beat": "want",
+   "act": "cheer",
+   "cam": "kids"
+  },
+  {
+   "who": "fizz",
+   "text": "But not green food. Broccoli looks like scary little trees! I'm not eating trees!",
+   "beat": "want",
+   "act": "wobble",
+   "face": "surprised",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "New foods can feel a bit scary, Fizz. We can try them one little step at a time.",
+   "act": "open",
+   "cam": "host",
+   "card": "TRY"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "pip"
+   ],
+   "text": "Rainbow picnic! Let's go!",
+   "act": "yay",
+   "also": {
+    "fizz": "yay",
+    "rosie": "yay",
+    "dot": "yay",
+    "pip": "yay"
+   },
+   "cam": "group",
+   "title": "Rainbow\nPicnic!",
+   "fx": "confetti",
+   "sfx": "success",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "Clap along with our hello song!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "rosie": "clap",
+    "dot": "clap",
+    "pip": "clap"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "chapter": "Hello song",
+   "gap_after": 0.4
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "pip"
+   ],
+   "text": "Hello, hello, how do you do? Red and yellow, green and blue!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "rosie": "dance",
+    "dot": "dance",
+    "pip": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Hi friends! I'm Ms Molly!",
+   "act": "wave",
+   "cam": "host",
+   "gap_after": 0.4
+  },
+  {
+   "who": "fizz",
+   "text": "I'm Fizz! I love sweet things! Yum yum!",
+   "act": "jump",
+   "cam": "cu:fizz"
+  },
+  {
+   "who": "rosie",
+   "text": "I'm Rosie! My favourite colour is red!",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "dot",
+   "text": "I'm Dot! Dinosaurs eat lots of leaves! Munch munch!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "sfx": "boing"
+  },
+  {
+   "who": "pip",
+   "text": "And I'm Pip! I eat flies! Just kidding. Ribbit!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "What's your favourite food? Rub your tummy and say: yum yum yum!",
+   "act": "open",
+   "cam": "host",
+   "card": "YUM",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "pip",
+   "text": "Ooh! Let me carry the basket! Whoa! It's on my head! I'm a basket frog!",
+   "act": "wobble",
+   "cam": "cu:pip",
+   "funny": true,
+   "sfx": "boing",
+   "pic": "find5_basket"
+  },
+  {
+   "who": "rosie",
+   "text": "Silly Pip! Baskets go in your hands!",
+   "act": "laugh",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "To the market! They have every colour there!",
+   "act": "point",
+   "cam": "host"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "nia",
+    "poppy",
+    "tobi"
+   ],
+   "text": "The market! Look at all the colours!",
+   "act": "run",
+   "also": {},
+   "place": "market",
+   "title": "The\nMarket!",
+   "cam": "group",
+   "chapter": "The Market!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "There's a red strawberry! But it's on top of that wobbly tower of crates!",
+   "find": {
+    "pic": "rainbowfood_red",
+    "x": 0.283,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "tobi",
+   "text": "If we pull one crate, they'll all fall down! Crash!",
+   "act": "wobble",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "What colour is a strawberry? Red! Can you point to something red near you?",
+   "act": "point",
+   "cam": "host",
+   "pic": "rainbowfood_red",
+   "card": "RED",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing our rainbow song while Poppy climbs up, very carefully!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "nia": "clap",
+    "poppy": "clap",
+    "tobi": "clap"
+   },
+   "cam": "group",
+   "chapter": "Eat a rainbow song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "nia",
+    "poppy",
+    "tobi"
+   ],
+   "text": "Red and orange, yellow and green, purple too, the best I've seen! Eat a rainbow, every day, yummy colours, hip hooray! Red strawberry, sweet and bright, orange carrot, crunchy bite, yellow banana, green peas, yum, purple grapes in my tum! Red and orange, yellow and green, purple too, the best I've seen! Eat a rainbow, every day, yummy colours, hip hooray!",
+   "chant": true,
+   "song": "toddler_find5/video05_fruits/songs/song_a_rainbow.mp3",
+   "song_bpm": 104,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "nia": "dance",
+    "poppy": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "red": "RED",
+    "orange": "ORANGE",
+    "yellow": "YELLOW",
+    "green": "GREEN",
+    "purple": "PURPLE"
+   }
+  },
+  {
+   "who": "poppy",
+   "text": "Step, step, stretch! Got it! Catch, Fizz!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "poppy",
+    "to": "fizz",
+    "pic": "rainbowfood_red",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "fizz",
+   "text": "A red strawberry! The first rainbow food!",
+   "found": "rainbowfood_red",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "One! Red! Into the rainbow basket it goes!",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "nia": "cheer",
+    "poppy": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "1",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "One food in the rainbow basket! Four to go!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_basket"
+  },
+  {
+   "who": "fizz",
+   "text": "Mmm, can I eat it now? Just a tiny bite?",
+   "act": "giggle",
+   "cam": "cu:fizz",
+   "funny": true
+  },
+  {
+   "who": "nia",
+   "text": "No, Fizz! It's for the picnic! Now we need something orange!",
+   "act": "laugh",
+   "cam": "group"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "dot",
+    "rosie",
+    "pip"
+   ],
+   "text": "The veggie patch! Vegetables grow here!",
+   "act": "run",
+   "also": {},
+   "place": "vegpatch",
+   "title": "Veggie\nPatch!",
+   "cam": "group",
+   "chapter": "Veggie Patch!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "dot",
+   "text": "I see orange! A carrot! But it's stuck deep in the ground!",
+   "find": {
+    "pic": "rainbowfood_orange",
+    "x": 0.289,
+    "y": 0.84,
+    "size": 0.11,
+    "peek": 0.5,
+    "mound": [
+     150,
+     95,
+     50
+    ]
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "fizz",
+   "text": "Carrots are orange, not green. I can be brave with orange! I'll pull it!",
+   "beat": "try",
+   "act": "squat",
+   "cam": "kids"
+  },
+  {
+   "who": "fizz",
+   "text": "Pull, pull! Oof! It won't come out!",
+   "act": "wobble",
+   "cam": "cu:fizz",
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Let's all pull together. Hold on to each other! Line up like a train!",
+   "act": "open",
+   "cam": "group",
+   "card": "TOGETHER",
+   "game": {
+    "type": "train",
+    "who": [
+     "fizz",
+     "dot",
+     "rosie"
+    ],
+    "lines": 4
+   }
+  },
+  {
+   "who": "molly",
+   "text": "Pull with us! Pull, pull, pull! One, two, three, POP!",
+   "act": "hands_up",
+   "also": {
+    "fizz": "hands_up",
+    "dot": "hands_up",
+    "rosie": "hands_up",
+    "pip": "hands_up"
+   },
+   "cam": "group",
+   "card": "PULL",
+   "gap_after": 1.8,
+   "sfx": "pop",
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Pop! An orange carrot! The second rainbow food!",
+   "found": "rainbowfood_orange",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Two! Orange! A crunchy carrot!",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "dot": "cheer",
+    "rosie": "cheer",
+    "pip": "cheer"
+   },
+   "cam": "group",
+   "card": "2",
+   "sfx": "success"
+  },
+  {
+   "who": "rosie",
+   "text": "Carrots go crunch! Let's sing the crunchy song!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "dot": "clap",
+    "rosie": "clap",
+    "pip": "clap"
+   },
+   "cam": "group",
+   "chapter": "Crunch munch song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "dot",
+    "rosie",
+    "pip"
+   ],
+   "text": "Crunch, munch, crunch, munch, yummy, yummy, lunch, lunch! Crunchy carrot, crunch, crunch, crunch! Squishy banana, munch, munch, munch! Juicy orange, slurp, slurp, slurp! Little peas go pop, pop, pop! Crunch, munch, crunch, munch, yummy, yummy, lunch, lunch!",
+   "chant": true,
+   "song": "toddler_find5/video05_fruits/songs/song_b_crunch.mp3",
+   "song_bpm": 108,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "dot": "dance",
+    "rosie": "dance",
+    "pip": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "crunch": "CRUNCH",
+    "munch": "MUNCH",
+    "slurp": "SLURP",
+    "pop": "POP!"
+   }
+  },
+  {
+   "who": "pip",
+   "text": "Crunch, munch! I'm a crunchy frog! Ribbit!",
+   "act": "frog",
+   "cam": "cu:pip",
+   "funny": true
+  },
+  {
+   "who": "dot",
+   "text": "Uh oh. Who is that, in the bushes?",
+   "act": "point",
+   "cam": "cu:dot"
+  },
+  {
+   "who": "fizz",
+   "text": "A cheeky squirrel! It grabbed the strawberry out of the basket and ran away!",
+   "setback": true,
+   "pic": "rainbowfood_red",
+   "act": "hands_up",
+   "face": "surprised",
+   "cam": "group",
+   "sfx": "boing",
+   "lost": "rainbowfood"
+  },
+  {
+   "who": "rosie",
+   "text": "It ran to the strawberry field!",
+   "setback": true,
+   "act": "point",
+   "cam": "group",
+   "sfx": "boing"
+  },
+  {
+   "who": "molly",
+   "text": "Oh dear. Only one food in the basket now. Let's go and ask the squirrel nicely.",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_squirrel"
+  },
+  {
+   "who": "molly",
+   "text": "How do we ask nicely? Say it with me: please!",
+   "act": "open",
+   "cam": "host",
+   "card": "PLEASE",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "nia",
+    "tobi"
+   ],
+   "text": "The strawberry field! Red berries everywhere!",
+   "act": "run",
+   "also": {},
+   "place": "berries",
+   "title": "Straw-\nberries!",
+   "cam": "group",
+   "chapter": "Straw- berries!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "There's the squirrel, up on the wheelbarrow, with our strawberry!",
+   "find": {
+    "pic": "rainbowfood_red",
+    "x": 0.312,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Our rainbow basket needs that red strawberry back!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_basket"
+  },
+  {
+   "who": "tobi",
+   "text": "Please, little squirrel, may we have our strawberry back?",
+   "act": "open",
+   "cam": "kids",
+   "pic": "find5_squirrel"
+  },
+  {
+   "who": "fizz",
+   "text": "Maybe the squirrel is hungry too. What do squirrels like?",
+   "act": "think",
+   "cam": "cu:fizz"
+  },
+  {
+   "who": "molly",
+   "text": "What do squirrels eat? Nuts and fruit! Can you pretend to nibble like a squirrel? Nibble, nibble!",
+   "act": "open",
+   "cam": "host",
+   "pic": "find5_squirrel",
+   "card": "NIBBLE",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "nia",
+   "text": "Let's swap! A juicy apple for the squirrel! Pass it to Tobi!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "nia",
+    "to": "tobi",
+    "pic": "apple",
+    "bounces": 1
+   }
+  },
+  {
+   "who": "tobi",
+   "text": "The squirrel took the apple, and dropped the strawberry! Thank you, squirrel!",
+   "act": "cheer",
+   "cam": "kids"
+  },
+  {
+   "who": "tobi",
+   "text": "The red strawberry is back! Red again!",
+   "found": "rainbowfood_red",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Two again! Red and orange in the basket! Sharing made everyone happy.",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "nia": "cheer",
+    "tobi": "cheer"
+   },
+   "cam": "group",
+   "card": "2",
+   "sfx": "success"
+  },
+  {
+   "who": "tobi",
+   "text": "Sharing song!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "nia": "clap",
+    "tobi": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "nia",
+    "tobi"
+   ],
+   "text": "Share a little, share a lot! Sharing is the best we've got!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "nia": "dance",
+    "tobi": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "poppy",
+    "dot",
+    "pip"
+   ],
+   "text": "The banana grove! Big green leaves!",
+   "act": "run",
+   "also": {},
+   "place": "bananas",
+   "title": "Banana\nGrove!",
+   "cam": "group",
+   "chapter": "Banana Grove!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "poppy",
+   "text": "Yellow bananas! But they're way up at the top of the tree!",
+   "find": {
+    "pic": "rainbowfood_yellow",
+    "x": 0.283,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "pip",
+   "text": "I'll hop up! Boing! Boing! Oh, I'm too little.",
+   "act": "frog",
+   "cam": "cu:pip",
+   "sfx": "boing",
+   "funny": true
+  },
+  {
+   "who": "dot",
+   "text": "I'm the tallest! Let's take the fruit train around the tree to find the low branch!",
+   "act": "cheer",
+   "cam": "group",
+   "game": {
+    "type": "train",
+    "who": [
+     "fizz",
+     "poppy",
+     "dot"
+    ],
+    "lines": 6,
+    "off": true
+   }
+  },
+  {
+   "who": "molly",
+   "text": "Choo choo! Pump your arms like a train! Choo choo!",
+   "act": "march",
+   "also": {
+    "fizz": "march",
+    "poppy": "march",
+    "dot": "march",
+    "pip": "march"
+   },
+   "cam": "group",
+   "card": "CHOO CHOO",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Here's a low branch! Stretch, stretch!",
+   "act": "hands_up",
+   "cam": "cu:dot"
+  },
+  {
+   "who": "dot",
+   "text": "A bunch of yellow bananas! The third rainbow food!",
+   "found": "rainbowfood_yellow",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Three! Yellow! Like the sunshine!",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "poppy": "cheer",
+    "dot": "cheer",
+    "pip": "cheer"
+   },
+   "cam": "group",
+   "card": "3",
+   "sfx": "success"
+  },
+  {
+   "who": "fizz",
+   "text": "Bananas! My favourite! Hello? Is anyone there? Oh, wait. It's a banana, not a phone!",
+   "act": "catch",
+   "cam": "cu:fizz",
+   "funny": true,
+   "sfx": "pop"
+  },
+  {
+   "who": "molly",
+   "text": "Can you peel a pretend banana? Peel, peel, peel, and munch!",
+   "act": "open",
+   "cam": "host",
+   "pic": "rainbowfood_yellow",
+   "card": "PEEL",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "molly",
+   "text": "Three foods in the basket! Red, orange, yellow!",
+   "waiting": true,
+   "act": "point",
+   "cam": "host",
+   "pic": "find5_basket"
+  },
+  {
+   "who": "poppy",
+   "text": "Next is green. Uh oh, Fizz.",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "nia"
+   ],
+   "text": "The greenhouse! Warm and full of green plants!",
+   "act": "run",
+   "also": {},
+   "place": "greenhouse",
+   "title": "Green-\nhouse!",
+   "cam": "group",
+   "chapter": "Green- house!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "Green broccoli! But it's in the tallest pot, up on the shelf!",
+   "find": {
+    "pic": "rainbowfood_green",
+    "x": 0.313,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "fizz",
+   "text": "Broccoli! The scary little trees! I don't want it!",
+   "act": "wobble",
+   "cam": "cu:fizz",
+   "face": "surprised"
+  },
+  {
+   "who": "molly",
+   "text": "You don't have to eat it, Fizz. Can you just look at it? Is it really scary?",
+   "act": "open",
+   "cam": "host",
+   "pic": "rainbowfood_green"
+  },
+  {
+   "who": "fizz",
+   "text": "Okay. I'll just smell it. Sniff, sniff. Hmm. It smells like a garden.",
+   "beat": "try",
+   "act": "think",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Can you sniff like Fizz? Sniff, sniff, sniff!",
+   "act": "open",
+   "cam": "host",
+   "card": "SNIFF",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "Now I'll touch it. It's bumpy, like a little tree. A cute little tree!",
+   "beat": "try",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "nia",
+   "text": "Broccoli makes you strong! Dinosaurs love trees!",
+   "act": "cheer",
+   "cam": "group"
+  },
+  {
+   "who": "rosie",
+   "text": "I'll reach the shelf with the watering can! Got it! Catch, Fizz, gently!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "throw",
+    "from": "rosie",
+    "to": "fizz",
+    "pic": "rainbowfood_green",
+    "bounces": 0
+   }
+  },
+  {
+   "who": "molly",
+   "text": "Help Rosie! Stretch up tall, tall, tall!",
+   "act": "hands_up",
+   "also": {
+    "fizz": "hands_up",
+    "rosie": "hands_up",
+    "nia": "hands_up"
+   },
+   "cam": "group",
+   "card": "TALL",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "I've got it! Green broccoli! The fourth rainbow food!",
+   "found": "rainbowfood_green",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Four! Green! Fizz, you held the broccoli! That's very brave!",
+   "act": "cheer",
+   "also": {
+    "fizz": "cheer",
+    "rosie": "cheer",
+    "nia": "cheer"
+   },
+   "cam": "group",
+   "card": "4",
+   "sfx": "success"
+  },
+  {
+   "who": "nia",
+   "text": "Green song!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "rosie": "clap",
+    "nia": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "nia"
+   ],
+   "text": "Green, green, broccoli trees! Strong and healthy, yes please!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "rosie": "dance",
+    "nia": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "tobi",
+    "dot",
+    "poppy"
+   ],
+   "text": "The vineyard! Lots and lots of grapes!",
+   "act": "run",
+   "also": {},
+   "place": "vineyard",
+   "title": "Grape\nVines!",
+   "cam": "group",
+   "chapter": "Grape Vines!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "Purple grapes! But they're hanging behind the big wooden cart!",
+   "find": {
+    "pic": "rainbowfood_purple",
+    "x": 0.283,
+    "y": 0.66,
+    "size": 0.07
+   },
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "fizz",
+   "text": "The last colour for the rainbow basket! Purple!",
+   "waiting": true,
+   "cam": "cu:fizz",
+   "pic": "find5_basket"
+  },
+  {
+   "who": "poppy",
+   "text": "Let's push the cart together! Push train, go!",
+   "act": "point",
+   "cam": "group",
+   "game": {
+    "type": "train",
+    "who": [
+     "poppy",
+     "dot",
+     "tobi"
+    ],
+    "lines": 4
+   }
+  },
+  {
+   "who": "molly",
+   "text": "Push with your hands! Push, push, push!",
+   "act": "hands_up",
+   "also": {
+    "fizz": "hands_up",
+    "tobi": "hands_up",
+    "dot": "hands_up",
+    "poppy": "hands_up"
+   },
+   "cam": "group",
+   "card": "PUSH",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "tobi",
+   "text": "Purple grapes! The fifth rainbow food!",
+   "found": "rainbowfood_purple",
+   "sfx": "ding_3",
+   "fx": "stars",
+   "act": "point",
+   "cam": "group"
+  },
+  {
+   "who": "molly",
+   "text": "Five! Purple! Let's count the grapes. One, two, three, four, five!",
+   "act": "count",
+   "also": {
+    "fizz": "count",
+    "tobi": "count",
+    "dot": "count",
+    "poppy": "count"
+   },
+   "cam": "group",
+   "card": "5",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "Count with your fingers! One, two, three, four, five!",
+   "act": "count",
+   "cam": "host",
+   "card": "1 2 3 4 5",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Grapes are like little purple balls! Bounce, bounce!",
+   "act": "bounce",
+   "cam": "cu:dot",
+   "funny": true
+  },
+  {
+   "who": "tobi",
+   "text": "Our rainbow basket is full! To the picnic!",
+   "act": "run",
+   "cam": "kids",
+   "pic": "find5_basket"
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "nia"
+   ],
+   "text": "The picnic blanket! Time for our rainbow fruit salad!",
+   "act": "walk",
+   "also": {},
+   "place": "home",
+   "title": "Picnic\nTime!",
+   "cam": "group",
+   "chapter": "Picnic Time!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "Red, orange, yellow, green and purple! All mixed up!",
+   "act": "giggle",
+   "cam": "kids",
+   "pic": "find5_fruitsalad",
+   "fx": "hearts"
+  },
+  {
+   "who": "molly",
+   "text": "Stir the salad with me! Round and round with a big spoon!",
+   "act": "spin",
+   "cam": "host",
+   "pic": "find5_spoon",
+   "card": "STIR",
+   "gap_after": 1.6,
+   "your_turn": true
+  },
+  {
+   "who": "fizz",
+   "text": "Mmm, strawberry! Banana! Grapes! Yum!",
+   "act": "yay",
+   "cam": "cu:fizz"
+  },
+  {
+   "who": "dot",
+   "text": "And broccoli, Fizz? Just a little bite?",
+   "act": "point",
+   "cam": "cu:dot",
+   "pic": "rainbowfood_green"
+  },
+  {
+   "who": "fizz",
+   "text": "Hmm. I smelled it. I touched it. Maybe... just a teeny tiny bite.",
+   "act": "think",
+   "cam": "cu:fizz"
+  },
+  {
+   "who": "molly",
+   "text": "Let's sing the Try a Little Bite song for Fizz!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "rosie": "clap",
+    "dot": "clap",
+    "nia": "clap"
+   },
+   "cam": "group",
+   "chapter": "Try a little bite song",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "nia"
+   ],
+   "text": "Try a little bite, just a little bite, a teeny tiny bite, that's all right! Brave little tummy, give it a go, mmm, yummy! Now I know! Broccoli trees, so green and small, I was scared, but not at all! One little bite, crunch, crunch, yay, I'm brave and strong today! Try a little bite, just a little bite, a teeny tiny bite, that's all right! Brave little tummy, give it a go, mmm, yummy! Now I know!",
+   "chant": true,
+   "song": "toddler_find5/video05_fruits/songs/song_c_bite.mp3",
+   "song_bpm": 96,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "rosie": "dance",
+    "dot": "dance",
+    "nia": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "word_cards": {
+    "bite": "BITE",
+    "brave": "BRAVE",
+    "yummy": "YUMMY!",
+    "crunch": "CRUNCH"
+   }
+  },
+  {
+   "who": "fizz",
+   "text": "Crunch! I ate the broccoli! It's yummy! I'm not scared of green food anymore!",
+   "beat": "payoff",
+   "act": "yay",
+   "also": {
+    "fizz": "yay",
+    "rosie": "yay",
+    "dot": "yay",
+    "nia": "yay"
+   },
+   "sfx": "success",
+   "cam": "kids",
+   "fx": "stars"
+  },
+  {
+   "who": "molly",
+   "text": "Fizz! You were scared, and you tried it anyway. That's brave!",
+   "act": "cheer",
+   "cam": "host",
+   "card": "BRAVE"
+  },
+  {
+   "who": "molly",
+   "text": "Rainbow cheer! Clap for Fizz!",
+   "act": "clap",
+   "also": {
+    "fizz": "clap",
+    "rosie": "clap",
+    "dot": "clap",
+    "nia": "clap"
+   },
+   "cam": "group",
+   "gap_after": 0.4,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "nia"
+   ],
+   "text": "Red, orange, yellow, green, purple too! Fizz ate a rainbow, woo hoo hoo!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "fizz": "dance",
+    "rosie": "dance",
+    "dot": "dance",
+    "nia": "dance"
+   },
+   "cam": "group"
+  },
+  {
+   "who": "nia",
+   "text": "And a glass of orange juice for everyone! Slurp!",
+   "act": "giggle",
+   "cam": "group",
+   "pic": "find5_juice"
+  },
+  {
+   "who": "molly",
+   "text": "Let's sit and rest. Take a big breath in... and out.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "chapter": "Quiet time and goodbye",
+   "gap_after": 1.6
+  },
+  {
+   "who": "rosie",
+   "text": "Red: a strawberry, from the market, and back from the squirrel.",
+   "act": "count",
+   "cam": "kids",
+   "calm": true,
+   "pic": "rainbowfood_red"
+  },
+  {
+   "who": "dot",
+   "text": "Orange: a crunchy carrot, we pulled together.",
+   "act": "giggle",
+   "cam": "cu:dot",
+   "calm": true,
+   "pic": "rainbowfood_orange"
+  },
+  {
+   "who": "nia",
+   "text": "Yellow: bananas, from the tall tree.",
+   "act": "giggle",
+   "cam": "group",
+   "calm": true,
+   "pic": "rainbowfood_yellow"
+  },
+  {
+   "who": "fizz",
+   "text": "Green: broccoli. I smelled it, I touched it, and I tried it!",
+   "act": "hands_up",
+   "cam": "cu:fizz",
+   "calm": true,
+   "card": "TRY",
+   "pic": "rainbowfood_green"
+  },
+  {
+   "who": "molly",
+   "text": "And purple: five little grapes.",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "pic": "rainbowfood_purple"
+  },
+  {
+   "who": "molly",
+   "text": "Say it with Fizz, nice and proud: I can try new food!",
+   "act": "open",
+   "cam": "host",
+   "calm": true,
+   "card": "TRY",
+   "gap_after": 1.8,
+   "your_turn": true
+  },
+  {
+   "who": "dot",
+   "text": "Next time... a visit to the doctor! Don't be scared, it's fun!",
+   "act": "stomp",
+   "cam": "cu:dot",
+   "teaser": true
+  },
+  {
+   "who": "molly",
+   "text": "Wave goodbye with us! Let's sing our goodbye song!",
+   "act": "wave",
+   "also": {
+    "fizz": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "nia": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "nia"
+   ],
+   "text": "Bye bye, bye bye, see you soon! Rainbow food from sun to moon!",
+   "chant": true,
+   "act": "wave",
+   "also": {
+    "fizz": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "nia": "wave"
+   },
+   "cam": "group",
+   "gap_after": 0.6
+  },
+  {
+   "who": [
+    "molly",
+    "fizz",
+    "rosie",
+    "dot",
+    "nia"
+   ],
+   "text": "Bye bye, friends! See you next time!",
+   "act": "wave",
+   "also": {
+    "fizz": "wave",
+    "rosie": "wave",
+    "dot": "wave",
+    "nia": "wave"
+   },
+   "cam": "group",
+   "endcard": "Bye bye!\nSee you next time!",
+   "sfx": "success"
+  }
+ ],
+ "learn": [
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "purple",
+  "rainbow",
+  "try"
+ ]
+}

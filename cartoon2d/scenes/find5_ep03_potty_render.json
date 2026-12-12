@@ -1,0 +1,217 @@
+{
+ "timeline": "cartoon2d/build/find5_ep03_potty/audio/timeline.json",
+ "build": "cartoon2d/build/find5_ep03_potty",
+ "name": "find5_ep03_potty",
+ "host": "molly",
+ "kids": [
+  "tobi",
+  "rosie"
+ ],
+ "start_place": "bedroom",
+ "places": {
+  "bedroom": {
+   "background": "cartoon2d/art/bg/find5e3_bedroom.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "tobi": 0.3678,
+    "rosie": 0.5135,
+    "dot": 0.6794,
+    "fizz": 0.8656,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "pip": 1.8499999999999999
+   }
+  },
+  "bathroom": {
+   "background": "cartoon2d/art/bg/find5e3_bathroom.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "tobi": 0.4254,
+    "rosie": 0.6286,
+    "poppy": 0.8572,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "fizz": -0.7,
+    "pip": 1.8499999999999999,
+    "dot": -1.0
+   }
+  },
+  "kitchen": {
+   "background": "cartoon2d/art/bg/find5e3_kitchen.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "tobi": 0.3538,
+    "nia": 0.5141,
+    "dot": 0.6946,
+    "fizz": 0.8668,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "rosie": -0.7,
+    "pip": 1.8499999999999999
+   }
+  },
+  "playroom": {
+   "background": "cartoon2d/art/bg/find5e3_playroom.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "tobi": 0.3746,
+    "rosie": 0.527,
+    "pip": 0.6828,
+    "dot": 0.8622,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "fizz": 1.8499999999999999
+   }
+  },
+  "garden": {
+   "background": "cartoon2d/art/bg/find5e3_garden.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "tobi": 0.3619,
+    "nia": 0.5304,
+    "fizz": 0.7157,
+    "pip": 0.8791,
+    "lina": -0.4,
+    "poppy": 1.5499999999999998,
+    "rosie": -0.7,
+    "dot": 1.8499999999999999
+   }
+  },
+  "playground": {
+   "background": "cartoon2d/art/bg/find5e3_playground.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "tobi": 0.4258,
+    "rosie": 0.7576,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "fizz": 1.8499999999999999,
+    "pip": -1.0,
+    "dot": 2.15
+   }
+  },
+  "parkloo": {
+   "background": "cartoon2d/art/bg/find5e3_parkloo.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "tobi": 0.4152,
+    "dot": 0.632,
+    "fizz": 0.8656,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "rosie": 1.8499999999999999,
+    "pip": -1.0
+   }
+  },
+  "home": {
+   "background": "cartoon2d/art/bg/find5e3_bedtime.png",
+   "floor_y": 0.9,
+   "spots": {
+    "molly": 0.1681,
+    "tobi": 0.3678,
+    "rosie": 0.5135,
+    "dot": 0.6794,
+    "fizz": 0.8656,
+    "lina": -0.4,
+    "nia": 1.5499999999999998,
+    "poppy": -0.7,
+    "pip": 1.8499999999999999
+   }
+  }
+ },
+ "cast": {
+  "lina": {
+   "dir": "cartoon2d/cast/lina",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl"
+  },
+  "molly": {
+   "dir": "cartoon2d/cast/molly",
+   "height": 0.7,
+   "tilt": 0.35,
+   "hold_side": "sl",
+   "hop": 0.1,
+   "listen": 3.0
+  },
+  "nia": {
+   "dir": "cartoon2d/cast/nia",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sl"
+  },
+  "poppy": {
+   "dir": "cartoon2d/cast/poppy",
+   "height": 0.55,
+   "tilt": 0.5,
+   "hold_side": "sr"
+  },
+  "tobi": {
+   "dir": "cartoon2d/cast/tobi",
+   "height": 0.4,
+   "tilt": 0.9,
+   "hold_side": "sr"
+  },
+  "rosie": {
+   "dir": "cartoon2d/cast/rosie",
+   "height": 0.38,
+   "tilt": 0.9,
+   "hold_side": "sl"
+  },
+  "fizz": {
+   "dir": "cartoon2d/cast/fizz",
+   "height": 0.5,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "pip": {
+   "dir": "cartoon2d/cast/pip",
+   "height": 0.42,
+   "tilt": 0.6,
+   "hold_side": "sr"
+  },
+  "dot": {
+   "dir": "cartoon2d/cast/dot",
+   "height": 0.52,
+   "tilt": 0.6,
+   "hold_side": "sl"
+  }
+ },
+ "music": {
+  "bedroom": "sunny",
+  "bathroom": "sunny",
+  "kitchen": "sunny",
+  "playroom": "sunny",
+  "garden": "sunny",
+  "playground": "sunny",
+  "parkloo": "sunny",
+  "home": "calm"
+ },
+ "props": [
+  "cartoon2d/art/props"
+ ],
+ "script": "cartoon2d/scenes/find5_ep03_potty.json",
+ "storycheck": true,
+ "adventure": true,
+ "goal": {
+  "pic": "goldstar",
+  "n": 5
+ },
+ "hero": "tobi",
+ "giver": "find5_chart",
+ "collection": false,
+ "rules": {
+  "max_stay": 240
+ }
+}
