@@ -461,6 +461,7 @@
     "flow-engine/test/agent-image-detection.test.js": "33234b9987e700d3bff477accf6459b65a879f644a448abf26736e9d70d6a4f0",
     "flow-engine/test/agent-mode.test.js": "330f39ba50b5237ec71b1cd8c135c15933d2f09b8f7f2dde4530ee0ae010e98b",
     "flow-engine/test/agent-pool.test.js": "3c5d8dd04c51cc7cd47bf86fdd93ece09e6720277f00b122434a126d97cfbd9e",
+    "flow-engine/test/agent-quota-card.test.js": "43368aaa4a2af3fa22e9455539f3298de7042e5486b16e39d1e674a16501eb8e",
     "flow-engine/test/agent-refusal.test.js": "d6c83dc711653e0ca059aa55f9326f83a8cc6a124478844c6fb11afc8227fc27",
     "flow-engine/test/agent-video-length.test.js": "4e1b508dd75b37b9f6d25d3fc6d61d59e123dbfa3864ed31d82d5fb105a2e9d1",
     "flow-engine/test/auth-status.test.js": "c4d43a2855489eebdd9563eb2f790f498b9dd384ef9aeb8fb8806641006ad2b6",
