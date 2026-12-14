@@ -54,10 +54,14 @@ def _voice(body, voice_file, edge_voice, log):
     return pv.from_file(voice_file, log=log) if voice_file else pv.edge(body, edge_voice or EDGE_VOICES[0], log=log)
 
 
-def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel, budget=None, my_voice=None, file_vo=None):
+def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel, budget=None, my_voice=None, file_vo=None,
+                metas=None):
     """Host lines spoken by his own Flow clips (Prepper Host's Flow voice), the rest by Edge or his cloned voice.
-    budget: at most this many Flow clips, spent mostly at the start (front_load)."""
+    budget: at most this many Flow clips, spent mostly at the start (front_load).
+    metas: {pack key: host meta} when the CSV names several hosts; each host line is spoken by its row's host."""
     from prepper_host import flowvoice as fv
+    metas = metas or {}
+    m_of = lambda r: metas.get(r.get("host")) or meta      # noqa: E731 - the row's own host (CSV host column), else the main one
     rows2 = fv.split_rows(rows, spec)
     prev_n = None
     for r in rows2:                       # pieces after the first keep only the words (cards stay on the first piece)
@@ -71,8 +75,14 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
         prev_n = r.get("n")
     if budget is not None:
         rows2 = front_load(rows2, rows, spec, budget, log=log)
-    jobs = {fv.clip_key(meta, r["line"]): fv.clip_prompt(meta, r["line"]) for r in rows2 if r.get("say")}
-    stale = [k for k in jobs if flow.have(k, "mp4") and not _host.fresh(flow.have(k, "mp4"), meta)]
+    jobs, job_host = {}, {}
+    for r in rows2:
+        if r.get("say"):
+            mr = m_of(r)
+            k = fv.clip_key(_host.clip_meta(mr), r["line"])
+            jobs[k] = fv.clip_prompt(mr, r["line"]) + (" " + _host.SET_LOCK if mr.get("set_image") else "")
+            job_host[k] = mr
+    stale = [k for k in jobs if flow.have(k, "mp4") and not _host.fresh(flow.have(k, "mp4"), job_host[k])]
     if stale:
         log(f"food files: {len(stale)} host clip(s) were made with an older face/set of the host; they are made again")
     missing = {k: p for k, p in jobs.items() if not flow.have(k, "mp4") or k in stale}
@@ -83,19 +93,34 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     if missing and use_flow and not (cancel and cancel()):
         try:
             with flow.Session(log=log) as fs:
-                fs.clips(missing, refs=_host.refs(meta), cancel=cancel, voice=fv.flow_voice(meta), clip=fv.ONE_CLIP)   # one 5 s Omni clip per line
+                for name in dict.fromkeys(job_host[k]["name"] for k in missing):      # each host's clips with his own pictures and voice
+                    if cancel and cancel():
+                        break
+                    group = {k: p for k, p in missing.items() if job_host[k]["name"] == name}
+                    mh = job_host[next(iter(group))]
+                    if len(metas) > 1:
+                        log(f"food files: {len(group)} clip(s) for host {name}")
+                    fs.clips(group, refs=_host.clip_refs(mh), cancel=cancel, voice=fv.flow_voice(mh), clip=fv.ONE_CLIP)   # one 5 s Omni clip per line
         except Exception as e:  # noqa: BLE001 - a missing clip leaves its line on the Edge voice
             log(f"food files: Flow trouble ({type(e).__name__}: {e}); those lines keep the Edge voice")
-    clips = {k: flow.have(fv.clip_key(meta, r["line"]), "mp4") for k, r in enumerate(rows2) if r.get("say")}
-    clips = {k: v for k, v in clips.items() if v and _host.fresh(v, meta)}     # never a clip with an older face
+    clips = {k: flow.have(fv.clip_key(_host.clip_meta(m_of(r)), r["line"]), "mp4") for k, r in enumerate(rows2) if r.get("say")}
+    clips = {k: v for k, v in clips.items() if v and _host.fresh(v, m_of(rows2[k]))}     # never a clip with an older face
+    cut = [k for k, v in clips.items() if not says_whole(v, rows2[k]["line"])]
+    if cut:      # owner, 2026-12-14: "host's words are cut": Flow ran out of time mid-line; his voice reads it whole instead
+        log(f"food files: {len(cut)} host clip(s) stop before the end of the line; those lines are read whole in his voice "
+            f"over a picture instead of a clip with cut words")
+        for k in cut:
+            clips.pop(k, None)
     left = sum(1 for r in rows2 if r.get("say")) - len(clips)
     if left:
         log(f"food files: {left} host line(s) on the Edge voice (no Flow clip yet; Generate again to retry)")
     cloned = {}
     if file_vo is not None:     # 'My voiceover file': the owner's recording under every line, his clips changed into it
         clips, cloned, sample = fv.with_voiceover_file(rows2, clips, file_vo, log=log, cancel=cancel)
-    else:
-        clips, sample = fv.host_voice(meta, clips, my_voice, log=log, cancel=cancel)   # Flow's voice, or the owner's cloned voice
+    else:     # Flow's voice, or the owner's cloned voice: only the main host's clips (another host keeps his own voice)
+        others = {k: v for k, v in clips.items() if m_of(rows2[k])["name"] != meta["name"]}
+        mine, sample = fv.host_voice(meta, {k: v for k, v in clips.items() if k not in others}, my_voice, log=log, cancel=cancel)
+        clips = dict(others, **mine)
     if sample and file_vo is None and os.environ.get("FOOD_FILES_NO_CLONE") == "1":
         log("food files: voice clone off (FOOD_FILES_NO_CLONE=1); every line without a clip uses the Edge voice")
     elif sample and file_vo is None:
@@ -142,20 +167,25 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
         if not text.strip():
             raise ValueError("no narration: choose a Food Files CSV or a script")
         rows = _rows_from_script(text)
-    meta = _host.load(host or "theo")
+    main_key, metas = csv_hosts(rows, host or "theo", log=log)     # the CSV's host column: which host says each line
+    meta = _host.load(main_key)
     size = size_for(preview)
     if talking in ("flow", "budget", True) and rows:
         rows = host_rhythm(rows, log=log)
 
     # the host pack comes first: every host picture and clip is made from it
-    if (not meta.get("portrait") or not meta.get("set_image")) and use_flow and not (cancel and cancel()):
-        try:
-            with flow.Session(log=log) as fs:
-                meta = _host.make_pack(meta, fs, log=log, cancel=cancel)
-        except Exception as e:  # noqa: BLE001
-            log(f"food files: Flow could not make the host pack yet ({type(e).__name__}: {e})")
-    if use_flow and meta.get("portrait") and not meta.get("set_image"):
-        log("food files: WARNING no host set picture yet, so his clips may each show a different background")
+    metas = {k: (meta if k == main_key else _host.load(k)) for k in metas}
+    for k in list(metas):
+        mk = metas[k]
+        if (not mk.get("portrait") or not mk.get("set_image")) and use_flow and not (cancel and cancel()):
+            try:
+                with flow.Session(log=log) as fs:
+                    metas[k] = _host.make_pack(mk, fs, log=log, cancel=cancel)
+            except Exception as e:  # noqa: BLE001
+                log(f"food files: Flow could not make the host pack of {mk.get('name')} yet ({type(e).__name__}: {e})")
+        if use_flow and metas[k].get("portrait") and not metas[k].get("set_image"):
+            log(f"food files: WARNING no set picture for host {metas[k].get('name')} yet, so his clips may each show a different background")
+    meta = metas.get(main_key) or meta
     stills = talking == "stills"
     budgeted = talking == "budget"
     if stills:
@@ -172,13 +202,13 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
         from prepper_host import flowvoice as fv
         if voice_file and my_voice == fv.VOICEOVER_FILE:     # the owner's own voiceover stays; his clips change into it
             rows, spec, vo = _flow_voice(rows, spec, meta, edge_voice or EDGE_VOICES[0], size, title, use_flow, log, cancel,
-                                         budget=clip_budget if budgeted else None, my_voice=my_voice, file_vo=vo)
+                                         budget=clip_budget if budgeted else None, my_voice=my_voice, file_vo=vo, metas=metas)
         elif voice_file:
             log("food files: your voice file is used as it is, without host clips (pick Host voice: My voiceover file to "
                 "have the host speak in it)")
         else:
             rows, spec, vo = _flow_voice(rows, spec, meta, edge_voice or EDGE_VOICES[0], size, title, use_flow, log, cancel,
-                                         budget=clip_budget if budgeted else None, my_voice=my_voice)
+                                         budget=clip_budget if budgeted else None, my_voice=my_voice, metas=metas)
     if talking not in (True, "stills"):
         n_fit = fit_talk(spec, meta)
         if n_fit:
@@ -299,6 +329,81 @@ OPEN_WORDS = 170          # about the first minute of speech (172 wpm)
 OPEN_GAP = 50             # in it, the host is back on screen at least every ~50 words (~18 s)
 
 
+def says_whole(clip, line, heard=None, length=None):
+    """False when a Flow clip cuts the host's line: the last words of the line are not heard, or he is still speaking when
+    the clip ends. True when it cannot tell (no Whisper): the clip is then used as before."""
+    from prepper_host import flowvoice as fv
+    try:
+        words = fv.heard(clip) if heard is None else heard
+    except Exception:  # noqa: BLE001
+        return True
+    want = [fv._tokn(w) for w in str(line).split() if fv._tokn(w)]
+    if not words or len(want) < 3:
+        return True
+    toks = [w[0] for w in words]
+    tail = want[-2:]
+    import difflib
+    def near(t):
+        return any(t == x or (len(t) > 3 and difflib.SequenceMatcher(None, t, x).ratio() >= 0.75) for x in toks)
+    if not any(near(t) for t in tail):      # neither of his last two words is in the clip: he never got there
+        return False
+    if length is None:
+        length = _clip_len(clip)
+    if length and words[-1][2] >= length - 0.08 and near(want[-1]) is False:
+        return False                        # still talking at the very end of the clip
+    return True
+
+
+def _host_key(name):
+    """A CSV host cell ("Mia", "mia", "Saad Ali") -> the host's pack key, or None when no such host is on this Mac."""
+    raw = str(name or "").strip()
+    if not raw:
+        return None
+    key = re.sub(r"[^a-z0-9]+", "_", raw.lower()).strip("_")
+    if key == "theo" or _host.pack_dir(key).is_dir() or (_host.SHIPPED / key).is_dir():
+        return key
+    for root in (_host.HOSTS, _host.SHIPPED):
+        for d in sorted(root.glob("*")) if root.is_dir() else []:
+            try:
+                nm = json.loads((d / "host.json").read_text(encoding="utf-8")).get("name", "") if (d / "host.json").is_file() else ""
+            except (OSError, ValueError):
+                nm = ""
+            if nm and re.sub(r"\s+", " ", nm).strip().lower() == re.sub(r"\s+", " ", raw).lower():
+                return d.name
+    return None
+
+
+def csv_hosts(rows, default="theo", log=print):
+    """The CSV drives the hosts (owner, 2026-12-14): a `host` column names who says each line, so the CSV decides how many
+    hosts the video has. Rows without a name get the first host the CSV names (the page's host when it names none).
+    Every row gets r["host"] = its pack key. -> (main key, {key: None} of every host used, in order)."""
+    rows = rows or []
+    named, unknown = [], []
+    for r in rows:
+        cell = str(r.get("host") or "").strip()
+        if not cell:
+            continue
+        k = _host_key(cell)
+        if k:
+            named.append(k)
+            r["host"] = k
+        else:
+            if cell not in unknown:
+                unknown.append(cell)
+            r["host"] = ""
+    if unknown:
+        log(f"food files: host(s) not found on this Mac: {', '.join(unknown)} (upload them on the page); "
+            f"their lines go to the main host")
+    main = named[0] if named else (default or "theo")
+    for r in rows:
+        if not r.get("host"):
+            r["host"] = main
+    used = list(dict.fromkeys([main] + named))
+    if len(used) > 1:
+        log(f"food files: {len(used)} hosts from the CSV: {', '.join(used)}")
+    return main, {k: None for k in used}
+
+
 def host_rhythm(rows, log=print):
     """Retention rhythm for host-led films (owner, 2026-11-30): the host's face opens the film, comes back every ~18 s in
     the first minute, and right after every #N item card. Only rows with no card of their own (an empty shot or a plain
@@ -317,7 +422,7 @@ def host_rhythm(rows, log=print):
             cuts = [i + 1 for i, w in enumerate(words[:-4]) if i >= 4 and w[-1:] in (",", "—", ";", ":")]
             if cuts:
                 k = min(cuts, key=lambda i: abs(i - len(words) / 2))
-                head = dict({c: "" for c in first}, line=" ".join(words[:k]), shot="host")
+                head = dict({c: "" for c in first}, line=" ".join(words[:k]), shot="host", host=first.get("host", ""))
                 first["line"] = " ".join(words[k:])
                 rows.insert(0, head)
             else:

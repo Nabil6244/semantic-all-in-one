@@ -1,7 +1,12 @@
 Turn this Food Files script into a Food Files CSV. One row per spoken sentence (or half-sentence when a card should
 change mid-sentence), in order, every word of the script kept exactly (the lines ARE the voiceover).
 
-Columns: line,shot,item,title,name,year,place,visual,stamp,note,rows,source,find,url
+Columns: line,shot,item,title,name,year,place,visual,stamp,note,rows,source,find,url,host
+
+HOSTS: the `host` column says who speaks each line, so the CSV decides how many hosts the video has. Write the host's
+name exactly as on the app's Host list ("Mia", "Theo", an uploaded host). One host = put the name on the first row
+(or leave the column empty to use the page's host). Two or more hosts = name the host on every host row; rows with no
+name are read by the first host named.
 
 REAL FIRST: every item should show the real thing. Give each number row a `find` (the product's real name, as it would
 be titled on Wikimedia Commons: "Everlasting Gobstopper", "black liquorice", "Warheads candy"); photo rows then show a

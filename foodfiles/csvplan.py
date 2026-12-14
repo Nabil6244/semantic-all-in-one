@@ -30,6 +30,8 @@ Columns (only `line` is required; an empty cell = the director decides):
   find    words to search for the REAL thing: a Wikimedia Commons photo for photo / number / headline rows
           ("Wonka Everlasting Gobstopper"), a news / TV video for clip rows ("MythBusters jawbreaker microwave").
           Empty on a photo row = the item's name. Flow paints only what Commons has nothing for.
+  host    who says this line: a host name from the page's Host list ("Mia", "Theo", an uploaded host). The CSV decides
+          how many hosts the video has; empty = the first host the CSV names (or the page's host when it names none)
   url     a real page to screenshot for page / headline rows (a recall notice, a news article); the headline is
           highlighted. No url on a headline row = the typed headline card.
   page    shot=page: the screenshot of `url` in a browser frame, slowly scrolling, the headline highlighted
@@ -66,12 +68,13 @@ CARD_SHOTS = ("title", "number", "next", "photo", "map", "folder", "headline", "
               "timeline", "page", "clip", "compare", "evidence", "symptoms", "states", "browser", "scale", "beforeafter", "tally",
               "scene2d", "calendar", "price", "tag", "ruler", "meter", "xlist")
 PICTURE_SHOTS = ("scene", "split", "pip")
-COLS = ("line", "shot", "item", "title", "name", "year", "place", "visual", "stamp", "note", "rows", "source", "find", "url")
+COLS = ("line", "shot", "item", "title", "name", "year", "place", "visual", "stamp", "note", "rows", "source", "find", "url",
+        "host")      # host: who says this line (a host name on the page's Host list); the CSV decides how many hosts there are
 ALIASES = {"text": "line", "narration": "line", "sentence": "line", "voice": "line", "type": "shot", "layout": "shot",
            "prompt": "visual", "image": "visual", "picture": "visual", "number": "item", "rank": "item", "header": "title",
            "product": "name", "person": "name", "date": "year", "location": "place", "scribble": "note", "card": "rows",
            "items": "rows", "credit": "source", "broll": "visual", "search": "find", "query": "find", "link": "url",
-           "page_url": "url", "website": "url"}
+           "page_url": "url", "website": "url", "presenter": "host", "speaker": "host", "anchor": "host"}
 SHOT_ALIASES = {"broll": "scene", "b-roll": "scene", "picture": "photo", "image": "photo", "countdown": "number",
                 "item": "number", "nextup": "next", "case": "folder", "lawsuit": "folder", "news": "headline",
                 "statement": "quote", "post": "tweet", "stat": "big", "chart": "flow", "steps": "explain",
@@ -213,5 +216,5 @@ def from_plan(spec):
         w.writerow([r.get(c, "") for c in COLS])
     t = spec.get("thumbnail")
     if t:
-        w.writerow(["", "thumbnail", "", " | ".join(t.get("lines", [])), "", "", "", t.get("visual", ""), "", "", "", "", "", ""])
+        w.writerow(["", "thumbnail", "", " | ".join(t.get("lines", [])), "", "", "", t.get("visual", ""), "", "", "", "", "", "", ""])
     return buf.getvalue()

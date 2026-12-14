@@ -172,6 +172,27 @@ def pose_jobs(meta):
 refs = _ph.refs            # unique reference file names for Flow's picker
 
 
+# Host clips keep ONE background (owner, 2026-12-14: "why does the host's background keep changing"). The portrait (plain
+# grey backdrop) sent beside the set picture let Flow paint a new studio for every clip; the set picture alone already shows
+# his face, clothes, desk and shelves, so it is the clip's only reference and the prompt pins the set to it.
+SET_LOCK = ("The background is exactly the studio in the reference picture: the same desk, microphone, shelves, lamps, colours "
+            "and light, seen from the same camera position. Nothing in the set changes, nothing is added or removed, "
+            "the camera does not move.")
+CLIP_TAG = "set1"          # in the clip's library key: clips made before the set lock are made again, not reused
+
+
+def clip_refs(meta):
+    """Reference pictures for a host talking clip: the set picture alone when there is one (face + set), else the portrait."""
+    if meta.get("set_image"):
+        return _ph.refs({k: v for k, v in meta.items() if k != "portrait"})
+    return _ph.refs(meta)
+
+
+def clip_meta(meta):
+    """The meta clip keys are made from: the host plus CLIP_TAG when his clips are made with the set lock."""
+    return dict(meta, name=f"{meta['name']}|{CLIP_TAG}") if meta.get("set_image") else meta
+
+
 def shows_host(prompt, meta=None):
     """Only an explicit {host} (or his name) puts the host in a picture: food stories are full of other men and women."""
     p = f" {str(prompt).lower()} "

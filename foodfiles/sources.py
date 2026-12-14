@@ -183,9 +183,12 @@ def pick_commons(query, cands):
         name = re.sub(r"^File:", "", c["title"])
         if BAD_TITLE.search(name) and not BAD_TITLE.search(query):
             continue
-        if not matches(query, f"{name} {c['description']} {c['categories']}"):
+        # owner, 2026-12-14: "stock is not relevant". A short search ("Lucky Charms cereal") needs every word somewhere on
+        # the file page and most of them in the file's own title: one shared word ("charms") let a bracelet in
+        short = len(words_of(query)) <= 3
+        if not matches(query, f"{name} {c['description']} {c['categories']}", need=1.0 if short else 0.75):
             continue
-        if not matches(query, name, need=0.5):   # half the words in the file's own title: descriptions are long and loose
+        if not matches(query, name, need=0.6):   # most of the words in the file's own title: descriptions are long and loose
             continue
         return c
     return None
@@ -326,7 +329,7 @@ def best_window(segments, words, length):
         score = len(want & said)
         if score > best:
             best, best_t = score, t0
-    return best_t if best >= max(1, round(len(want) * 0.4)) else None
+    return best_t if best >= max(2 if len(want) > 1 else 1, math.ceil(len(want) * 0.5)) else None   # most of the row's words, not one
 
 
 def clip(key, query, words, *, seconds=7.0, backend=None, log=print):
@@ -342,7 +345,7 @@ def clip(key, query, words, *, seconds=7.0, backend=None, log=print):
         for cand in backend.search(query, max_results=6):
             if cand.duration and cand.duration > 3600:
                 continue
-            if not matches(query, f"{cand.title} {cand.description}", need=0.4):
+            if not matches(query, cand.title, need=0.6):      # the video's own title names it (descriptions are keyword soup)
                 continue
             segs = backend.get_transcript(cand)
             at = best_window(segs, words or query, seconds) if segs else None

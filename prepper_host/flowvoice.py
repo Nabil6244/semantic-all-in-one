@@ -632,8 +632,10 @@ def build(rows, clips, edge_voice, log=print, cloned=None, tight=False, spare=No
                     a, b = 0.0, len(y) / SR
                 else:   # only his own line: words Flow had him say before / after it are cut off
                     lo, hi = line_window(clip, r["line"], len(y) / SR)
-                    a, b = span(y[int(lo * SR): int(hi * SR)])
-                    a, b = a + lo, b + lo
+                    # his last word keeps its soft ending: tight mode's 0.04 s tail cut the final consonant off
+                    # (owner, 2026-12-14: "host's words are cut"); Edge pieces stay tight
+                    a, b = speech_span(y[int(lo * SR): int(hi * SR)], tail=0.18, head=0.04) if tight else span(y[int(lo * SR): int(hi * SR)])
+                    a, b = a + lo, min(len(y) / SR, b + lo)
                 seg = _level(y[int(a * SR): int(b * SR)])
                 if tight:   # only real dead air: shorter pauses inside a clip stay (each cut is a jump cut on screen)
                     keep_ix = (spare or {}).get(k, ())
