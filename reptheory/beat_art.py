@@ -67,6 +67,9 @@ def wants_refs(prompt: str) -> bool:
     if _elder():
         from . import elder_art as EA
         return EA.wants_refs(prompt) is not None
+    if _survival():
+        from . import survival_host as SH
+        return SH.wants_ref(prompt)
     return _jung() and A.JUNG_SHEET in prompt
 
 def _refs_for(prompts: list, make_one, log) -> list:
@@ -75,6 +78,9 @@ def _refs_for(prompts: list, make_one, log) -> list:
         from . import elder_art as EA
         host = next((EA.wants_refs(p) for p in prompts if EA.wants_refs(p)), None)
         return EA.ensure_refs(host, make_one, log) if host else []
+    if _survival():
+        from . import survival_host as SH
+        return [SH.picture()] if SH.picture() else []
     return A.jung_refs()[:JUNG_FLOW_REFS]
 
 def _jung_prompt(desc: str, about_him: bool) -> str:
@@ -100,7 +106,9 @@ def prompt_for(text: str, hook: bool = False, ctx: Optional[dict] = None) -> str
     ctx: the scene's script-bible entry (bible.py). Without one the prompt is word for word what it always was, so pictures made before are reused."""
     text = re.sub(r"\s+", " ", text).strip().rstrip(".")
     if _elder(): return _elder_prompt(text, hook)
-    if _survival(): return f"A single scene from a frontier survival skills video, illustrating exactly this narration: \"{text}\". {A.SURVIVAL_STYLE}."
+    if _survival():
+        from . import survival_host as SH      # the user's own host (Survival page upload), only when one is set
+        return SH.add(f"A single scene from a frontier survival skills video, illustrating exactly this narration: \"{text}\". {A.SURVIVAL_STYLE}.", text)
     if _cat(): return f"A single scene from a cat behaviour explainer video, illustrating exactly this narration: \"{text}\". {A.CAT_STYLE}."
     if _jung(): return _jung_prompt(f"A single scene from a psychology documentary, illustrating exactly this narration: \"{text}\"", bool(JUNG_RX.search(text)))
     if ctx and (ctx.get("context") or ctx.get("means") or ctx.get("people") or ctx.get("kind") == "study") and (ctx.get("people") or ctx.get("means") or ctx.get("mode") in ("setup", "study")
@@ -121,7 +129,9 @@ def own_prompt(text: str, cast: Optional[list] = None) -> str:
     cast: the script bible's people (bible.py); a CSV picture that names one of them ("the gym bro", "the construction worker") gets that person's look, not our fixed rival."""
     text = re.sub(r"\s+", " ", text).strip().rstrip(".")
     if _elder(): return f"{text}. {_elder_style_for(text)}."      # the CSV prompt says when it is an organ
-    if _survival(): return f"{text}. {A.SURVIVAL_STYLE}."
+    if _survival():
+        from . import survival_host as SH
+        return SH.add(f"{text}. {A.SURVIVAL_STYLE}.", text)
     if _cat(): return f"{text}. {A.CAT_STYLE}."      # the cat niche: no trainee cast, white background
     if _jung(): return _jung_prompt(text, bool(re.search(r"\b(?:jung|carl)\b", text, re.I)))      # the CSV prompt names Jung when he is in the picture
     if TISSUE_RX.search(text) and not re.search(r"\b(trainee|man|woman|person|athlete|he|she|rival|guy)\b", text, re.I): return f"{text}. {A.INK_ANATOMY}." if re.search(r"\b(ink|sketch|manga)\b", text, re.I) else f"{text}, {A.REAL_STYLE}."      # as before, unless the CSV asks for an ink drawing
@@ -158,6 +168,9 @@ def art_id(prompt: str) -> str:
     if wants_refs(prompt) and _elder():      # the host's reference, known before it is made: the same id before and after (Generate scenes lists it, Render finds it)
         from . import elder_art as EA
         key += "|ref:" + EA.ref_key(EA.wants_refs(prompt))
+    elif wants_refs(prompt) and _survival():      # Survival with the user's host: the picture depends on that reference file
+        from . import survival_host as SH
+        key += "|ref:" + SH.ref_key()
     elif wants_refs(prompt):
         refs = A.jung_refs()[:JUNG_FLOW_REFS]; key += "|refs:" + ",".join(hashlib.sha1(Path(r).read_bytes()).hexdigest()[:8] for r in refs)
     return "beat_" + hashlib.sha1(key.encode("utf-8")).hexdigest()[:12]

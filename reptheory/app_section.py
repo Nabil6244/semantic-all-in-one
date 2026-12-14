@@ -203,6 +203,14 @@ def build(app, parent, *, row: int) -> None:
     ctk.CTkLabel(box, textvariable=app._rt_elder_pic_var, font=ctk.CTkFont(size=11), text_color=M._MUTED, anchor="w", wraplength=520, justify="left").grid(row=1, column=0, columnspan=6, sticky="ew", pady=(4, 0))
     _elder_pic_state(app)
     if theme_of(app) != "elder": box.grid_remove()
+    app._rt_surv_pic_var = ctk.StringVar(value="")      # Survival only: the user's own host (optional upload); remembered, nothing runs until Generate scenes
+    sbox = app._rt_surv_box = ctk.CTkFrame(opts, fg_color="transparent"); sbox.grid(row=2, column=0, columnspan=4, sticky="w", pady=(10, 0)); sbox.grid_columnconfigure(3, weight=1)
+    ctk.CTkLabel(sbox, text="Host", font=ctk.CTkFont(size=12), text_color=M._MUTED).grid(row=0, column=0, padx=(0, 8), sticky="w")
+    ctk.CTkButton(sbox, text="Upload picture", width=120, command=lambda: upload_survival_host(app)).grid(row=0, column=1, padx=(0, 6))
+    app._rt_surv_clear = ctk.CTkButton(sbox, text="Remove", width=70, command=lambda: remove_survival_host(app)); app._rt_surv_clear.grid(row=0, column=2, padx=(0, 6))
+    ctk.CTkLabel(sbox, textvariable=app._rt_surv_pic_var, font=ctk.CTkFont(size=11), text_color=M._MUTED, anchor="w", wraplength=520, justify="left").grid(row=1, column=0, columnspan=4, sticky="ew", pady=(4, 0))
+    _survival_host_state(app)
+    if theme_of(app) != "survival": sbox.grid_remove()
     mix = ctk.CTkFrame(controls, fg_color="transparent"); mix.grid(row=3, column=0, sticky="ew", pady=(10, 0))      # what each scene may be drawn with (long videos: keep all on)
     for i, (txt, var) in enumerate((("Scene per idea (smart planner)", app._rt_smart_var), ("3D muscle clips", app._rt_3d_var), ("Flow pictures", app._rt_flow_var), ("Mix looks for long videos", app._rt_variety_var))): ctk.CTkCheckBox(mix, text=txt, variable=var).grid(row=0, column=i, padx=(0, 16), sticky="w")
     end = ctk.CTkFrame(controls, fg_color="transparent"); end.grid(row=4, column=0, sticky="ew", pady=(10, 0)); end.grid_columnconfigure(1, weight=1)      # optional product end card: off by default, the ending is then unchanged
@@ -256,6 +264,33 @@ def remove_elder_picture(app) -> None:
     from . import elder_art as EA
     EA.clear_own_picture(); app._rt_status_var.set("Main person picture removed: the app's own people are used again."); _elder_pic_state(app)
 
+def _survival_host_state(app) -> None:
+    """The Survival page's host line: whose face the pictures of people will show, and Remove only when a host is set."""
+    from . import survival_host as SH
+    own = SH.picture()
+    app._rt_surv_pic_var.set("Your host picture is the main person in every Survival picture that shows someone (Flow keeps that face)." if own else
+                             "No host: people are drawn as the script describes them. Optional: upload a picture to use your own host.")
+    try: app._rt_surv_clear.configure(state="normal" if own else "disabled")
+    except Exception: pass
+
+def upload_survival_host(app) -> None:
+    from . import survival_host as SH
+    M = _m(app); path = M.filedialog.askopenfilename(title="Choose a picture of the host", filetypes=[("Pictures", "*.png *.jpg *.jpeg *.webp"), ("All files", "*.*")])
+    if not path: return
+    err = SH.set_picture(path)
+    app._rt_status_var.set(err or "Host picture saved. It is used for the next Generate scenes.")
+    _survival_host_state(app); _host_changed(app)
+
+def _host_changed(app) -> None:
+    """A new or removed host changes the pictures of people: Generate scenes again before Render."""
+    app._rt_ready_key = None
+    try: sync_cta(app)
+    except Exception: pass
+
+def remove_survival_host(app) -> None:
+    from . import survival_host as SH
+    SH.clear(); app._rt_status_var.set("Host picture removed: people are drawn as the script describes them again."); _survival_host_state(app); _host_changed(app)
+
 def end_card_settings(app) -> dict:
     return {"enabled": bool(app._rt_end_var.get()), "title": app._rt_end_title.get().strip(), "url": app._rt_end_url.get().strip(), "image": app._rt_end_image.get().strip()}
 
@@ -264,6 +299,8 @@ def activate(app) -> None:
     app._rt_block.grid(); app._rt_status_var.set("")
     box = getattr(app, "_rt_elder_box", None)      # the Elder Health switch shows only on that style
     if box is not None: box.grid() if theme_of(app) == "elder" else box.grid_remove()
+    sbox = getattr(app, "_rt_surv_box", None)      # the Survival host upload shows only on that style
+    if sbox is not None: sbox.grid() if theme_of(app) == "survival" else sbox.grid_remove()
     try: app._rt_render_btn.configure(text=f"Render {style_name(app)}")      # Rep Theory or Cat Theory
     except Exception: pass
     on_workspace(app)      # this project's own choices (scenes CSV, Flow pictures ...), as they were when it was last used
