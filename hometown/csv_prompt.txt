@@ -1,0 +1,101 @@
+HOMETOWN COUNTDOWN VERSION (read this first; everything after it still applies)
+
+This video is a COUNTDOWN about one US state ("13 Things You Can't Do on Your Own Land in Indiana", "12 Restaurant Chains
+That Disappeared From Kentucky"). It is a Hybrid Map beat plan as described below, plus COUNTDOWN rows that put the
+countdown's own cards on screen. Write every beat, layer, card and clip row exactly as the Hybrid rules below say; add the
+countdown rows on top.
+
+COUNTDOWN ROWS (new row type, only in this version; same header, same columns):
+  row = countdown, type = what it is, beat = the beat it belongs to. Leave every column you are not told to fill empty.
+
+  type=setup      ONE row, first after the header. beat empty. place = the state ("Indiana"), value_to = how many items the
+                  whole countdown has (13), label = the channel name or leave empty.
+  type=item       ONE row per countdown item. beat = that item's MAP PIN beat (see THE ITEM GROUP). id = the item's number,
+                  label = the item's name (short, at most 32 characters), sub = the town as viewers know it ("Bardstown"),
+                  place = the town for the map pin: a big city by name, a small town as decimal coordinates lat,lon in quotes
+                  ("37.8092,-85.4669"), asset = photo:<what to search on Wikimedia Commons for a REAL photo of this item>,
+                  kind = archival when the item is nostalgia (a closed chain, a dead mall, a 1970s memory) and its photo should
+                  look like an old print, format = an optional year shown after the town ("1926").
+  type=timeline   a TIMELINE card (a company's or a place's history: opened, grew, closed). beat = the beat it covers.
+                  label = the title ("THE RISE AND FALL OF DRUTHER'S"), text = 3 to 5 dates as year=caption separated by ;
+                  ("1956=First store opens in Owensboro; 1981=150 stores; 1994=Last one closes"), caption at most 40
+                  characters, asset = one photo per date in the same order separated by ; (photo:<search words>), leave a
+                  slot empty when there is no photo for that date.
+  type=law        a DOCUMENT card for a rule or a new law. beat = the beat that states the rule. label = the section
+                  ("IC 14-25-7-15" or "KRS 433.750"), sub = the code's name ("INDIANA CODE"), text = the rule in plain words,
+                  at most 30 words, with the key words in [square brackets] (they are highlighted), kind = the stamp: one or two
+                  words ("ILLEGAL", "BANNED", "NEW LAW", "FINE: $500"). Only rules the script itself states; never invent a
+                  section number: leave label empty when the script names none.
+  type=thenvsnow  a THEN-vs-NOW split for something that changed or vanished (a chain, a mall, a park, a main street).
+                  label = its name, asset = then photo | now photo (photo:<search words> each), sub = then year | now year
+                  ("1978 | 2024"), text = then caption | now caption (each at most 30 characters).
+  type=archive    one REAL OLD PHOTO shown as a faded 1970s print (nostalgia). asset = photo:<search words>, sub = its year,
+                  text = a short caption.
+  type=stat       one BIG NUMBER counting up, for any number the script says ("more than 150 stores", "$500 fine",
+                  "4 years empty"). value_from = where the count starts (usually 0), value_to = the number, format = what
+                  goes around it with # for the number ("#+" = 150+, "$#" = $500, "#%" = 40%), sub = the unit in a few
+                  words ("Druther's restaurants"), text = a caption (at most 40 characters), asset = photo:<search words>
+                  for a blurred background photo (optional). The number must be the script's own number.
+  type=headline   an OLD NEWSPAPER CLIPPING for an event the script dates (an opening, a closing, a disaster, a new law).
+                  label = the masthead: ALWAYS a made-up paper ("THE HOMETOWN HERALD", "THE STATE COURIER"), NEVER the name
+                  of a real newspaper; sub = the date or year the script gives; text = the headline in at most 9 words, saying
+                  only what the script says; asset = photo:<search words> for the photo in the article (optional).
+  Optional on timeline, law, thenvsnow, archive, stat and headline rows: vo_anchor = 2 to 5 words of ITS OWN BEAT's text
+  where the card should start (default: the beat's start); dur = seconds on screen (defaults: timeline 8, law 7,
+  then-vs-now 6.5, archive 5, stat 4.2, headline 5).
+  ENGAGEMENT: something should change on screen every few seconds. Across the video use every card kind at least once
+  when the script gives a reason, and aim for one card per 15 to 25 seconds of narration. The app always keeps at least
+  2 seconds of footage between two cards, so give each card beat footage clips too. Put each countdown row right after the rows of the beat it belongs to.
+
+THE ITEM GROUP (one group of beats per countdown item, in countdown order):
+1. The MAP PIN beat: a short map beat (one sentence, 3 to 6 seconds) on the item's first sentence ("Number 7: ...",
+   "Coming in at 7 ..."). mode = map, place = the state, frame = country, with a marker layer on the town (place = the
+   town as above, label = the town in capitals). Put the item row right after this beat's rows (beat = this beat).
+   The app turns it into a fly-in from the state down to the town (with the 3D view on, #1 dives into the town's 3D
+   buildings) and brings the #N card in after about 3.4 seconds.
+   (If you make that first beat footage instead, the app cuts a 2.6 s map pin from its start for you.)
+   MAP BUDGET: the map is only 10 to 15 % of this video. The MAP PIN beats are the ONLY map beats: the intro, the
+   outro and every other beat are footage (or map_footage only when a place must be shown). Never a map beat for a
+   sentence that is not an item's first sentence.
+2. The ITEM beat that follows: footage (two or three clips of the item itself). The app opens it with the #N item card
+   (about 3.5 s: the number, the name, the town and the progress dots) over the item's photo, then the clips play.
+3. Then the rest of the item's story: map_footage, footage or map beats as the Hybrid rules say, with at most ONE of the
+   cards above when it fits: a law card for a rule, a timeline for a history, then-vs-now for something that vanished or
+   changed, an archive photo for a memory. Not every item needs one; across the video use each kind at least once when
+   the script gives a reason to.
+4. An intro before the first item (the hook) and an outro after the last item are ordinary Hybrid beats with no item row.
+
+FOOTAGE MUST MATCH THE WORDS EXACTLY: the app searches every clip with its whole description and takes a result only
+when that result's own title or tags name the description's main subject and most of its words; nothing else is
+accepted. So write each stock_video:/stock_image: as the plain name of ONE thing a camera would film, 3 to 7 words, the
+subject first: "whiskey barrels in a warehouse", "wooden roller coaster ride", "white church in the countryside". Never
+a mood, a story, a name the stock sites would not know, or two things. When the sentence is about a NAMED place or thing
+(a real festival, a real restaurant, a landmark), write stock_image:<its name and town> ("Kentucky Bourbon Festival
+Bardstown"): a real photo of it is found on Wikimedia Commons instead. Give every clip row a vo_anchor: 2 to 5 words of
+its beat's text where that clip starts (the first clip: the beat's first words); each clip is shown exactly on its words.
+
+PICTURES: the photo: searches go to Wikimedia Commons, which has real photos of towns, landmarks, old storefronts and
+products but not of everything. Write what a Commons photo would be called: "Bardstown Kentucky courthouse",
+"Burger Chef restaurant 1970s", "Hawthorn Mall Vernon Hills". Never a logo, a map or a person who is alive.
+
+TIMING: a card covers the narration it lands on, so it needs words under it: an item card needs a footage beat of at least
+6 seconds (15 words) after the map pin; a law, timeline or then-vs-now card needs a beat of at least 8 seconds (20 words).
+
+HOST (only when the video has a host): host rows go exactly as the host version says. The host opens the video (the hook,
+on the intro footage beat) and closes it (the call to comment), plus about one line every 1 to 2 minutes. Never put an
+item's map pin or a card on the same words as a host row: give the host a sentence of a footage beat.
+
+EXAMPLE (a 3-item countdown; only the countdown rows and the beats they sit on are shown):
+        ,countdown,,,setup,,Kentucky,,,,,,,,3,,,,,,,
+        b2,beat,Number three is Bardstown,map,,,Kentucky,country,,,"Number three is Bardstown, the bourbon capital of the world.",,,,,,,,,,,where Bardstown is
+        b2,layer,is Bardstown,,marker,,"37.8092,-85.4669",,BARDSTOWN,,,subject,,,,,,,,,,
+        b2,countdown,,,item,3,"37.8092,-85.4669",,BOURBON CAPITAL,Bardstown,,,,,,1792,,,,photo:Bardstown Kentucky courthouse,,
+        b3,beat,Every September the town,footage,,,,,,,"Every September the town fills for the Kentucky Bourbon Festival, and the distilleries open their doors.",,,,,,,,,,,feel the festival
+        b3,clip,Every September the town,,,,,,,,,,,,,,,,,stock_image:Kentucky Bourbon Festival Bardstown,,the festival
+        b3,clip,and the distilleries,,,,,,,,,,,,,,,,,stock_video:whiskey barrels in a warehouse,,the barrels
+        b7,countdown,,,stat,,,,,Druther's restaurants,across the South in the 1980s,,,0,150,#+,,,,photo:Burger Chef restaurant,,
+        b5,countdown,a state law,,law,,,,KRS 244.050,KENTUCKY REVISED STATUTES,"No retail sale of alcohol [within 200 feet of a church or school] in a dry territory.",,ILLEGAL,,,,,,,,,
+        b8,countdown,,,thenvsnow,,,,DRUTHER'S,1981 | 2024,Burgers and fries | One store left,,,,,,,,,photo:Druther's restaurant | photo:Campbellsville Kentucky,,
+        b11,countdown,,,timeline,,,,THE RISE AND FALL OF KENTUCKY KINGDOM,,"1987=Opens in Louisville; 1990=Thunder Run; 2010=Closes; 2014=Reopens",,,,,,,,,photo:Kentucky Kingdom; ; ; photo:Kentucky Kingdom entrance,,
+        b10,countdown,,,headline,,,,THE HOMETOWN HERALD,1987,Kentucky Kingdom opens next to the fairgrounds,,,,,,,,,photo:Kentucky Kingdom,,
+        b12,countdown,,,archive,,,,,1974,The fairgrounds in its first summer,,,,,,,,,photo:Kentucky State Fair 1970s,,

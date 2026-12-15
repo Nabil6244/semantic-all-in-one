@@ -4666,6 +4666,11 @@ class VideoGeneratorApp(ctk.CTk):
         if style == "normal" and _enoch_template_active(self):
             style = "enoch_template"
         script = self._main_script_text()
+        if style == "hybrid" and getattr(self, "generation_mode", "") == "hybrid":
+            from ui import hometown_section as _ht   # Hometown Countdown (ui/hometown_section.py): its own rules on top of the Hybrid beat prompt
+            if _ht.is_active(self):
+                _ht.copy_prompt(self, status_var, graphics=graphics)
+                return
         if style == "normal":
             from ui import story_motion_section as _story
             if _story.is_active(self):   # Story Motion's dense prompt: this is its one "Copy the CSV prompt" button
@@ -5124,6 +5129,8 @@ class VideoGeneratorApp(ctk.CTk):
             want = [str(d["scene_number"]) for d in visual_dicts(plan)]
         except Exception:
             return False
+        from ui import hybrid_made_rows as _made_rows
+        want += _made_rows.numbers(plan)   # the host clips and countdown cards listed on top (ui/hybrid_made_rows.py)
         have = [str(r.scene_number) for r in self._scene_rows]
         return sorted(want) != sorted(have)
 
@@ -5157,6 +5164,8 @@ class VideoGeneratorApp(ctk.CTk):
                 clamp_layers(self._hybrid_plan)   # a layer anchored just before its map beat would stop the plan compiling, and the table would stay empty
 
                 dicts = visual_dicts(self._hybrid_plan)
+                from ui import hybrid_made_rows as _made   # ui/hybrid_made_rows.py: the host's clips and the countdown cards get rows too (ready, swappable)
+                dicts += _made.rows(self, self._hybrid_plan)
             except Exception as exc:
                 self._append_log(f"[HYBRID] The plan cannot be listed for the Visual Plan yet: {exc}\n")
         self._scene_rows = [SceneRow.from_csv_row(d) for d in dicts]
@@ -5166,6 +5175,8 @@ class VideoGeneratorApp(ctk.CTk):
         self._asset_results = {k: v for k, v in self._asset_results.items() if k in keep}
         if self._workspace is not None:
             self._hydrate_overscaled_assets_from_manifest(self._workspace.hybrid_images_dir)
+            from ui import hybrid_made_rows as _made_rows
+            _made_rows.mark_ready(self)   # host clips / countdown cards: READY rows (ui/hybrid_made_rows.py)
         self._render_scene_rows()
         self._refresh_assets_cta()
 
@@ -5274,6 +5285,8 @@ class VideoGeneratorApp(ctk.CTk):
             return
         import hybrid_host as _hyhost_mod
         text = _hyhost_mod.strip_host_rows(text)   # the host's own rows (row=host) are the host step's, not the importer's
+        from ui import hometown_section as _ht   # ui/hometown_section.py: countdown rows (row=countdown) are Hometown Countdown's, kept for after the import
+        text = _ht.take_rows(self, text)
         whisper_model = self.model_var.get().strip() or "base"
         whisper_state_dir = getattr(self._workspace, "state_dir", None)
         name = Path(path).name
@@ -5329,6 +5342,8 @@ class VideoGeneratorApp(ctk.CTk):
         name = Path(path).name
         from ui import hybrid_host_section as _hyhost
         _hyhost.on_import(self, got.plan)   # host beats over the opening and chapter starts (only with a host)
+        from ui import hometown_section as _ht
+        _ht.on_import(self, got.plan)   # Hometown Countdown: map pins and countdown cards (only for a CSV with countdown rows)
         self._hybrid_set_plan(got.plan, None)
         try:   # after the plan is saved: the project's plan.json is the final imported representation
             from learning.events import note_import as _lrn
@@ -5672,6 +5687,12 @@ class VideoGeneratorApp(ctk.CTk):
         from ui import hybrid_host_section as _hyhost
         if _hyhost.prepare(self):   # a host: his clips and voiceover first; that step continues Generate when it is done
             return
+        from ui import hybrid_made_rows as _made
+        _made.apply_swaps(self)   # a host clip / card replaced in the Visuals tab plays its new file
+        _made.mark_ready(self)
+        from ui import hometown_section as _ht
+        if _ht.prepare(self):   # Hometown Countdown: the card MP4s are drawn first; that step continues Generate when it is done
+            return
         plan = self._hybrid_plan
         if plan is not None and getattr(self, "_hybrid_view_3d_var", None) is not None:   # the 3D view switch, read at Generate
             plan.settings["view_3d"] = bool(self._hybrid_view_3d_var.get())
@@ -5727,6 +5748,8 @@ class VideoGeneratorApp(ctk.CTk):
         flow_video_account_ids = None
         hybrid_flow_settings = None
         plan_rows = list(self._scene_rows) if getattr(self, "_scene_rows_owner", None) == "hybrid" else None
+        from ui import hybrid_made_rows as _made_rows
+        plan_rows = _made_rows.fetch_rows(plan_rows) if plan_rows is not None else None   # host clips / countdown cards are files already
         images_dir = ws.hybrid_images_dir
         try:
             from asset_manager import AssetManifest as _HyManifest

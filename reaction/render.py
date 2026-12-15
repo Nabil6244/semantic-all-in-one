@@ -104,6 +104,78 @@ def pop_events(t0: float, t1: float, draw) -> List[tuple]:
             (t0 + 2 * f, t1, lambda im, lt: draw(im, 1.0))]
 
 
+_CODE_REV = "2026-12-14a"   # bump when a change to the drawing must re-render cached segments
+SLIDE = 0.35          # seconds the clip takes to slide aside for a card
+
+
+def border_events(border, xs: int, xt: int, slide, dur: float) -> List[tuple]:
+    """The clip's border follows the clip: still, sliding (frame by frame), aside, sliding back."""
+    def at(dx):
+        def f(im, lt):
+            if dx <= 0:
+                im.alpha_composite(border)
+            else:
+                im.alpha_composite(border.crop((0, 0, look.W - dx, look.H)), dest=(dx, 0))
+        return f
+    if not slide:
+        return [(0, dur, at(0))]
+    a, b = slide
+    ev, fr = [], 1 / FPS
+    ev.append((0, min(a, dur), at(0)))
+    def ramp(t0, up):
+        k = 0
+        while k * fr < SLIDE and t0 + k * fr < dur:
+            x = (k + 1) / (SLIDE / fr)
+            x = x if up else 1 - x
+            ev.append((t0 + k * fr, min(dur, t0 + (k + 1) * fr), at(int((xt - xs) * min(1, max(0, x))))))
+            k += 1
+    ramp(a, True)
+    ev.append((a + SLIDE, min(b, dur), at(xt - xs)))
+    if b < dur:
+        ramp(b, False)
+        ev.append((b + SLIDE, dur, at(0)))
+    return [e for e in ev if e[1] > e[0]]
+
+
+_NUM = re.compile(r"(\d[\d,]*\.?\d*)")
+
+
+def count_text(value: str, frac: float) -> str:
+    """'22.6 MILLION' at 40% -> '9.0 MILLION': the first number counts up, its format kept."""
+    m = _NUM.search(value)
+    if not m or frac >= 1:
+        return value
+    raw = m.group(1)
+    dec = len(raw.split(".")[1]) if "." in raw else 0
+    v = float(raw.replace(",", "")) * frac
+    txt = f"{v:,.{dec}f}" if "," in raw else f"{v:.{dec}f}"
+    return value[:m.start()] + txt + value[m.end():]
+
+
+def card_events(key: str, cd: Dict, t0: float, t1: float, kind: str, beside_clip: bool) -> List[tuple]:
+    """Pop in (3 frames), numbers count up over 0.6 s, then hold; always on the left, the clip slid right."""
+    fr, ev = 1 / FPS, []
+    pops = [0.86, 0.95, 1.0]
+    side = "left" if beside_clip else "center"
+    def draw(sc, frac):
+        if key == "stat":
+            return lambda im, lt: look.draw_stat(im, count_text(cd["value"], frac), cd.get("caption", ""),
+                                                 cd.get("source", ""), side, sc * (1.0 if beside_clip else 1.25))
+        if key == "compare":
+            return lambda im, lt: look.draw_compare(im, cd["label"], cd["a_label"], cd["a"], cd["b_label"],
+                                                    count_text(cd["b"], frac), cd.get("delta", ""), sc, side="left")
+        return lambda im, lt: look.draw_fact(im, cd["text"], cd.get("source", ""), "left", sc)
+    n = 18 if key in ("stat", "compare") else 3
+    for k in range(n):
+        a = t0 + k * fr
+        if a >= t1:
+            break
+        ev.append((a, min(t1, a + fr), draw(pops[min(k, 2)], (k + 1) / n if n > 3 else 1.0)))
+    if t0 + n * fr < t1:
+        ev.append((t0 + n * fr, t1, draw(1.0, 1.0)))
+    return ev
+
+
 # ---------------------------------------------------------------- segments
 def _bg_chain(src_label: str, still: bool) -> str:
     # blur small, then scale up: same look as a big blur at a fraction of the cost
@@ -114,7 +186,12 @@ def _bg_chain(src_label: str, still: bool) -> str:
 
 def render_segment(seg: Dict, i: int, wd: Path, state: Dict) -> Path:
     out = wd / f"seg_{i:04d}.mp4"
-    if out.exists() and out.stat().st_size > 1000 and not seg.get("_dirty"):
+    import hashlib
+    sig = hashlib.sha1(json.dumps([seg, state.get("total"), state.get("counter_on"), _CODE_REV],
+                                  sort_keys=True, default=str).encode()).hexdigest()
+    sig_f = out.with_suffix(".sig")
+    if (out.exists() and out.stat().st_size > 1000 and not seg.get("_dirty")
+            and sig_f.exists() and sig_f.read_text() == sig):
         return out
     kind = seg["kind"]
     dur = float(seg["_dur"])
@@ -122,7 +199,7 @@ def render_segment(seg: Dict, i: int, wd: Path, state: Dict) -> Path:
     sfx_at: List[tuple] = []          # (time, file)
     t_start = seg["_t"]
     events.append((0, dur, lambda im, lt: look.draw_progress(im, (t_start + lt) / state["total"])))
-    if seg.get("_counter_show"):
+    if seg.get("_counter_show") and state.get("counter_on", True):
         before, after, at = seg["_counter_before"], seg["_counter_after"], seg.get("_counter_at", 0.0)
         label = state["counter_label"]
         if after != before:
@@ -140,62 +217,109 @@ def render_segment(seg: Dict, i: int, wd: Path, state: Dict) -> Path:
     if fg and not Path(fg).exists():
         fg = None
     a_src = None
+    muted_fg = False
+    if not fg and seg.get("_bg_clip") and kind != "chapter":
+        fg, muted_fg = seg["_bg_clip"][0], True      # never a still: the neighbouring clip keeps playing, muted
+
+    # ---- the one card of this segment (stat / fact / compare), shown beside the clip
+    card = None
+    if kind in ("clip", "host"):
+        for key in ("stat", "fact", "compare"):
+            if seg.get(key):
+                card = (key, seg[key])
+                break
+    if card:
+        c_at = 0.15 if kind == "host" else min(max(0.2, float(card[1].get("at", 1.0))), max(0.2, dur - 2.5))
+        c_end = dur if kind == "host" else min(dur, c_at + float(card[1].get("hold", 7.0)))
+        if c_end > dur - 0.8:
+            c_end = dur
+    v_side = None
+    if kind == "verdict" and fg and not muted_fg:          # Tom is talking: the card goes beside him, not on his face
+        v_side = float(seg.get("verdict_at", min(1.2, dur * 0.4)))
+    side_x = None
+    slide = None
     if fg:
         info = probe(fg)
         box = look.fit_clip(info["w"], info["h"])
-        start = float(seg.get("start", 0)) if kind == "clip" else float(seg.get("clip_in", 0))
+        if muted_fg:
+            start = float(seg["_bg_clip"][1])
+            inputs += ["-stream_loop", "-1"]
+        else:
+            start = float(seg.get("start", 0)) if kind == "clip" else float(seg.get("clip_in", 0))
         inputs += ["-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", fg]
         mask = wd / f"mask_{box[2]}x{box[3]}.png"
         if not mask.exists():
             look.clip_mask(box[2], box[3]).save(mask)
         inputs += ["-loop", "1", "-i", str(mask)]
         border = look.clip_border(box)
-        events.insert(0, (0, dur, lambda im, lt: im.alpha_composite(border)))
+        xs = box[0]
+        xt = look.W - box[2] - 110 if (card or v_side is not None) else xs
+        if xt != xs:
+            side_x = xt
+        if (card or v_side is not None) and xt != xs:
+            a_, b_ = (c_at, (c_end if c_end < dur else 1e9)) if card else (v_side, 1e9)
+            slide = (a_, b_)
+            xexpr = (f"{xs}+({xt - xs})*(min(max((t-{a_:.3f})/{SLIDE},0),1)-min(max((t-{b_:.3f})/{SLIDE},0),1))")
+        else:
+            xexpr = str(xs)
+        events[0:0] = border_events(border, xs, xt, slide, dur)
+        dim = ",eq=brightness=-0.06" if muted_fg else ""
         vf = [_bg_chain("0:v", False),
-              f"[0:v]scale={box[2]}:{box[3]},fps={FPS},format=rgba[fg0]", f"[1:v]format=gray,scale={box[2]}:{box[3]}[m]",
-              "[fg0][m]alphamerge[fg]", f"[bg][fg]overlay={box[0]}:{box[1]}:shortest=1[v1]"]
-        a_src = "0:a" if info["audio"] else None
+              f"[0:v]scale={box[2]}:{box[3]},fps={FPS}{dim},format=rgba[fg0]",
+              f"[1:v]format=gray,scale={box[2]}:{box[3]}[m]",
+              "[fg0][m]alphamerge[fg]", f"[bg][fg]overlay=x='{xexpr}':y={box[1]}:eval=frame[v1]"]
+        a_src = "0:a" if info["audio"] and not muted_fg else None
         ov_in = 2
     else:
-        still = seg.get("_bg_still")
-        inputs += ["-loop", "1", "-t", f"{dur:.3f}", "-i", still]
+        src = seg.get("_bg_clip")
+        inputs += ["-stream_loop", "-1", "-ss", f"{src[1]:.3f}", "-t", f"{dur:.3f}", "-i", src[0]]
         vf = [_bg_chain("0:v", False).replace("[bg]", "[v1]")]
         ov_in = 1
 
+    if card:
+        key, cd = card
+        events += card_events(key, cd, c_at, c_end, kind, bool(fg))
+        if sfx("stat"):
+            sfx_at.append((c_at, sfx("stat")))
+
     words = seg.get("_words") or []
     t0w = float(seg.get("start", 0)) if kind == "clip" else 0.0
+    if not words and kind == "host" and fg and not muted_fg and seg.get("say"):
+        ws = seg["say"].split()
+        span = max(0.5, dur - 0.35)
+        words = [[w, 0.1 + span * k / len(ws), 0.1 + span * (k + 1) / len(ws)] for k, w in enumerate(ws)]
     if kind == "clip":
         if seg.get("tag"):
             tag = seg["tag"]
-            events.append((0, dur, lambda im, lt: look.draw_tag(im, tag)))
-        if seg.get("stat"):
-            st = seg["stat"]
-            at = float(st.get("at", 0.5))
-            side = "left"
-            events += pop_events(at, dur, lambda im, sc: look.draw_stat(im, st["value"], st.get("caption", ""),
-                                                                         st.get("source", ""), side, sc))
-            if sfx("stat"):
-                sfx_at.append((at, sfx("stat")))
-    elif kind in ("host", "verdict"):
-        if seg.get("stat"):
-            st = seg["stat"]
-            side = "left" if fg else "center"
-            events += pop_events(0.15, dur, lambda im, sc: look.draw_stat(im, st["value"], st.get("caption", ""),
-                                                                           st.get("source", ""), side, sc * (1.0 if fg else 1.25)))
-            if sfx("stat"):
-                sfx_at.append((0.15, sfx("stat")))
-        if kind == "verdict":
-            q, v, good = seg.get("question", "FAIR OR UNFAIR?"), seg["verdict"], bool(seg.get("good"))
-            vt = float(seg.get("verdict_at", min(1.2, dur * 0.4)))
-            events += pop_events(vt, dur, lambda im, sc: look.draw_verdict(im, q, v, good, sc))
-            if sfx("verdict"):
-                sfx_at.append((vt, sfx("verdict")))
+            events.append((0, min(dur, 4.5), lambda im, lt: look.draw_tag(im, tag)))
+        if seg.get("who"):
+            who, wy = seg["who"], (140 if seg.get("tag") else 60)
+            events += pop_events(0.1, min(dur, 4.5), lambda im, sc: look.draw_who(im, who, wy))
+        if not seg.get("captions"):
+            words = []               # the clip keeps its own captions: never a second line of text over them
+    elif kind == "verdict":
+        q, v, good = seg.get("question", "FAIR OR UNFAIR?"), seg["verdict"], bool(seg.get("good"))
+        vt = float(seg.get("verdict_at", min(1.2, dur * 0.4)))
+        area = (0, side_x) if (v_side is not None and side_x) else None
+        events += pop_events(vt, dur, lambda im, sc: look.draw_verdict(im, q, v, good, sc, area))
+        if sfx("verdict"):
+            sfx_at.append((vt, sfx("verdict")))
+        pr = seg.get("prompt") or f"COMMENT BELOW: {q}"
+        pt = min(dur - 0.4, vt + 0.8)
+        events.append((pt, dur, lambda im, lt: look.draw_prompt(im, pr)))
     elif kind == "chapter":
         n, of, title = seg["n"], seg["of"], seg["title"]
         events += pop_events(0.0, dur, lambda im, sc: look.draw_chapter(im, n, of, title))
         if sfx("chapter"):
             sfx_at.append((0.0, sfx("chapter")))
-    if words and kind != "chapter" and not (kind == "verdict"):
+    if kind in ("host", "verdict") and seg.get("subscribe"):
+        events += pop_events(0.3, dur, lambda im, sc: look.draw_subscribe(im, sc))
+    if kind == "host" and seg.get("prompt"):
+        pr = seg["prompt"]
+        events.append((0.3, dur, lambda im, lt: look.draw_prompt(im, pr, y=760)))
+    if muted_fg:
+        words = []                   # narrator over a muted clip: that clip's own captions stay the only text
+    if words and kind in ("clip", "host"):
         for a, b, ws in look.caption_groups(words, t0w, t0w + dur):
             events.append((a, min(b, dur), lambda im, lt, ws=ws: look.draw_caption(im, ws)))
 
@@ -230,6 +354,7 @@ def render_segment(seg: Dict, i: int, wd: Path, state: Dict) -> Path:
            "-filter_complex", ";".join(vf + af), "-map", "[v]", "-map", "[a]", "-t", f"{dur:.3f}",
            *VENC, *AENC, str(out)]
     run(cmd)
+    sig_f.write_text(sig)
     return out
 
 
@@ -278,6 +403,9 @@ def check(plan: Dict) -> List[str]:
                 probs.append(f"#{i}: clip window too short")
         if k in ("host", "verdict") and (not s.get("say") or TODO.search(s.get("say", ""))):
             probs.append(f"#{i}: host line not written yet")
+        if k in ("host", "verdict") and len(str(s.get("say", "")).split()) > 24:
+            probs.append(f"#{i}: host line too long for one shot ({len(s['say'].split())} words); "
+                         f"run python -m reaction.host to split it")
         if k == "verdict" and (not s.get("verdict") or TODO.search(str(s.get("verdict")))):
             probs.append(f"#{i}: verdict not chosen")
     if not any(s.get("kind") == "clip" for s in plan["segments"]):
@@ -315,9 +443,11 @@ def prepare(plan: Dict, wd: Path, log=print) -> Dict:
             + list(range(idx + 1, len(segs)))
         for j in rng:
             if segs[j]["kind"] == "clip":
-                src = (segs[j]["path"], float(segs[j]["start"]) + 0.2 if j > idx else float(segs[j]["end"]) - 0.1)
+                a_, b_ = float(segs[j]["start"]), float(segs[j]["end"])
+                # moving footage: the next clip from its start, or the last seconds of the clip before (replayed)
+                src = (segs[j]["path"], a_ if j > idx else max(a_, b_ - 6.0))
                 break
-        s["_bg_still"] = _still(*(src or last_src), wd)
+        s["_bg_clip"] = src or (last_src[0], max(0.0, last_src[1] - 6.0))
     # timeline + counter
     t, total_money, shown = 0.0, 0, False
     for s in segs:
@@ -331,7 +461,8 @@ def prepare(plan: Dict, wd: Path, log=print) -> Dict:
             s["_counter_at"] = float(s.get("counter_at", s["_dur"] * 0.5))
         s["_counter_after"] = total_money
         s["_counter_show"] = shown and s["kind"] in ("clip", "host")
-    return {"total": t, "counter_label": plan.get("counter_label", "Money lost in this video")}
+    return {"total": t, "counter_label": plan.get("counter_label", "Money lost in this video"),
+            "counter_on": bool(plan.get("counter", True))}
 
 
 def _clip_words(cid: str):

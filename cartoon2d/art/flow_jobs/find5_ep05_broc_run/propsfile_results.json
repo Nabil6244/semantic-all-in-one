@@ -1,0 +1,41 @@
+[
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4",
+  "label": "Account 8",
+  "index": 3,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A strawberry field with low green plants full of red strawberries, straw between the rows, a red wheelbarrow, hills far away; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "failed",
+  "error": "Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice.",
+  "needsAction": true,
+  "resumable": true,
+  "ledgerState": "DOWNLOAD_FAILED",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 0,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A cheerful farmhouse kitchen with a big wooden table, an empty rainbow fruit bowl, a basket on the floor, pots of herbs on the window sill, red checked curtains; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "failed",
+  "error": "Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice.",
+  "needsAction": true,
+  "resumable": true,
+  "ledgerState": "DOWNLOAD_FAILED",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "8829896c-1428-4f06-96fb-d2c24f3d791c",
+  "label": "Account 9",
+  "index": 6,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A vineyard on a hill with rows of grapevines heavy with purple grapes, a wooden cart, a little stone farmhouse far away; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "failed",
+  "error": "Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice.",
+  "needsAction": true,
+  "resumable": true,
+  "ledgerState": "DOWNLOAD_FAILED",
+  "submitted": true
+ }
+]

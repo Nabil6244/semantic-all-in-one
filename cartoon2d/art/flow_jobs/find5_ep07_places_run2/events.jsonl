@@ -1,0 +1,67 @@
+{"type":"STATE","msg":""}
+{"type":"INFO","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":0,"msg":"Working 1/2 (saved 0) · \"2D cartoon background for a preschool TV…\""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":2,"msg":"Working 1/2 (saved 0) · \"2D cartoon background for a preschool TV…\""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":4,"msg":"Working 1/2 (saved 0) · \"2D cartoon background for a preschool TV…\""}
+{"type":"BATCH_PROGRESS","status":"running","index":2,"msg":"Downloading 003.png…"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"done","index":2,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-8-a6d0b7/003.png","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"done","index":2,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-8-a6d0b7/003.png","msg":"Saved 1/2 on this account"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"waiting","index":3,"msg":"Waiting 3s…"}
+{"type":"BATCH_PROGRESS","status":"running","index":0,"msg":"Downloading 001.png…"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":4,"msg":"Downloading 005.png…"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":3,"msg":"Working 2/2 (saved 1) · \"2D cartoon background for a preschool TV…\""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"done","index":0,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-7-3ff7a2/001.png","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"done","index":0,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-7-3ff7a2/001.png","msg":"Saved 1/2 on this account"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"waiting","index":1,"msg":"Waiting 4s…"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"done","index":4,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-9-882989/005.png","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"done","index":4,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-9-882989/005.png","msg":"Saved 1/2 on this account"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"waiting","index":5,"msg":"Waiting 3s…"}
+{"type":"BATCH_PROGRESS","status":"running","index":1,"msg":"Working 2/2 (saved 1) · \"2D cartoon background for a preschool TV…\""}
+{"type":"BATCH_PROGRESS","status":"running","index":5,"msg":"Working 2/2 (saved 1) · \"2D cartoon background for a preschool TV…\""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":1,"msg":"Downloading 002.png…"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":3,"msg":"Downloading 004.png…"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"done","index":1,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-7-3ff7a2/002.png","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"done","index":1,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-7-3ff7a2/002.png","msg":"Saved 2/2 on this account"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"done","index":3,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-8-a6d0b7/004.png","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"done","index":3,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-8-a6d0b7/004.png","msg":"Saved 2/2 on this account"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":5,"msg":"Downloading 006.png…"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"done","index":5,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-9-882989/006.png","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"done","index":5,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run2/account-9-882989/006.png","msg":"Saved 2/2 on this account"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"GENERATE_DONE","msg":""}

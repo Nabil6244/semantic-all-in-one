@@ -1,0 +1,31 @@
+{"type":"STATE","msg":""}
+{"type":"INFO","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":3,"msg":"Downloading 004-1.png…"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":3,"msg":"Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice."}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":3,"msg":"Failed: Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice."}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"stopped","index":4,"msg":"Stopped."}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":0,"msg":"Downloading 001-1.png…"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":0,"msg":"Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice."}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":0,"msg":"Failed: Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice."}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"stopped","index":1,"msg":"Stopped."}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":6,"msg":"Downloading 007-1.png…"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":6,"msg":"Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice."}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":6,"msg":"Failed: Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice."}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"stopped","index":7,"msg":"Stopped."}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"GENERATE_DONE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":0,"msg":"Working 1/1 (saved 0) · \"2D cartoon sticker for a preschool TV sh…\""}

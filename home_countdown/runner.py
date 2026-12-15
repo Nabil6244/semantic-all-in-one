@@ -199,14 +199,18 @@ def countdown(spec, rows, houses, seed=11, words=None):
             elif j > 0:
                 sfx.append({"t": x, "name": "swish"})
 
-    def montage(a, b):
+    def montage(a, b, only=None):
         idx = [i for i in range(len(houses)) if houses[i]["hero"]]
         rnd.shuffle(idx)
         n = max(1, int(round((b - a) / 1.9)))
+        keys = [k for k in (houses[only].get("photo_keys") or [houses[only]["hero"]]) if k] if only is not None else []
         for j in range(n):
             x, y = a + (b - a) * j / n, a + (b - a) * (j + 1) / n
-            h_i = idx[j % len(idx)] if idx else None
-            add("montage", x, y, h_i, pic=houses[h_i]["hero"] if h_i is not None else None)
+            if keys:       # a tease of one house: its own photos, one after another
+                add("montage", x, y, only, pic=keys[j % len(keys)])
+            else:
+                h_i = idx[j % len(idx)] if idx else None
+                add("montage", x, y, h_i, pic=houses[h_i]["hero"] if h_i is not None else None)
             sfx.append({"t": x, "name": "swish"})
 
     seg_t0 = 0.0
@@ -257,7 +261,7 @@ def countdown(spec, rows, houses, seed=11, words=None):
             continue
         cap = CAP.get(kind)
         if kind == "montage":
-            montage(a, b)
+            montage(a, b, hc.get("only") if isinstance(hc.get("only"), int) and hc["only"] < len(houses) else None)
             continue
         if kind == "tour":
             chips = None
@@ -405,7 +409,9 @@ def plan(topic="", links=None, folder=None, houses=None, count=None, host="marcu
             pics[k] = flow.have(k)
     spec["assets"] = {"pictures": pics, "fallback": meta.get("set_image") or houses[-1]["photo_paths"][0]}
     words = title.split()
-    spec["thumb_lines"] = [" ".join(words[:3]), " ".join(words[3:7])]
+    m = re.match(r"\s*(\d+\s+\S+\s+\S+)\s+((?:in|near|around)\s+[^()]+?)(?:\s+right now|\s+for sale)?\s*(?:\(|$)", title, re.I)
+    # "13 Cheapest Homes" / "in West Virginia": whole words only, never a line cut mid-phrase
+    spec["thumb_lines"] = [m.group(1), m.group(2)] if m else [" ".join(words[:3]), " ".join(words[3:7])]
     kinds = {}
     for s in spec["shots"]:
         kinds[s["kind"]] = kinds.get(s["kind"], 0) + 1

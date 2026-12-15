@@ -1106,34 +1106,115 @@ def mix(spec, out_wav, sound="music"):
         ph.MUSIC_BED, ph.MUSIC_DIR = old_bed, old_dir
 
 
+def host_cutout(host_dir):
+    """The host's portrait with its plain studio background taken away (cached as cutout.png), or None.
+    The background is found as the smooth, edge-free area joined to the top / left / right borders."""
+    from scipy import ndimage as ndi
+    d = Path(host_dir or "")
+    out, src_p = d / "cutout.png", d / "portrait.png"
+    if out.is_file():
+        return out
+    if not src_p.is_file():
+        return None
+    src = Image.open(src_p).convert("RGB")
+    s = 900 / max(src.size)
+    a = np.asarray(src.resize((int(src.width * s), int(src.height * s))).filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32)
+    g = sum(np.hypot(ndi.sobel(a[..., c], 0), ndi.sobel(a[..., c], 1)) for c in range(3))
+    lab, _ = ndi.label(ndi.binary_erosion(g < 28, iterations=1))
+    seeds = (set(np.unique(lab[:3, :])) | set(np.unique(lab[:, :3])) | set(np.unique(lab[:, -3:]))) - {0}
+    fg = ~ndi.binary_dilation(np.isin(lab, list(seeds)), iterations=2)
+    fg = ndi.binary_fill_holes(ndi.binary_opening(fg, iterations=3))
+    lab2, n2 = ndi.label(fg)
+    if n2 == 0:
+        return None
+    fg = lab2 == (1 + int(np.argmax(ndi.sum(fg, lab2, range(1, n2 + 1)))))
+    m = Image.fromarray((fg * 255).astype(np.uint8)).resize(src.size, Image.BILINEAR).filter(ImageFilter.GaussianBlur(2.2))
+    im = src.convert("RGBA")
+    im.putalpha(m)
+    im.crop(im.getbbox()).save(out)
+    return out
+
+
+def _place_name(spec):
+    """'West Virginia' from the title ('13 Cheapest Homes in West Virginia Right Now (...)')."""
+    import re
+    t = str(spec.get("title") or "")
+    m = re.search(r"\b(?:in|near|around)\s+([^()]+?)(?:\s+right now|\s+for sale)?\s*(?:\(|$)", t, re.I)
+    return (m.group(1) if m else "").strip()
+
+
 def thumbnail(spec, out):
-    """The #1 house's front photo, a big price, two lines of title, the host's face cut-out if there is a portrait."""
+    """Reference look: one bright full-bleed house photo, its price big in yellow on a navy glass box (top left),
+    the place name huge in white (bottom left), and the host cut out of his background on the right."""
+    from PIL import ImageEnhance
     W, H = 1280, 720
     hs = sorted(spec.get("houses") or [], key=lambda h: h["rank"])
     pics = spec["assets"]["pictures"]
+    # the house the hook opens on (the biggest one that isn't number one) shows best; its own price goes on it
+    if len(hs) > 1:
+        big = max((h for h in hs[1:] if h.get("beds") and pics.get(h.get("hero"))),
+                  key=lambda h: (h.get("beds") or 0) * 1000 + (h.get("sqft") or 0), default=None)
+        if big is not None:
+            hs = [big] + [h for h in hs if h is not big]
     p = pics.get(hs[0]["hero"]) if hs else None
-    im = cover(Image.open(p or spec["assets"]["fallback"]).convert("RGB"), (W, H)).convert("RGBA")
-    im = Image.blend(im, Image.new("RGBA", (W, H), (0, 0, 0, 255)), 0.12)
+    host = spec.get("host") or {}
+    cut = host_cutout(host.get("dir")) if host.get("dir") else None
+    # the house sits left of centre when the host stands on the right
+    photo = Image.open(p or spec["assets"]["fallback"]).convert("RGB")
+    photo = ImageEnhance.Color(photo).enhance(1.28)
+    photo = ImageEnhance.Contrast(photo).enhance(1.08)
+    photo = ImageEnhance.Brightness(photo).enhance(1.05)
+    photo = ImageEnhance.Sharpness(photo).enhance(1.4)
+    if cut:
+        pw = int(W * 0.8)
+        im = Image.new("RGBA", (W, H))
+        im.paste(cover(photo, (W, H)).filter(ImageFilter.GaussianBlur(18)), (0, 0))
+        im.paste(cover(photo, (pw, H)), (0, 0))
+        fade = Image.linear_gradient("L").rotate(90).resize((120, H))    # soft join into the blurred right side
+        edge = cover(photo, (pw, H)).crop((pw - 120, 0, pw, H))
+        im.paste(edge, (pw - 120, 0), fade)
+    else:
+        im = cover(photo, (W, H)).convert("RGBA")
     d = ImageDraw.Draw(im)
-    lines = spec.get("thumb_lines") or []
-    y = 30
-    for j, line in enumerate(lines[:2]):
-        px = 104
+    NAVYB = (16, 40, 86)
+    # price, top left, with a question mark like the reference
+    if hs:
+        txt = (hs[0].get("price_text") or "").strip()
+        if txt:
+            txt += "?"
+            ft = font(HEAVY, 132)
+            tw = d.textlength(txt, font=ft)
+            box = Image.new("RGBA", (int(tw + 64), 170), (0, 0, 0, 0))
+            ImageDraw.Draw(box).rounded_rectangle((0, 0, box.width - 1, box.height - 1), radius=26, fill=NAVYB + (175,))
+            ImageDraw.Draw(box).text((box.width / 2, box.height / 2 + 4), txt, font=ft, fill=GOLD, anchor="mm",
+                                     stroke_width=4, stroke_fill=NAVYB)
+            im.alpha_composite(box, (14, 22))
+    # the host, right, bottom-anchored, white outline + soft shadow
+    if cut:
+        c = Image.open(cut).convert("RGBA")
+        hh = int(H * 0.84)
+        c = c.resize((int(c.width * hh / c.height), hh), Image.LANCZOS)
+        a = c.getchannel("A")
+        ring = a.filter(ImageFilter.MaxFilter(13))
+        outline = Image.new("RGBA", c.size, WHITE + (0,))
+        outline.putalpha(ring)
+        shadow = Image.new("RGBA", c.size, (0, 0, 0, 0))
+        shadow.putalpha(ring.filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * 0.55)))
+        x = W - c.width + int(c.width * 0.08)
+        y = H - c.height + 6
+        im.alpha_composite(shadow, (x - 10, y + 6))
+        im.alpha_composite(outline, (x, y))
+        im.alpha_composite(c, (x, y))
+    # the place (over the host, like the reference), bottom left, huge white with a navy edge
+    place = _place_name(spec).upper()
+    if place:
+        px = 150
         ft = font(HEAVY, px)
-        while d.textlength(line, font=ft) > W * 0.62 and px > 40:
+        limit = W * 0.94
+        while d.textlength(place, font=ft) > limit and px > 60:
             px -= 4
             ft = font(HEAVY, px)
-        d.text((34, y), line.upper(), font=ft, fill=(WHITE if j == 0 else GOLD), stroke_width=8, stroke_fill=(0, 0, 0))
-        y += px + 14
-    if hs:
-        txt = hs[0].get("price_text") or ""
-        ft = font(HEAVY, 120)
-        tw = d.textlength(txt, font=ft)
-        lay = Image.new("RGBA", (int(tw + 80), 170), (0, 0, 0, 0))
-        ImageDraw.Draw(lay).rounded_rectangle((0, 0, lay.width - 1, lay.height - 1), radius=22, fill=GREEN + (255,), outline=(0, 0, 0, 255), width=6)
-        ImageDraw.Draw(lay).text((lay.width / 2, lay.height / 2), txt, font=ft, fill=WHITE, anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0))
-        lay = lay.rotate(-5, resample=Image.BICUBIC, expand=True)
-        im.alpha_composite(lay, (40, H - lay.height - 30))
+        d.text((22, H - 24), place, font=ft, fill=WHITE, anchor="ls", stroke_width=max(6, px // 18), stroke_fill=NAVYB)
     out = Path(out)
     im.convert("RGB").save(out, "JPEG", quality=92)
     return out

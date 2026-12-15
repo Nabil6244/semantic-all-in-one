@@ -1,0 +1,44 @@
+[
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4",
+  "label": "Account 8",
+  "index": 1,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A family back garden: a little vegetable patch, colourful flower beds, a wooden fence, a small red garden shed, a watering can, a garden path, big leafy tree; warm golden late-afternoon sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open ground. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "done",
+  "mediaIds": [
+   "aeca95b2-9d0c-43e5-9b4e-baba6ebed901",
+   "d34c0788-6505-4dae-a204-eb61d2e8f2d9"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep03_places2_run/account-8-a6d0b7/002-2.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "8829896c-1428-4f06-96fb-d2c24f3d791c",
+  "label": "Account 9",
+  "index": 2,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A small neighbourhood playground: a set of swings at one side under a big leafy tree, a little climbing frame, soft bark ground, benches, flowers, a low fence; warm golden late-afternoon sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open ground. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "done",
+  "mediaIds": [
+   "0497eb72-0d16-4352-95b4-5f8b377f95e8",
+   "25362c10-3cd1-4dac-a5f1-0cdefd1dc9dd"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep03_places2_run/account-9-882989/003-2.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 0,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A bright children's playroom: a big red toy box at one side, shelves of colourful toys and books, building blocks, a teddy bear, a soft round rug, bunting on the wall, a big sunny window; warm golden sunshine through a big window, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open ground. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "done",
+  "mediaIds": [
+   "55c13c3c-5ea1-4208-81ae-91abbd2fb4ca",
+   "a52dfc81-fe76-45b6-b2f0-42a8e6f2935d"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep03_places2_run/account-7-3ff7a2/001-2.png",
+  "submitted": true
+ }
+]

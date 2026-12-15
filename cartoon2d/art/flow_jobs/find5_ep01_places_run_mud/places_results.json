@@ -1,0 +1,41 @@
+[
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 0,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a cute chubby baby piglet, bright warm pink, a big RED bow on its head, curly tail, standing on four legs, big friendly eyes, happy smile",
+  "status": "failed",
+  "error": "Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice.",
+  "needsAction": true,
+  "resumable": true,
+  "ledgerState": "DOWNLOAD_FAILED",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4",
+  "label": "Account 8",
+  "index": 4,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a cute chubby baby piglet, bright warm pink, a big PURPLE bow on its head, curly tail, standing on four legs, big friendly eyes, happy smile",
+  "status": "failed",
+  "error": "Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice.",
+  "needsAction": true,
+  "resumable": true,
+  "ledgerState": "DOWNLOAD_FAILED",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "8829896c-1428-4f06-96fb-d2c24f3d791c",
+  "label": "Account 9",
+  "index": 8,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a friendly chestnut-brown horse with a golden mane, big friendly eyes, happy smile",
+  "status": "failed",
+  "error": "Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice.",
+  "needsAction": true,
+  "resumable": true,
+  "ledgerState": "DOWNLOAD_FAILED",
+  "submitted": true
+ }
+]

@@ -1,0 +1,93 @@
+[
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 0,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a big shiny gold star sticker with a happy smiling face",
+  "status": "done",
+  "mediaIds": [
+   "ada7d2cd-0fb8-4320-a8a9-b936080709bd"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep03_props_run/account-7-3ff7a2/001.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4",
+  "label": "Account 8",
+  "index": 3,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a bar of pink soap with soap bubbles",
+  "status": "done",
+  "mediaIds": [
+   "409276ea-8b74-4c95-824b-7925a01ac919"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep03_props_run/account-8-a6d0b7/004.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "8829896c-1428-4f06-96fb-d2c24f3d791c",
+  "label": "Account 9",
+  "index": 5,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a red toy box full of toys",
+  "status": "done",
+  "mediaIds": [
+   "506be77c-3e47-4d78-8747-e98c1dab9421"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep03_props_run/account-9-882989/006.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4",
+  "label": "Account 8",
+  "index": 4,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a glass of water",
+  "status": "done",
+  "mediaIds": [
+   "96f4698e-35f7-4d18-998a-c9fb5167fdcf"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep03_props_run/account-8-a6d0b7/005.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "8829896c-1428-4f06-96fb-d2c24f3d791c",
+  "label": "Account 9",
+  "index": 6,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a roll of toilet paper",
+  "status": "done",
+  "mediaIds": [
+   "1f9d2765-26bd-4d78-a9ff-67c82185eec0"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep03_props_run/account-9-882989/007.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 1,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a little white children's potty chair with a yellow seat",
+  "status": "done",
+  "mediaIds": [
+   "ce7704b3-b6af-41ae-914f-4c35094b55b9"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep03_props_run/account-7-3ff7a2/002.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 2,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a child's toothbrush with a blob of minty toothpaste",
+  "status": "done",
+  "mediaIds": [
+   "ccf8c91f-e43b-49cf-a9cf-d3c759e8667f"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep03_props_run/account-7-3ff7a2/003.png",
+  "submitted": true
+ }
+]

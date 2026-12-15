@@ -29,6 +29,7 @@ STYLES: Dict[str, Dict[str, Any]] = {
     "pakmap": _s("pakMap", "required", "composition_styles/pakmap_csv_prompt.txt"),
     "hybrid": _s("Hybrid Map", "required", "composition_styles/hybrid_csv_prompt.txt"),
     "explainer": _s("Explainer", "optional", "composition_styles/explainer_scene_csv_prompt.txt"),
+    "hometown-countdown": _s("Hometown Countdown", "required", "hometown/csv_prompt.txt"),   # Hybrid Map + countdown cards
     "voxel-map": _s("Voxel Map", "required", "voxelmap-engine/tools/story_prompt.md", fields={"csv": "_vm_csv_var", "voice": "_vm_voice_var"}),
     "city-timelapse": _s("City Timelapse", "required", "citygrow-engine/tools/story_prompt.md", voice="optional",
                          fields={"csv": "_ct_csv_var", "voice": "_ct_voice_var", "music": "_ct_music_var"}),
@@ -77,7 +78,7 @@ def make_job(style: str, voice: str = "", script: str = "", csv: str = "", title
         raise JobError(f"unknown style {style!r}; styles: {', '.join(STYLES)}")
     v = Path(voice).expanduser().resolve() if voice else None
     h = Path(host).expanduser().resolve() if host else None
-    if h is not None and (style != "hybrid" or not h.is_file()):
+    if h is not None and (style not in ("hybrid", "hometown-countdown") or not h.is_file()):
         raise JobError(f"--host is a picture file, for the hybrid style: {host!r}")
     if v is None and STYLES[style]["voice"] == "required" and h is None:
         raise JobError(f"the {style} style needs the voiceover (--voice)")
@@ -116,7 +117,7 @@ def make_job(style: str, voice: str = "", script: str = "", csv: str = "", title
         proj = str(folder)
     return {"style": style, "voice": str(v) if v else "", "script": str(s) if s else "", "csv": str(c) if c else "",
             "music": str(m) if m else "", "title": (title or stem)[:60], "out": str(o) if o else "", "project": proj,
-            "host": str(h) if h else "", "view_3d": bool(view_3d), "host_setting": str(host_setting or "")}
+            "host": str(h) if h else "", "view_3d": bool(view_3d) or style == "hometown-countdown", "host_setting": "" if style == "hometown-countdown" else str(host_setting or "")}
 
 
 def read_job(path: "str | Path") -> Dict[str, Any]:

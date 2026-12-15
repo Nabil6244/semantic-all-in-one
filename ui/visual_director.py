@@ -20,7 +20,7 @@ from .widgets import button_style
 # (key, title, tint token, styles in order). A style no family names lands in "More", so a new style always shows.
 FAMILIES: Tuple[Tuple[str, str, str, Tuple[str, ...]], ...] = (
     ("general", "General", "family_general", ("Normal video", "Story Motion", "Modern Tech News", "Overscaled", "Exp Solar")),
-    ("history", "History & Maps", "family_history", ("pakMap", "Hybrid Map", "Explainer", "War Documentary", "Aviation", "City Timelapse",
+    ("history", "History & Maps", "family_history", ("pakMap", "Hybrid Map", "Hometown Countdown", "Explainer", "War Documentary", "Aviation", "City Timelapse",
                                                       "Voxel Map", "Roblox Cinema", "Enoch Template")),
     ("space", "Space & Science", "family_space", ("StarMap", "StarMap Cinema", "What If", "Ocean Predators", "Weather", "Health Cinema")),
     ("theory", "Theory Explainers", "family_theory", ("Rep Theory", "Cat Theory", "Carl Jung Theory", "Elder Health Theory", "Survival")),

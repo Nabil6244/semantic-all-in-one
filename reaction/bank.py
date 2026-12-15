@@ -48,6 +48,10 @@ def db(path: Path = BANK / "bank.sqlite") -> sqlite3.Connection:
     con = sqlite3.connect(str(path), timeout=30)
     con.row_factory = sqlite3.Row
     con.executescript(SCHEMA)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(clips)")}
+    if "review" not in cols:          # Claude's read of the transcript: {"keep", "kind", "story", "topic", "start", "end"}
+        con.execute("ALTER TABLE clips ADD COLUMN review TEXT DEFAULT ''")
+        con.commit()
     return con
 
 
@@ -368,6 +372,9 @@ def find(con, query: str, n: int = 20, niche: Optional[str] = None, unused_only:
     for r in con.execute(sql, (niche,) if niche else ()):
         if unused_only and r["used_in"]:
             continue
+        rv = json.loads(r["review"] or "{}") if "review" in r.keys() else {}
+        if rv and not rv.get("keep"):
+            continue                    # reviewed: a skit, promo, AI storytime or off-topic
         tags = json.loads(r["topics"] or "{}")
         match = sum(tags.get(t, 0) * w for t, w in want.items())
         text = (r["transcript"] or "").lower() + " " + (r["caption"] or "").lower()

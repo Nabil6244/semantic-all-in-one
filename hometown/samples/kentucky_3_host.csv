@@ -1,0 +1,40 @@
+beat,row,vo_anchor,mode,type,id,place,frame,label,sub,text,role,kind,value_from,value_to,format,anchor,until,hold,asset,dur,why
+,countdown,,,setup,,Kentucky,,,,,,,,3,,,,,,,
+b1,beat,Kentucky hides some of,footage,,,,,,,Kentucky hides some of the strangest hometown stories in America. Here are three you have probably never heard.,,,,,,,,,,,the hook
+b1,host,,,,,,,,,Kentucky hides some of the strangest hometown stories in America.,,,,,,,,,,,
+b1,clip,Here are three you,,,,,,,,,,,,,,,,,stock_video:horses grazing on a green farm with white fences,,Kentucky horse country
+b2,beat,Number three is Bardstown,map,,,Kentucky,country,,,"Number three is Bardstown, the bourbon capital of the world.",,,,,,,,,,,where Bardstown is
+b2,layer,is Bardstown,,marker,,"37.8092,-85.4669",,BARDSTOWN,,,subject,,,,,,,,,,
+b2,countdown,,,item,3,"37.8092,-85.4669",,Bourbon Capital,Bardstown,,,,,,1792,,,,photo:Bardstown Kentucky courthouse,,
+b3,beat,Every September the town,footage,,,,,,,"Every September the town fills for the Kentucky Bourbon Festival, and the distilleries along the old roads open their doors to thousands of visitors.",,,,,,,,,,,feel the festival
+b3,clip,Every September the town,,,,,,,,,,,,,,,,,stock_image:Kentucky Bourbon Festival Bardstown,,the festival
+b3,clip,and the distilleries,,,,,,,,,,,,,,,,,stock_video:whiskey barrels in a warehouse,,the barrels
+b4,beat,But in much of,footage,,,,,,,"But in much of the country around it, a state law still treats a drink like a crime.",,,,,,,,,,,dry counties
+b4,clip,But in much of,,,,,,,,,,,,,,,,,stock_video:country road through farmland,,the countryside
+b5,beat,Kentucky law bans the,footage,,,,,,,"Kentucky law bans the sale of alcohol within two hundred feet of a church or a school in a dry territory, and a few counties nearby are still dry today.",,,,,,,,,,,the law
+b5,countdown,,,law,,,,KRS 242.230,KENTUCKY REVISED STATUTES,No sale of alcohol [within 200 feet of a church or school] in dry territory.,,ILLEGAL,,,,,,,,,
+b5,clip,and a few counties,,,,,,,,,,,,,,,,,stock_video:white church in the countryside,,a church
+b6,beat,Number two is Campbellsville,map,,,Kentucky,country,,,"Number two is Campbellsville, home of the very last Druther's. It is a small town with a stubborn little secret.",,,,,,,,,,,where Campbellsville is
+b6,layer,is Campbellsville,,marker,,"37.3434,-85.3419",,CAMPBELLSVILLE,,,subject,,,,,,,,,,
+b6,countdown,,,item,2,"37.3434,-85.3419",,The Last Druther's,Campbellsville,,,,,,,,,,photo:Druther's restaurant Campbellsville,,
+b7,beat,In the eighties there,footage,,,,,,,In the eighties there were more than one hundred and fifty of these burger restaurants across the South.,,,,,,,,,,,the old chain
+b7,countdown,,,stat,,,,,Druther's restaurants,across the South in the 1980s,,,0,150,#+,,,,photo:Burger Chef restaurant,,
+b7,clip,In the eighties there,,,,,,,,,,,,,,,,,stock_video:burger restaurant neon sign at night,,the burger chain
+b8,beat,Today almost every one,footage,,,,,,,"Today almost every one of them is gone, and this single store on the edge of town keeps the old menu alive.",,,,,,,,,,,what is left
+b8,countdown,,,thenvsnow,,,,DRUTHER'S,1981 | 2024,150 stores | One store left,,,,,,,,,photo:Burger Chef restaurant | photo:Campbellsville Kentucky,,
+b8,clip,and this single store,,,,,,,,,,,,,,,,,stock_video:burger and fries on a tray,,the old menu
+b9,beat,Number one is Louisville,map,,,Kentucky,country,,,"Number one is Louisville, where a theme park refused to die. This one is a real comeback story.",,,,,,,,,,,where Louisville is
+b9,layer,is Louisville,,marker,,Louisville,,LOUISVILLE,,,subject,,,,,,,,,,
+b9,countdown,,,item,1,Louisville,,Kentucky Kingdom,Louisville,,,,,,1987,,,,photo:Kentucky Kingdom amusement park,,
+b10,beat,Kentucky Kingdom opened next,footage,,,,,,,Kentucky Kingdom opened next to the fairgrounds in nineteen eighty seven and grew a famous wooden roller coaster.,,,,,,,,,,,the park
+b10,countdown,,,headline,,,,THE HOMETOWN HERALD,1987,Kentucky Kingdom opens next to the fairgrounds,,,,,,,,,photo:Kentucky Kingdom,,
+b10,clip,and grew a famous,,,,,,,,,,,,,,,,,stock_video:wooden roller coaster ride,,the coaster
+b11,beat,It closed in twenty,footage,,,,,,,"It closed in twenty ten, sat empty for four long years, then reopened in twenty fourteen with brand new rides.",,,,,,,,,,,closed and reopened
+b11,countdown,,,timeline,,,,The rise and fall of Kentucky Kingdom,,1987=Opens in Louisville; 2010=Closes; 2014=Reopens,,,,,,,,,photo:Kentucky Kingdom; ; photo:Kentucky Exposition Center,,
+b11,clip,It closed in twenty,,,,,,,,,,,,,,,,,stock_video:abandoned amusement park,,the empty park
+b12,beat,Long before the park,footage,,,,,,,"Long before the park, families came to the state fair on these same grounds every August, dressed in their Sunday best.",,,,,,,,,,,the old fair
+b12,countdown,,,archive,,,,,1960s,The Kentucky State Fair,,,,,,,,,photo:Kentucky State Fair midway rides,,
+b12,clip,Long before the park,,,,,,,,,,,,,,,,,stock_video:ferris wheel at a county fair,,the fair
+b13,beat,That is the countdown,footage,,,,,,,That is the countdown. Tell us in the comments which one you knew about.,,,,,,,,,,,the end
+b13,clip,That is the countdown,,,,,,,,,,,,,,,,,stock_video:horses running on a farm at sunset,,the close
+b13,host,,,,,,,,,Tell us in the comments which one you knew about.,,,,,,,,,,,

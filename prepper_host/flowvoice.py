@@ -116,7 +116,10 @@ def clip_key(meta, line):
 
 
 def flow_voice(meta):
-    return {"name": meta["voice"], "performance": meta.get("voice_performance", "")} if meta.get("voice") else None
+    # No "Customise performance" text (live 2026-12-14): Flow now turns a voice with that box filled into an unsaved
+    # custom voice ("Charon custom") whose panel has "Save new voice" instead of "Add to prompt", so the voice never
+    # attached and every clip failed. The plain voice attaches; the delivery goes into the clip prompt (clip_prompt).
+    return {"name": meta["voice"], "performance": ""} if meta.get("voice") else None
 
 
 def clip_prompt(meta, line):
@@ -126,7 +129,9 @@ def clip_prompt(meta, line):
             f"{meta.get('set') or ''}. {he} looks straight into the camera and, starting at once, says clearly at a natural "
             f"presenter pace, finishing within the 5 seconds: \"{line}\" "
             f"Then {he.lower()} stops talking and stays quiet. "
-            + (f"{he} speaks in the attached voice, {meta['voice']}. " if meta.get("voice")
+            + (f"{he} speaks in the attached voice, {meta['voice']}"
+               + (f", with this delivery: {meta['voice_performance'].rstrip('.')}. " if meta.get("voice_performance") else ". ")
+               if meta.get("voice")
                else ("Warm, clear American female voice, the same voice every time. " if who == "woman"
                      else "Deep, warm, slightly gravelly American male voice, the same voice every time. "))
             + "Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.")

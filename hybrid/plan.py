@@ -43,6 +43,8 @@ DEFAULT_SETTINGS = {
     "drift_pct_per_s": 0.5,     # the always-on camera drift (the same default as pakMap)
     "dissolve_centered": True,  # the dissolve is centred on the beat boundary, so it does not eat the footage beat's own time
     "view_3d": False,           # optional 3D view (owner, 2026-12-02): tilted terrain on land-shape beats, OSM 3D buildings on city close-ups
+    "city_zoom": 15.0,          # how far a 3D city close-up dives (15 = about 4 km across; 17 = street level, about 1 km; Hometown Countdown, 2026-12-15)
+    "street_imagery": False,    # True: US aerial photos (USGS, public domain, ~1 m) fade in below Sentinel-2's 10 m on street-level close-ups
 }
 
 

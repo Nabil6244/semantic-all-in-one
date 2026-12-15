@@ -1,0 +1,86 @@
+mode agent model HARBOR_SEAL
+[step 2] sending 1 pictures (refs: ['001.png'])
+[step 2] set_talking: OK
+[step 2] 90s
+[step 3] sending 3 pictures (refs: ['001.png', '001.png'])
+[step 3] test_store: OK
+[step 3] test_garage: OK
+[step 3] test_porch: OK
+[step 3] 97s
+[AVFilterGraph @ 0x156e13c50] No such filter: 'drawtext'
+Error : Filter not found
+Traceback (most recent call last):
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 133, in <module>
+    main()
+    ~~~~^^
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 128, in main
+    sheet()
+    ~~~~~^^
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 109, in sheet
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *args, "-filter_complex", fc, "-frames:v", "1", str(OUT / "host_sheet.jpg")], check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/miniconda3/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['ffmpeg', '-v', 'error', '-y', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-9-882989/004.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-3-70a4ee/005.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step2/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step2/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-4-0fb8c3/002.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-6-45e97c/003.png', '-filter_complex', "[0]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_1':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v0];[1]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_4':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v1];[2]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_5':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v2];[3]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='ref_fullbody':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v3];[4]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='set_talking':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v4];[5]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_store':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v5];[6]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_garage':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v6];[7]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_porch':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v7];[v0][v1][v2][v3][v4][v5][v6][v7]xstack=inputs=8:layout=0_0|640_0|1280_0|0_360|640_360|1280_360|0_720|640_720:fill=black", '-frames:v', '1', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/host_sheet.jpg']' returned non-zero exit status 8.
+--- retry 1
+mode agent model HARBOR_SEAL
+[step 2] all made, skipped
+[step 3] all made, skipped
+[AVFilterGraph @ 0x13be13c50] No such filter: 'drawtext'
+Error : Filter not found
+Traceback (most recent call last):
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 133, in <module>
+    main()
+    ~~~~^^
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 128, in main
+    sheet()
+    ~~~~~^^
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 109, in sheet
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *args, "-filter_complex", fc, "-frames:v", "1", str(OUT / "host_sheet.jpg")], check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/miniconda3/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['ffmpeg', '-v', 'error', '-y', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-9-882989/004.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-3-70a4ee/005.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step2/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step2/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-4-0fb8c3/002.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-6-45e97c/003.png', '-filter_complex', "[0]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_1':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v0];[1]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_4':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v1];[2]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_5':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v2];[3]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='ref_fullbody':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v3];[4]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='set_talking':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v4];[5]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_store':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v5];[6]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_garage':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v6];[7]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_porch':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v7];[v0][v1][v2][v3][v4][v5][v6][v7]xstack=inputs=8:layout=0_0|640_0|1280_0|0_360|640_360|1280_360|0_720|640_720:fill=black", '-frames:v', '1', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/host_sheet.jpg']' returned non-zero exit status 8.
+--- retry 2
+mode agent model HARBOR_SEAL
+[step 2] all made, skipped
+[step 3] all made, skipped
+[AVFilterGraph @ 0x12e613c50] No such filter: 'drawtext'
+Error : Filter not found
+Traceback (most recent call last):
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 133, in <module>
+    main()
+    ~~~~^^
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 128, in main
+    sheet()
+    ~~~~~^^
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 109, in sheet
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *args, "-filter_complex", fc, "-frames:v", "1", str(OUT / "host_sheet.jpg")], check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/miniconda3/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['ffmpeg', '-v', 'error', '-y', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-9-882989/004.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-3-70a4ee/005.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step2/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step2/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-4-0fb8c3/002.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-6-45e97c/003.png', '-filter_complex', "[0]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_1':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v0];[1]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_4':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v1];[2]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_5':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v2];[3]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='ref_fullbody':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v3];[4]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='set_talking':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v4];[5]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_store':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v5];[6]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_garage':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v6];[7]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_porch':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v7];[v0][v1][v2][v3][v4][v5][v6][v7]xstack=inputs=8:layout=0_0|640_0|1280_0|0_360|640_360|1280_360|0_720|640_720:fill=black", '-frames:v', '1', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/host_sheet.jpg']' returned non-zero exit status 8.
+--- retry 3
+mode agent model HARBOR_SEAL
+[step 2] all made, skipped
+[step 3] all made, skipped
+[AVFilterGraph @ 0x151e13c50] No such filter: 'drawtext'
+Error : Filter not found
+Traceback (most recent call last):
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 133, in <module>
+    main()
+    ~~~~^^
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 128, in main
+    sheet()
+    ~~~~~^^
+  File "/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/host_test.py", line 109, in sheet
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *args, "-filter_complex", fc, "-frames:v", "1", str(OUT / "host_sheet.jpg")], check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/miniconda3/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['ffmpeg', '-v', 'error', '-y', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-9-882989/004.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step1/account-3-70a4ee/005.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step2/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step2/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-3-70a4ee/001.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-4-0fb8c3/002.png', '-i', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/step3/account-6-45e97c/003.png', '-filter_complex', "[0]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_1':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v0];[1]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_4':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v1];[2]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='portrait_5':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v2];[3]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='ref_fullbody':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v3];[4]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='set_talking':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v4];[5]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_store':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v5];[6]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_garage':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v6];[7]scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2,drawtext=text='test_porch':x=10:y=10:fontsize=22:fontcolor=white:box=1:boxcolor=black@0.6[v7];[v0][v1][v2][v3][v4][v5][v6][v7]xstack=inputs=8:layout=0_0|640_0|1280_0|0_360|640_360|1280_360|0_720|640_720:fill=black", '-frames:v', '1', '/Users/muhammadnabil/Downloads/video_generator-main/prepper_host/out/host_sheet.jpg']' returned non-zero exit status 8.
+--- retry 4

@@ -9,6 +9,7 @@ import re
 from typing import Dict, List, Sequence
 
 MIN_S, MAX_S = 8.0, 25.0
+STORY_MIN, STORY_MAX = 20.0, 60.0          # a whole story: what a compilation plays uncut
 
 _MONEY = re.compile(r"(\$\s?\d[\d,.]*\s?(k|thousand|million|grand)?|\d[\d,.]*\s?(dollars|bucks|grand|k)\b"
                     r"|\b\d+\s?(percent|%)|\bper hour\b|an hour\b)", re.I)
@@ -54,15 +55,15 @@ def sentence_score(text: str) -> float:
     return s
 
 
-def best_windows(words: Sequence[Sequence], n: int = 3) -> List[Dict]:
-    """[{start, end, score, text}] best first. A clip shorter than MAX_S gives one window: the whole talk."""
+def best_windows(words: Sequence[Sequence], n: int = 3, min_s: float = MIN_S, max_s: float = MAX_S) -> List[Dict]:
+    """[{start, end, score, text}] best first. A clip shorter than max_s gives one window: the whole talk."""
     sents = sentences(words)
     if not sents:
         return []
     for s in sents:
         s["score"] = sentence_score(s["text"])
     total = sents[-1]["end"] - sents[0]["start"]
-    if total <= MAX_S:
+    if total <= max_s:
         return [{"start": sents[0]["start"], "end": sents[-1]["end"],
                  "score": round(sum(s["score"] for s in sents), 2), "text": " ".join(s["text"] for s in sents)}]
     cands = []
@@ -71,18 +72,18 @@ def best_windows(words: Sequence[Sequence], n: int = 3) -> List[Dict]:
         while j < len(sents):
             sc += sents[j]["score"]
             dur = sents[j]["end"] - sents[i]["start"]
-            if dur > MAX_S:
+            if dur > max_s:
                 break
-            if dur >= MIN_S:
+            if dur >= min_s:
                 # density, with a small bonus for length so a 20 s story beats a lone 8 s line of equal density
                 cands.append((sc / dur * (1 + dur / 60), i, j, sc))
             j += 1
-        if not any(c[1] == i for c in cands) and sents[i]["end"] - sents[i]["start"] > MAX_S:
-            cands.append((sents[i]["score"] / MAX_S, i, i, sents[i]["score"]))   # one very long sentence
+        if not any(c[1] == i for c in cands) and sents[i]["end"] - sents[i]["start"] > max_s:
+            cands.append((sents[i]["score"] / max_s, i, i, sents[i]["score"]))   # one very long sentence
     cands.sort(reverse=True)
     picked: List[Dict] = []
     for dens, i, j, sc in cands:
-        a, b = sents[i]["start"], min(sents[j]["end"], sents[i]["start"] + MAX_S)
+        a, b = sents[i]["start"], min(sents[j]["end"], sents[i]["start"] + max_s)
         if any(not (b <= p["start"] or a >= p["end"]) for p in picked):
             continue
         picked.append({"start": round(max(0.0, a - 0.15), 2), "end": round(b + 0.25, 2), "score": round(sc, 2),
@@ -90,3 +91,26 @@ def best_windows(words: Sequence[Sequence], n: int = 3) -> List[Dict]:
         if len(picked) >= n:
             break
     return picked
+
+
+_PROMO = re.compile(r"(if you're new (here|to me)|welcome back|follow (me|for)|subscribe|link in (my )?bio|"
+                    r"part \d|comment below|let me know in the comments|hey (guys|y'all|everyone))", re.I)
+
+
+def story_window(words: Sequence[Sequence], min_s: float = STORY_MIN, max_s: float = STORY_MAX) -> Dict:
+    """The clip's story, whole: from the first real sentence (greetings / promo skipped) to a sentence end.
+    A talk that fits in max_s is played whole; a longer one gives its strongest run of whole sentences."""
+    sents = [x for x in sentences(words) if not (_PROMO.search(x["text"]) and len(x["text"].split()) < 25)]
+    if not sents:
+        return {}
+    if sents[-1]["end"] - sents[0]["start"] <= max_s:
+        return {"start": round(max(0.0, sents[0]["start"] - 0.15), 2), "end": round(sents[-1]["end"] + 0.3, 2),
+                "text": " ".join(x["text"] for x in sents)}
+    # a story is told from its start: keep whole sentences from the first one until max_s
+    t0, keep = sents[0]["start"], []
+    for x in sents:
+        if x["end"] - t0 > max_s and keep and keep[-1]["end"] - t0 >= min_s:
+            break
+        keep.append(x)
+    return {"start": round(max(0.0, t0 - 0.15), 2), "end": round(min(keep[-1]["end"], t0 + max_s + 8) + 0.3, 2),
+            "text": " ".join(x["text"] for x in keep)}

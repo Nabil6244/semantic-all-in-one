@@ -144,19 +144,29 @@ def draw_stat(im: Image.Image, value: str, caption: str, source: str = "", side:
         d.text((cx, cy + 8 * scale), source.upper(), font=fs, fill=(120, 120, 128, 255))
 
 
-def draw_verdict(im: Image.Image, question: str, verdict: str, good: bool = False, pop: float = 1.0) -> None:
+def draw_verdict(im: Image.Image, question: str, verdict: str, good: bool = False, pop: float = 1.0,
+                 area=None) -> None:
+    """The verdict card: centred on the frame, or inside area=(x0, x1) beside the host when he is talking, never on his face."""
     d = ImageDraw.Draw(im)
-    fq, fv = font(int(54 * pop)), font(int(190 * pop))
     col = GREEN if good else RED
-    vw = d.textlength(verdict.upper(), font=fv)
-    qw = d.textlength(question.upper(), font=fq)
-    w = max(vw, qw) + 140
-    h = 54 * pop + 190 * pop + 120
-    x, y = (W - w) / 2, (H - h) / 2
+    x0, x1 = area if area else (0, W)
+    fit = 1.0
+    for _ in range(2):
+        fq, fv = font(int(54 * pop * fit)), font(int(190 * pop * fit))
+        vw = d.textlength(verdict.upper(), font=fv)
+        qw = d.textlength(question.upper(), font=fq)
+        w = max(vw, qw) + 140 * fit
+        room = (x1 - x0) - 80
+        if w <= room:
+            break
+        fit *= room / w
+    h = (54 + 190) * pop * fit + 120 * fit
+    cx = (x0 + x1) / 2
+    x, y = cx - w / 2, (H - h) / 2
     _shadow(im, (x, y, x + w, y + h), 30, 30, 190)
     d.rounded_rectangle((x, y, x + w, y + h), 30, fill=(255, 255, 255, 252))
-    d.text(((W - qw) / 2, y + 36), question.upper(), font=fq, fill=(60, 60, 66, 255))
-    d.text(((W - vw) / 2, y + 36 + 54 * pop + 6), verdict.upper(), font=fv, fill=col)
+    d.text((cx - qw / 2, y + 36 * fit), question.upper(), font=fq, fill=(60, 60, 66, 255))
+    d.text((cx - vw / 2, y + (36 + 54 * pop + 6) * fit), verdict.upper(), font=fv, fill=col)
 
 
 def draw_chapter(im: Image.Image, n: int, of: int, title: str) -> None:
@@ -218,3 +228,90 @@ def caption_groups(words: List[list], t0: float, t1: float, n: int = 4) -> List[
             b = a + max(0.6, g[-1][2] - g[0][1] + 0.3)
         groups.append((round(a, 2), round(max(a + 0.2, b), 2), [str(x[0]).strip(".,!?") for x in g]))
     return groups
+
+
+# ---------------------------------------------------------------- engagement layer (who / compare / fact / prompts)
+def draw_who(im: Image.Image, text: str, y: int = 60) -> None:
+    """Who this person is, in a few words ("59 · CAN'T RETIRE"): yellow label top-left, black text."""
+    draw_tag(im, text, xy=(60, y), bg=YELLOW, fg=BLACK, size=36)
+
+
+def draw_compare(im: Image.Image, label: str, a_label: str, a: str, b_label: str, b: str, delta: str = "",
+                 scale: float = 1.0, side: str = "right") -> None:
+    """Before -> after money card on the right of the clip: old value grey and struck, new value big red, the jump."""
+    d = ImageDraw.Draw(im)
+    s = scale
+    fl, fs, fa, fb, fd = font(int(30 * s), "b"), font(int(26 * s), "b"), font(int(64 * s)), font(int(92 * s)), font(int(40 * s))
+    w = int(430 * s)
+    h = int((36 + 34 + 70 + 22 + 34 + 96 + (64 if delta else 0) + 40) * s)
+    x, y = (80 if side == "left" else W - 80 - w), (H - h) / 2
+    _shadow(im, (x, y, x + w, y + h), 22, 20, 170)
+    d.rounded_rectangle((x, y, x + w, y + h), 22, fill=(255, 255, 255, 250))
+    d.rounded_rectangle((x, y, x + w, y + 14 * s), 7, fill=RED)
+    cx, cy = x + 34 * s, y + 30 * s
+    d.text((cx, cy), label.upper(), font=fl, fill=BLACK)
+    cy += 46 * s
+    d.text((cx, cy), a_label.upper(), font=fs, fill=(120, 120, 128, 255))
+    cy += 30 * s
+    d.text((cx, cy), a, font=fa, fill=(120, 120, 128, 255))
+    aw = d.textlength(a, font=fa)
+    d.line((cx - 4, cy + 40 * s, cx + aw + 4, cy + 40 * s), fill=RED, width=max(4, int(6 * s)))
+    cy += 84 * s
+    d.text((cx, cy), b_label.upper(), font=fs, fill=RED)
+    cy += 30 * s
+    d.text((cx, cy), b, font=fb, fill=RED)
+    if delta:
+        cy += 104 * s
+        tw = d.textlength(delta, font=fd)
+        d.rounded_rectangle((cx, cy, cx + tw + 30 * s, cy + 56 * s), 12, fill=RED)
+        d.text((cx + 15 * s, cy + 6 * s), delta, font=fd, fill=WHITE)
+
+
+def draw_fact(im: Image.Image, text: str, source: str = "", side: str = "left", scale: float = 1.0) -> None:
+    """'FACT CHECK' context box beside the clip: the narrator's fact while the person keeps talking."""
+    d = ImageDraw.Draw(im)
+    s = scale
+    fh, ft, fs = font(int(30 * s)), font(int(36 * s), "b"), font(int(23 * s), "m")
+    lines = _wrap(d, text, ft, int(420 * s))
+    w = int(500 * s)
+    h = int((26 + 50 + 30) * s + len(lines) * 46 * s + (40 * s if source else 0))
+    x = 80 if side == "left" else W - 80 - w
+    y = (H - h) / 2
+    _shadow(im, (x, y, x + w, y + h), 22, 20, 170)
+    d.rounded_rectangle((x, y, x + w, y + h), 22, fill=(20, 22, 30, 240))
+    hw = d.textlength("FACT CHECK", font=fh) + 36 * s
+    d.rounded_rectangle((x + 30 * s, y + 26 * s, x + 30 * s + hw, y + 70 * s), 10, fill=YELLOW)
+    d.text((x + 48 * s, y + 31 * s), "FACT CHECK", font=fh, fill=BLACK)
+    cy = y + 90 * s
+    for l in lines:
+        d.text((x + 34 * s, cy), l, font=ft, fill=WHITE)
+        cy += 46 * s
+    if source:
+        d.text((x + 34 * s, cy + 6 * s), source.upper(), font=fs, fill=(170, 170, 180, 255))
+
+
+def draw_prompt(im: Image.Image, text: str, y: int = 900, bg=YELLOW, fg=BLACK, size: int = 46) -> None:
+    """Centred pill along the bottom ("COMMENT BELOW: FAIR OR UNFAIR?")."""
+    d = ImageDraw.Draw(im)
+    f = font(size)
+    t = text.upper()
+    tw = d.textlength(t, font=f)
+    box = ((W - tw) / 2 - 34, y, (W + tw) / 2 + 34, y + size + 34)
+    _shadow(im, box, 40, 14, 150)
+    d.rounded_rectangle(box, (size + 34) // 2, fill=bg)
+    d.text(((W - tw) / 2, y + 14), t, font=f, fill=fg)
+
+
+def draw_subscribe(im: Image.Image, pop: float = 1.0) -> None:
+    """Bottom-right subscribe nudge: red button + bell line."""
+    d = ImageDraw.Draw(im)
+    f, fs = font(int(44 * pop)), font(int(26 * pop), "b")
+    t = "SUBSCRIBE"
+    tw = d.textlength(t, font=f)
+    x1, y1 = W - 70, H - 190
+    box = (x1 - tw - 70, y1 - 80 * pop, x1, y1)
+    _shadow(im, box, 14, 14, 160)
+    d.rounded_rectangle(box, 14, fill=RED)
+    d.text((box[0] + 35, box[1] + 12 * pop), t, font=f, fill=WHITE)
+    sub = "NEW STORIES EVERY DAY"
+    d.text((x1 - d.textlength(sub, font=fs), y1 + 10), sub, font=fs, fill=WHITE, stroke_width=4, stroke_fill=BLACK)

@@ -1,0 +1,117 @@
+[
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 0,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A cosy family living room in the morning with a big sofa, a toy doctor kit on the rug, a teddy bear, picture frames, a sunny window; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "done",
+  "mediaIds": [
+   "4e7007eb-a1ff-4e0f-9045-20e7bd51cdb5"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep06_places_run/account-7-3ff7a2/001.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "8829896c-1428-4f06-96fb-d2c24f3d791c",
+  "label": "Account 9",
+  "index": 6,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A bright friendly children's doctor check-up room: a padded check-up bed with a paper roll, a height chart with giraffes on the wall, an eye chart with animal pictures, a little desk, a cabinet with jars of lollipops; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "done",
+  "mediaIds": [
+   "c5aa4481-cba8-4ca7-bfad-2d2413729373"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep06_places_run/account-9-882989/007.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4",
+  "label": "Account 8",
+  "index": 3,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A colourful park playground with a big red slide on the left, sandpit, bushes and trees, a path; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "done",
+  "mediaIds": [
+   "290c953f-5b01-42d5-8400-5e7fdf131c5e"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep06_places_run/account-8-a6d0b7/004.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 1,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A cheerful little town square with a round stone fountain in the middle, flower boxes, a bakery and shops with striped awnings, bunting; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "rate_limited",
+  "error": "Flow refused this account's request (PUBLIC_ERROR_UNUSUAL_ACTIVITY).",
+  "reassign": true,
+  "restricted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4",
+  "label": "Account 8",
+  "index": 4,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. The flower garden outside a friendly children's clinic: a little brick clinic building with a red heart sign over the door, flower beds, a bench, a bird bath; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "done",
+  "mediaIds": [
+   "3b648792-8fad-4720-b0e9-049817bacc8a"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep06_places_run/account-8-a6d0b7/005.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "8829896c-1428-4f06-96fb-d2c24f3d791c",
+  "label": "Account 9",
+  "index": 7,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A cosy child's bedroom in the evening with a little bed with a star blanket, a night light, teddies on a shelf, a window with a pink sunset; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "done",
+  "mediaIds": [
+   "c73eb4ab-7a54-45d6-9e60-fba9fdf2be67"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep06_places_run/account-9-882989/008.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4",
+  "label": "Account 8",
+  "index": 5,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A friendly children's clinic waiting room with colourful chairs, a toy corner with blocks, a fish tank, posters of smiling animals, a reception desk; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "done",
+  "mediaIds": [
+   "bdb2d16b-95ec-43ae-887c-a6e1fe4ca1df"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep06_places_run/account-8-a6d0b7/006.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4",
+  "label": "Account 8",
+  "index": 1,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A cheerful little town square with a round stone fountain in the middle, flower boxes, a bakery and shops with striped awnings, bunting; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "done",
+  "mediaIds": [
+   "bb5ff7a9-4126-47c1-b1ed-df540279954f"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep06_places_run/account-8-a6d0b7/002.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "8829896c-1428-4f06-96fb-d2c24f3d791c",
+  "label": "Account 9",
+  "index": 2,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A park duck pond with big green lily pads, reeds, a little wooden bridge, ducks, willow trees, grass in front; warm golden sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "done",
+  "mediaIds": [
+   "356a3f2f-c249-4d1a-9266-95a010dcfab2"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep06_places_run/account-9-882989/003.png",
+  "submitted": true
+ }
+]

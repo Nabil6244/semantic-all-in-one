@@ -1,0 +1,140 @@
+[
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "cfd7abdf-4c5a-4b5f-b7b7-433801664e5b",
+  "label": "Account 12",
+  "index": 3,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"It's pricey per foot, but you're paying for what's around it.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "Not sent: Stopped before the agent request was sent",
+  "submitted": false,
+  "needsAction": false,
+  "batch": [
+   3,
+   4,
+   5
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "cfd7abdf-4c5a-4b5f-b7b7-433801664e5b",
+  "label": "Account 12",
+  "index": 4,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"That many days on the market? I'd negotiate hard.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "Not sent: Stopped before the agent request was sent",
+  "submitted": false,
+  "needsAction": false,
+  "batch": [
+   3,
+   4,
+   5
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "cfd7abdf-4c5a-4b5f-b7b7-433801664e5b",
+  "label": "Account 12",
+  "index": 5,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"They just don't build them like this anymore.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "Not sent: Stopped before the agent request was sent",
+  "submitted": false,
+  "needsAction": false,
+  "batch": [
+   3,
+   4,
+   5
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "ed90368a-5af7-4174-8e1b-83f1980d9416",
+  "label": "Account 16",
+  "index": 8,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"That is a lot of house for the money. I'm impressed.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "Not sent: Stopped before the agent request was sent",
+  "submitted": false,
+  "needsAction": false,
+  "batch": [
+   8,
+   9
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "ed90368a-5af7-4174-8e1b-83f1980d9416",
+  "label": "Account 16",
+  "index": 9,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"For that price? That's a steal, and you know it.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "Not sent: Stopped before the agent request was sent",
+  "submitted": false,
+  "needsAction": false,
+  "batch": [
+   8,
+   9
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "b3ad4751-b3a5-4cce-a8d6-6f21c12ba33d",
+  "label": "Account 14",
+  "index": 6,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"This is the kind of deal people wait years for.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "Not sent: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /add to prompt/i }).filter({ visible: true }).first() to be visible\n",
+  "submitted": false,
+  "needsAction": false,
+  "batch": [
+   6,
+   7
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "b3ad4751-b3a5-4cce-a8d6-6f21c12ba33d",
+  "label": "Account 14",
+  "index": 7,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"It's been sitting a while, so I'd make an offer.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "Not sent: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /add to prompt/i }).filter({ visible: true }).first() to be visible\n",
+  "submitted": false,
+  "needsAction": false,
+  "batch": [
+   6,
+   7
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "0fb8c358-2f3e-4f54-bc1e-2831337d5755",
+  "label": "Account 4",
+  "index": 10,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"You pay a little more here, and I think it shows.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "Not sent: Stopped before the agent request was sent",
+  "submitted": false,
+  "needsAction": false,
+  "batch": [
+   10,
+   11
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "0fb8c358-2f3e-4f54-bc1e-2831337d5755",
+  "label": "Account 4",
+  "index": 11,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"Before number one,\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "Not sent: Stopped before the agent request was sent",
+  "submitted": false,
+  "needsAction": false,
+  "batch": [
+   10,
+   11
+  ]
+ }
+]

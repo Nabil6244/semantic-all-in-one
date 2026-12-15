@@ -364,11 +364,19 @@ def write(houses, topic="", host_name="", seed=7, region_of=None):
     # hook
     lo = min((h for h in houses if h.get("price")), key=lambda h: h["price"], default=None)
     hi = max((h for h in houses if h.get("price")), key=lambda h: h["price"], default=None)
-    add(f"These are the {n} {phrase}, and number one is going to surprise you.", "host", n - 1, shot="host")
+    # the hook: a real house that is NOT number one, so the first seconds show the deal and still hold back the cheapest
+    big = max((h for h in houses[:-1] if h.get("price") and h.get("beds")),
+              key=lambda h: (h.get("beds") or 0) * 1000 + (h.get("sqft") or 0), default=None)
+    if big is not None:
+        bi = houses.index(big)
+        add(f"This {int(big['beds'])}-bedroom {house_word(big)} in {big.get('city') or 'a small town'} is listed for "
+            f"{money(big['price'])}, and it isn't even the cheapest home in this video.", "montage", bi, only=bi)
+    add(f"These are the {n} {phrase}.", "host", n - 1, shot="host")
     if lo and hi and lo is not hi:
         add(f"From a {house_word(lo)} in {lo.get('city') or 'a small town'} for {money(lo['price'])}, to one in "
             f"{hi.get('city') or 'the city'} for {money(hi['price'])}.", "montage")
-    add("I went through every listing, so you don't have to. Let's get into it.", "host", 0, shot="host" if not host_name else "split")
+    add("I checked every listing: the photos, the taxes, what it could rent for, and the catch in the fine print. "
+        "Let's get into it.", "host", 0, shot="host" if not host_name else "split")
 
     for i, h in enumerate(houses):
         r = n - i
@@ -398,7 +406,13 @@ def write(houses, topic="", host_name="", seed=7, region_of=None):
             for kind, line in town_lines(rnd2, h):
                 add(line, kind, i)
         add(_reaction(rnd, h, avg, r == 1, used), "host", i, shot="split" if i % 2 else "pip")
+        if i == n // 2 - 1 and n >= 6:    # halfway: an honest tease of what is still coming (number two)
+            two = houses[n - 2]
+            bits = " ".join(x for x in (f"{int(two['beds'])}-bedroom" if two.get("beds") else "", house_word(two)) if x)
+            add(f"Still to come: a {bits} in {two.get('city') or 'a small town'} for {money(two['price'])}, "
+                f"and that's only number two.", "montage", n - 2, only=n - 2)
 
-    add(f"So here's the full list, from number {n} all the way to number one.", "board")
+    add(f"So here's the full list, from number {n} all the way to number one. Prices are from the listings when I made "
+        f"this video, so check the listing before you make a move.", "board")
     add("Which one would you buy? Tell me in the comments, and I'll see you in the next one.", "host", n - 1, shot="host")
     return title, rows

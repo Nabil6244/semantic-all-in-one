@@ -15,6 +15,7 @@ EXPECT = {
     "Health Cinema": "long-form health video", "Normal video": 'the "Normal" style',
 }
 EXPECT["Aviation"] = "visual plan for an aviation documentary"      # ui/aviation_section.py
+EXPECT["Hometown Countdown"] = "HOMETOWN COUNTDOWN VERSION"      # ui/hometown_section.py: its rules on top of the Hybrid beat prompt
 
 _SCRIPT = r'''
 import os, sys, tempfile

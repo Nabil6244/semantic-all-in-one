@@ -59,6 +59,20 @@ export const PROVIDERS = {
     attribution: 'Sentinel-2 cloudless - https://s2maps.eu by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)',
     licenceStatus: 'CC BY 4.0 (credit line above in the video description)',
   },
+  // Street level, US only (Hometown Countdown, 2026-12-15): USGS National Map aerial photos (NAIP, about 1 m), public
+  // domain, no key. Never in the default list: a plan turns it on (Hybrid setting street_imagery) for US close-ups.
+  usgs_imagery: {
+    id: 'usgs_imagery',
+    title: 'USGS National Map imagery (NAIP aerial photos)',
+    urlTemplate: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
+    format: 'jpeg',
+    tileSize: 256,
+    maxNativeZoom: 16,
+    blackIsNodata: false,
+    historical: false,
+    attribution: 'Imagery: USGS The National Map (public domain)',
+    licenceStatus: 'public domain (US government work)',
+  },
 };
 
 // Elevation for the tilted 3D terrain shots (not imagery: never in the providers list). Terrarium PNGs, AWS open data

@@ -102,9 +102,9 @@ def _city_target(b: Beat, any_place: bool = False) -> Optional[Tuple[float, floa
     return None
 
 
-def _city_tilt(t_in, t_out, n, target) -> Dict[str, float]:
+def _city_tilt(t_in, t_out, n, target, zoom: float = CITY_ZOOM) -> Dict[str, float]:
     return {"t_in": round(t_in, 3), "t_out": round(t_out, 3), "pitch": 60.0, "bearing": 0.0,
-            "rate": 4.0 if n % 2 == 0 else -4.0, "exaggeration": 1.0, "buildings": True, "zoom": CITY_ZOOM, "ramp": 2.4,
+            "rate": 4.0 if n % 2 == 0 else -4.0, "exaggeration": 1.0, "buildings": True, "zoom": float(zoom), "ramp": 2.4,
             "lon": target[0], "lat": target[1]}
 
 
@@ -145,7 +145,7 @@ def plan_tilts(plan: HybridPlan) -> List[Dict[str, float]]:
                 target = _place_point(v.place) if v.place else _city_target(b, any_place=True)
                 if target is None:
                     continue
-                out.append(_city_tilt(t_in, t_out, len(out), target))
+                out.append(_city_tilt(t_in, t_out, len(out), target, float(plan.setting("city_zoom"))))
             else:
                 out.append(_terrain_tilt(t_in, t_out, len(out), b.cam_frame))
             used.add(i)
@@ -165,7 +165,7 @@ def plan_tilts(plan: HybridPlan) -> List[Dict[str, float]]:
             target = _place_point(b.cam_place)
             if target is None:                       # no place to dive to: a close-up of wherever the camera is would be wrong
                 continue
-            out.append(_city_tilt(t_in, t_out, n, target))
+            out.append(_city_tilt(t_in, t_out, n, target, float(plan.setting("city_zoom"))))
         else:
             out.append(_terrain_tilt(t_in, t_out, n, b.cam_frame))
         used.add(i)
@@ -207,7 +207,7 @@ def _require(plan: HybridPlan, out: List[Dict[str, float]], used: set, city: boo
         return
     _score, i, t_in, t_out, target = best
     b = plan.beats[i]
-    out.append(_city_tilt(t_in, t_out, len(out), target) if city else _terrain_tilt(t_in, t_out, len(out), b.cam_frame))
+    out.append(_city_tilt(t_in, t_out, len(out), target, float(plan.setting("city_zoom"))) if city else _terrain_tilt(t_in, t_out, len(out), b.cam_frame))
     used.add(i)
 
 
@@ -222,6 +222,8 @@ def spec_extra(plan: HybridPlan) -> dict:
     return {"hybrid": {"pause_overlays": bool(plan.setting("pause_overlays")), "ambience_gain": AMBIENCE_GAIN, "transition_gain": TRANSITION_GAIN,
                        **({"tilts": tilts} if tilts else {})},   # no tilt: the spec is exactly what it was before
             "media_lazy": True,
+            **({"imagery": {"providers": ["nasa_bluemarble_bathymetry", "eox_s2cloudless_2016", "usgs_imagery"]}}
+               if plan.setting("street_imagery") else {}),   # off: the spec is exactly what it was before
             "narration_script": " ".join(b.narration.strip() for b in plan.beats if b.narration.strip())}   # read by pakmap.compile to plan the graphics; never reaches the spec
 
 

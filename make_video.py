@@ -43,6 +43,7 @@ STYLES = {   # kept in step with autorun/job.py (test_autorun.py checks it): nam
     "pakmap": ("required", "required", "composition_styles/pakmap_csv_prompt.txt", "pakMap"),
     "hybrid": ("required", "required", "composition_styles/hybrid_csv_prompt.txt", "Hybrid Map"),
     "explainer": ("optional", "required", "composition_styles/explainer_scene_csv_prompt.txt", "Explainer"),
+    "hometown-countdown": ("required", "required", "hometown/csv_prompt.txt", "Hometown Countdown"),
     "voxel-map": ("required", "required", "voxelmap-engine/tools/story_prompt.md", "Voxel Map"),
     "city-timelapse": ("required", "optional", "citygrow-engine/tools/story_prompt.md", "City Timelapse"),
     "starmap": ("required", "required", "composition_styles/starmap_beats_prompt.txt", "StarMap"),
@@ -113,9 +114,9 @@ def check_args(a) -> str:
     if a.style not in STYLES:
         return f"unknown style {a.style!r}; choose one of: {', '.join(STYLES)}"
     csv_need, voice_need = STYLES[a.style][0], STYLES[a.style][1]
-    if getattr(a, "host", "") and (a.style != "hybrid" or not Path(a.host).expanduser().is_file()):
+    if getattr(a, "host", "") and (a.style not in ("hybrid", "hometown-countdown") or not Path(a.host).expanduser().is_file()):
         return "--host is a picture file, for the hybrid style"
-    if not a.voice and voice_need == "required" and not (a.style == "hybrid" and getattr(a, "host", "")):
+    if not a.voice and voice_need == "required" and not (a.style in ("hybrid", "hometown-countdown") and getattr(a, "host", "")):
         return f"the {a.style} style needs --voice (the voiceover audio)"
     for flag in ("voice", "music"):
         val = getattr(a, flag, "")

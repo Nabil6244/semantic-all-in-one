@@ -1,0 +1,71 @@
+{"type":"STATE","msg":""}
+{"type":"INFO","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":6,"msg":"Working 1/2 (saved 0) · \"2D cartoon background for a preschool TV…\""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":3,"msg":"Working 1/3 (saved 0) · \"2D cartoon background for a preschool TV…\""}
+{"type":"BATCH_PROGRESS","status":"running","index":0,"msg":"Working 1/3 (saved 0) · \"2D cartoon background for a preschool TV…\""}
+{"type":"PROMPT_RESULT","status":"rate_limited","index":3,"msg":"Flow refused this account's request (PUBLIC_ERROR_UNUSUAL_ACTIVITY)."}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"waiting","index":3,"msg":"Account restricted (PUBLIC_ERROR_UNUSUAL_ACTIVITY) — rotating to another account…"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"rate_limited","index":0,"msg":"Flow refused this account's request (PUBLIC_ERROR_UNUSUAL_ACTIVITY)."}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"waiting","index":0,"msg":"Account restricted (PUBLIC_ERROR_UNUSUAL_ACTIVITY) — rotating to another account…"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":6,"msg":"Downloading 007.png…"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"done","index":6,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run/account-9-882989/007.png","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"done","index":6,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run/account-9-882989/007.png","msg":"Saved 1/2 on this account"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"waiting","index":7,"msg":"Waiting 3s…"}
+{"type":"BATCH_PROGRESS","status":"running","index":7,"msg":"Working 2/2 (saved 1) · \"2D cartoon background for a preschool TV…\""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":7,"msg":"Downloading 008.png…"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"done","index":7,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run/account-9-882989/008.png","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"done","index":7,"path":"/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep07_places_run/account-9-882989/008.png","msg":"Saved 2/2 on this account"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"status","msg":"Rate-limit rotation round 1: 1 account(s), 6 prompt(s)"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":3,"msg":"Working 1/6 (saved 0) · \"2D cartoon background for a preschool TV…\""}
+{"type":"PROMPT_RESULT","status":"rate_limited","index":3,"msg":"Flow refused this account's request (PUBLIC_ERROR_UNUSUAL_ACTIVITY)."}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"waiting","index":3,"msg":"Account restricted (PUBLIC_ERROR_UNUSUAL_ACTIVITY) — rotating to another account…"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":3,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":3,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"PROMPT_RESULT","status":"failed","index":4,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":4,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"PROMPT_RESULT","status":"failed","index":5,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":5,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"PROMPT_RESULT","status":"failed","index":0,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":0,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"PROMPT_RESULT","status":"failed","index":1,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":1,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"PROMPT_RESULT","status":"failed","index":2,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":2,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"PROMPT_RESULT","status":"failed","index":3,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":3,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"PROMPT_RESULT","status":"failed","index":4,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":4,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"PROMPT_RESULT","status":"failed","index":5,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":5,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"PROMPT_RESULT","status":"failed","index":0,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":0,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"PROMPT_RESULT","status":"failed","index":1,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":1,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"PROMPT_RESULT","status":"failed","index":2,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"BATCH_PROGRESS","status":"failed","index":2,"msg":"Rate limit / quota persists after account rotation — skipping"}
+{"type":"STATE","msg":""}
+{"type":"GENERATE_DONE","msg":""}

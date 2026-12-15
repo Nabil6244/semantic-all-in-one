@@ -1,0 +1,98 @@
+[
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "ed90368a-5af7-4174-8e1b-83f1980d9416",
+  "label": "Account 16",
+  "index": 6,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"This is the kind of deal people wait years for.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "The agent made 0 of 3 clips in this message",
+  "submitted": true,
+  "needsAction": true,
+  "batch": [
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "ed90368a-5af7-4174-8e1b-83f1980d9416",
+  "label": "Account 16",
+  "index": 7,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"It's been sitting a while, so I'd make an offer.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "The agent made 0 of 3 clips in this message",
+  "submitted": true,
+  "needsAction": true,
+  "batch": [
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "ed90368a-5af7-4174-8e1b-83f1980d9416",
+  "label": "Account 16",
+  "index": 8,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"That is a lot of house for the money. I'm impressed.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "The agent made 0 of 3 clips in this message",
+  "submitted": true,
+  "needsAction": true,
+  "batch": [
+   6,
+   7,
+   8
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "cfd7abdf-4c5a-4b5f-b7b7-433801664e5b",
+  "label": "Account 12",
+  "index": 0,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"These are the 10 cheapest homes in Texas,\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "The agent made 0 of 3 clips in this message",
+  "submitted": true,
+  "needsAction": true,
+  "batch": [
+   0,
+   1,
+   2
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "cfd7abdf-4c5a-4b5f-b7b7-433801664e5b",
+  "label": "Account 12",
+  "index": 1,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"I went through every listing, so you don't have to.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "The agent made 0 of 3 clips in this message",
+  "submitted": true,
+  "needsAction": true,
+  "batch": [
+   0,
+   1,
+   2
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "cfd7abdf-4c5a-4b5f-b7b7-433801664e5b",
+  "label": "Account 12",
+  "index": 2,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The man from the reference pictures standing in a bright, modern open-plan living room of a house for sale: big windows with daylight, white walls, light oak floor, a grey sofa, a green plant and a kitchen island softly out of focus behind him. He looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"Honestly, at that price per foot, I'd be on the phone today.\" Then he stops talking and stays quiet. He speaks in the attached voice, Charon. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "The agent made 0 of 3 clips in this message",
+  "submitted": true,
+  "needsAction": true,
+  "batch": [
+   0,
+   1,
+   2
+  ]
+ }
+]

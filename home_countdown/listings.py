@@ -336,7 +336,7 @@ def parse_topic(topic):
     m = re.search(r"(?:over|above)\s*\$?\s*([\d.,]+\s*[km]?)", low)
     if m:
         q["min_price"] = int(_num(m.group(1)))
-    m = re.search(r"\b(?:in|near|around)\s+([A-Za-z .,'-]+?)(?:\s+(?:under|over|above|for|with|that|right now|\$)|[?!.]|$)", t)
+    m = re.search(r"\b(?:in|near|around)\s+([A-Za-z .,'-]+?)(?:\s+(?:under|over|above|for|with|that|right now|\$)|[?!.]|$)", t, re.I)
     if m:
         q["location"] = m.group(1).strip(" ,.")
     q["home_type"] = "Houses"

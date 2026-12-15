@@ -184,7 +184,7 @@ async function setup() {
       projection: spec.flat_only ? { type: 'mercator' }
         : { type: ['interpolate', ['linear'], ['zoom'], 4, 'vertical-perspective', 6, 'mercator'] },
     },
-    interactive: false, attributionControl: false, fadeDuration: 0, maxZoom: BUILDINGS ? 16 : 14, maxPitch: TILTS.length ? 70 : 0,
+    interactive: false, attributionControl: false, fadeDuration: 0, maxZoom: BUILDINGS ? Math.max(16, ...TILTS.map((w) => (w.zoom || 0) + 1)) : 14, maxPitch: TILTS.length ? 70 : 0,
     canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true },
   });
   await new Promise((resolve, reject) => { map.once('load', resolve); map.once('error', (e) => reject(e.error || e)); });

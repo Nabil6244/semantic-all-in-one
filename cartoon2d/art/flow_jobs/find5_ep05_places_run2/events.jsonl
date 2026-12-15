@@ -1,0 +1,51 @@
+{"type":"STATE","msg":""}
+{"type":"INFO","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":3,"msg":"Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":3,"msg":"Failed: Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":4,"msg":"Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":4,"msg":"Failed: Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":5,"msg":"Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":5,"msg":"Failed: Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":8,"msg":"Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":8,"msg":"Failed: Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":9,"msg":"Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":9,"msg":"Failed: Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":6,"msg":"Not sent: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /add to prompt/i }).filter({ visible: true }).first() to be visible\n"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":6,"msg":"Failed: Not sent: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /add to prompt/i }).filter({ visible: true }).first() to be visible\n"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":7,"msg":"Not sent: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /add to prompt/i }).filter({ visible: true }).first() to be visible\n"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":7,"msg":"Failed: Not sent: locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByRole('button', { name: /add to prompt/i }).filter({ visible: true }).first() to be visible\n"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":10,"msg":"Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":10,"msg":"Failed: Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":11,"msg":"Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":11,"msg":"Failed: Not sent: Stopped before the agent request was sent"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"GENERATE_DONE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":6,"msg":"Working 1/2 (saved 0) · \"2D cartoon background for a preschool TV…\""}
+{"type":"BATCH_PROGRESS","status":"running","index":0,"msg":"Working 1/3 (saved 0) · \"2D cartoon background for a preschool TV…\""}
+{"type":"BATCH_PROGRESS","status":"running","index":3,"msg":"Working 1/3 (saved 0) · \"2D cartoon background for a preschool TV…\""}

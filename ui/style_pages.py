@@ -12,7 +12,7 @@ from typing import Any
 import customtkinter as ctk
 
 from . import theme as T
-from .style_registry import BUILT_ON, EXPLAINER, STARMAP_CINEMA, grouped
+from .style_registry import BUILT_ON, EXPLAINER, HOMETOWN, STARMAP_CINEMA, grouped
 from .widgets import make_button
 
 _RUNNING_FLAGS = ("_overscaled_running", "_pakmap_running", "_hybrid_running", "_starmap_running", "_weather_running", "_whatif_running",
@@ -126,7 +126,7 @@ def sync(app: Any, active: str) -> None:
         from . import visual_director
 
         visual_director.sync_page_head(app, active)
-    base_block = {STARMAP_CINEMA: "_starmap_block", EXPLAINER: "_hybrid_block"}.get(active)   # the engine's own controls
+    base_block = {STARMAP_CINEMA: "_starmap_block", EXPLAINER: "_hybrid_block", HOMETOWN: "_hybrid_block"}.get(active)   # the engine's own controls
     if base_block and getattr(app, base_block, None) is not None:
         getattr(app, base_block).grid()
     _sync_starmap_cinema(app, active)
@@ -211,6 +211,8 @@ def active_variant(app: Any, mode: str) -> str:
     """The card-only style the current mode is showing, or ""."""
     if mode == "starmap" and _var(app, "_starmap_cinema_var"):
         return STARMAP_CINEMA
+    if mode == "hybrid" and _hometown_active(app):   # ui/hometown_section.py: Hybrid Map with the countdown cards
+        return HOMETOWN
     if mode == "hybrid" and _var(app, "_hybrid_explainer_var"):
         return EXPLAINER
     if mode == "normal" and _story_active(app):   # ui/story_motion_section.py: saved in the project
@@ -218,6 +220,12 @@ def active_variant(app: Any, mode: str) -> str:
     if mode == "normal" and _pk_active(app):   # ui/pk_section.py: saved in the project
         return "PK"
     return ""
+
+
+def _hometown_active(app: Any) -> bool:
+    from . import hometown_section as _ht
+
+    return _ht.is_active(app)
 
 
 def _pk_active(app: Any) -> bool:
@@ -237,12 +245,17 @@ def _set_look(app: Any, mode: str, on: bool) -> None:
     if mode == "starmap" and getattr(app, "_starmap_cinema_var", None) is not None:
         app._starmap_cinema_var.set(bool(on))
         app._save_starmap_cinema()
-    elif mode == "hybrid" and getattr(app, "_hybrid_explainer_var", None) is not None:
-        app._hybrid_explainer_var.set(bool(on))
-        app._on_hybrid_explainer_changed()
+    elif mode == "hybrid":   # on: True = Explainer, "hometown" = Hometown Countdown, False = plain Hybrid Map
+        from . import hometown_section as _ht
+
+        _ht.set_active(app, on == "hometown")
+        if getattr(app, "_hybrid_explainer_var", None) is not None:
+            app._hybrid_explainer_var.set(on is True)
+            app._on_hybrid_explainer_changed()
 
 
-_PAIRS = {"StarMap": ("starmap", False), STARMAP_CINEMA: ("starmap", True), "Hybrid Map": ("hybrid", False), EXPLAINER: ("hybrid", True)}
+_PAIRS = {"StarMap": ("starmap", False), STARMAP_CINEMA: ("starmap", True), "Hybrid Map": ("hybrid", False), EXPLAINER: ("hybrid", True),
+          HOMETOWN: ("hybrid", "hometown")}
 
 
 def pick_variant(app: Any, choice: str):

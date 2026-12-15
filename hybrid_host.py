@@ -425,6 +425,9 @@ def missing(script: str, setup, starts=()) -> Dict[str, str]:
 def run_key(script: str, setup, starts=()) -> str:
     """Same script + picture + voice -> the same host voiceover (Generate again reuses it)."""
     marks = "|".join(r["line"] for r in script_rows(script, starts) if r["say"])
+    # the whole script too: the narrator lines are voiced in his clone, so a changed narration must not reuse the old voiceover
+    # (owner, 2026-12-15: two new sentences were silently left out); the Flow clips are keyed by their own lines and are kept
+    marks += "|s:" + hashlib.sha1(" ".join(str(script).split()).encode("utf-8")).hexdigest()[:12]
     where = f"|{setup.get('setting')}" if setup.get("setting") else ""
     mine = f"|my:{setup.get('my_voice')}" if setup.get("my_voice") else ""
     if setup.get("my_voice") == "My voiceover file" and setup.get("voiceover_file"):

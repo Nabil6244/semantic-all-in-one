@@ -56,13 +56,15 @@ def install(app, parent, row: int) -> None:
                                                  command=lambda _v: _my_voice(app))
     app._hyhost_myvoice_menu.grid(row=1, column=1, columnspan=2, sticky="w", pady=(6, 0))
     app._hyhost_myvoice_menu.bind("<Enter>", lambda _e: app._hyhost_myvoice_menu.configure(values=_my_voice_choices()))
-    ctk.CTkLabel(frame, text="Host setting", font=ctk.CTkFont(size=11), anchor="w").grid(row=2, column=0, sticky="w", pady=(6, 0))
+    lab = ctk.CTkLabel(frame, text="Host setting", font=ctk.CTkFont(size=11), anchor="w")
+    lab.grid(row=2, column=0, sticky="w", pady=(6, 0))
     app._hyhost_setting_var = ctk.StringVar(value="")
     ent = ctk.CTkEntry(frame, textvariable=app._hyhost_setting_var, height=30,
                        placeholder_text="optional: e.g. sitting in a desk chair in a study, a world map on the wall behind")
     ent.grid(row=2, column=1, columnspan=5, sticky="ew", pady=(6, 0))
     ent.bind("<FocusOut>", lambda _e: _setting(app))
     ent.bind("<Return>", lambda _e: _setting(app))
+    app._hyhost_setting_widgets = (lab, ent)   # Hometown Countdown hides them: his own picture's background, never changed
     ctk.CTkLabel(frame, text="With a picture, the host speaks the opening and each chapter start (Flow talking clips, about "
                             f"{host.CREDITS_PER_CLIP} credits each) and the whole video is voiced in the host's voice from the "
                             "Voiceover tab's script. Without one, nothing changes.",
@@ -120,6 +122,12 @@ def _setting(app) -> None:
     import hybrid_host as host
     if _state(app) is None:
         return
+    try:
+        from ui import hometown_section as _ht
+        if _ht.is_active(app):   # Hometown Countdown: the uploaded picture is used as it is, background included (owner, 2026-12-15)
+            app._hyhost_setting_var.set("")
+    except Exception:  # noqa: BLE001
+        pass
     host.save_setup(_state(app), setting=app._hyhost_setting_var.get())
 
 
@@ -174,6 +182,10 @@ def _starts(csv_path) -> list:
 def copy_prompt(app) -> None:
     """The host's CSV prompt: the host rules (hybrid_host_prompt.txt) on top of the Hybrid beat prompt, with the script in it."""
     from app_csv_prompts import build_prompt
+    from . import hometown_section as _ht
+    if _ht.is_active(app):   # Hometown Countdown: its rules, then the host's, then the Hybrid beat prompt
+        _ht.copy_prompt(app)
+        return
     rules = Path(__file__).resolve().parents[1] / "hybrid_host_prompt.txt"
     try:
         script = app._main_script_text()
@@ -246,6 +258,23 @@ def on_import(app, plan) -> None:
         app._append_log(f"[HYBRID] {n}\n")
 
 
+def _step_text(line: str) -> str:
+    """What the host card says for a log line of the host step ("" = no change)."""
+    m = str(line or "").strip()
+    low = m.lower()
+    if "set picture" in low or "picture(s) with the host" in low:
+        return "Step 1 of 3: Flow is making the host's set picture."
+    if "making" in low and "clip" in low:
+        return "Step 2 of 3: Flow is making the host's talking clips."
+    if "speaking" in low or "voice clone" in low or "chatterbox" in low:
+        import re
+        n = re.search(r"speaking (\d+) line", low)
+        return f"Step 3 of 3: the clips are made; now voicing {'the other ' + n.group(1) + ' lines' if n else 'the rest of the script'} in his voice."
+    if "joined" in low or "voiceover" in low and "ready" in low:
+        return "Host done: joining his voiceover."
+    return ""
+
+
 def prepare(app) -> bool:
     """At Generate. False = nothing to do here (no host, or his voiceover is ready): Generate goes on as usual."""
     import hybrid_host as host
@@ -284,8 +313,13 @@ def prepare(app) -> bool:
     out_wav = Path(ws.audio_dir) / f"host_voiceover_{host.run_key(script, st, starts)}.wav"
     app._hybrid_busy = True
     work = app._hybrid_progress_start("Making the host", "Flow is making the host's talking clips, then the whole script is voiced in his voice.")
-    log = lambda m: app.after(0, lambda: app._append_log(m.rstrip() + "\n"))  # noqa: E731
     cancel = lambda: work != app._hybrid_work_id  # noqa: E731
+
+    def log(m):   # the log line, and the card says which step it is on (owner, 2026-12-15: it said "making clips" after they were made)
+        app.after(0, lambda: app._append_log(m.rstrip() + "\n"))
+        step = _step_text(m)
+        if step:
+            app.after(0, lambda: app._hybrid_progress_update(step, work))
 
     def worker():
         try:

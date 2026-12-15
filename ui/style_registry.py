@@ -414,3 +414,12 @@ EXTRA_BLURBS[HOME_COUNTDOWN] = ("Automatic 'Top 10 homes for sale' countdowns wi
                                 "host's name bar, a subscribe pop and a thumbnail. No Gemini; listings from RealtyAPI.")
 EXTRA_CARDS[HOME_COUNTDOWN] = ("\u2302", "Homes-for-sale countdowns with a host", "A topic, Zillow links or your own houses",
                                "Cheapest homes, mansions, lake houses, homes under $100K")
+
+# Hometown Countdown: the Hybrid Map engine with the countdown cards (hometown/, ui/hometown_section.py); hybrid/ is not changed
+HOMETOWN = "Hometown Countdown"
+BUILT_ON[HOMETOWN] = "Hybrid Map"
+GROUPS = tuple((title, tuple(x for n in names for x in ((n, HOMETOWN) if n == "Hybrid Map" else (n,)))) for title, names in GROUPS)
+EXTRA_BLURBS[HOMETOWN] = ("US-state countdown videos on the Hybrid Map engine: every item opens with a map pin on its town, then a #N card with "
+                          "progress dots over the item's photo; timeline, law-and-stamp, then-vs-now and 1970s archive cards from real "
+                          "Wikimedia Commons photos. The optional host works as in Hybrid Map. From a beat CSV with countdown rows.")
+EXTRA_CARDS[HOMETOWN] = ("#", "Countdowns with map pins and #N cards", "A beat CSV + your voiceover (host optional)", "State lists, lost chains, local laws")

@@ -129,7 +129,7 @@ _OWN_VOICEOVER = ("War Documentary", "Health Cinema", "Rep Theory", "Cat Theory"
 _NO_SCRIPT = ("Overscaled", "Exp Solar", "War Documentary", "Health Cinema", "Rep Theory", "Cat Theory", "Carl Jung Theory", "Elder Health Theory", "Survival", "What If")
 _OWN_RENDER_BUTTON = ("War Documentary", "Health Cinema", "Rep Theory", "Cat Theory", "Carl Jung Theory", "Elder Health Theory", "Survival", "What If")
 _BLOCKS = {"Overscaled": "_overscaled_block", "Exp Solar": "_overscaled_block", "pakMap": "_pakmap_block", "Hybrid Map": "_hybrid_block",
-           "Explainer": "_hybrid_block", "StarMap": "_starmap_block", "StarMap Cinema": "_starmap_block", "Weather": "_weather_block",
+           "Explainer": "_hybrid_block", "Hometown Countdown": "_hybrid_block", "StarMap": "_starmap_block", "StarMap Cinema": "_starmap_block", "Weather": "_weather_block",
            "War Documentary": "_war_block", "Health Cinema": "_health_block", "Rep Theory": "_rt_block", "Cat Theory": "_rt_block", "Carl Jung Theory": "_rt_block", "Elder Health Theory": "_rt_block", "Survival": "_rt_block", "Story Motion": "_story_block"}
 _TOP_ROW, _BLOCK_ROW, _BOTTOM_ROW = 20, 21, 22
 

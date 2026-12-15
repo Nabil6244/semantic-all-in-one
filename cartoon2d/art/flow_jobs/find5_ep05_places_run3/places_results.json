@@ -1,0 +1,30 @@
+[
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "ed90368a-5af7-4174-8e1b-83f1980d9416",
+  "label": "Account 16",
+  "index": 2,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The woman from the reference pictures seated at a white marble vanity desk with a black podcast microphone on a boom arm in front of her, in a bright cosy beauty studio: behind her open light-oak shelves lined with glass serum bottles, droppers, cream jars and small green plants, a warm round vanity mirror light on one side and a soft blush-pink glow on the other, shallow depth of field. She looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"Otherwise, one five-dollar swap puts twenty-five dollars straight back in your pocket.\" Then she stops talking and stays quiet. She speaks in the attached voice, Aoede. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "The agent made 0 of 1 clips in this message",
+  "submitted": true,
+  "needsAction": true,
+  "batch": [
+   2
+  ]
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "cfd7abdf-4c5a-4b5f-b7b7-433801664e5b",
+  "label": "Account 12",
+  "index": 1,
+  "prompt": "Photorealistic video, 5 seconds long, static medium shot on a tripod. The woman from the reference pictures seated at a white marble vanity desk with a black podcast microphone on a boom arm in front of her, in a bright cosy beauty studio: behind her open light-oak shelves lined with glass serum bottles, droppers, cream jars and small green plants, a warm round vanity mirror light on one side and a soft blush-pink glow on the other, shallow depth of field. She looks straight into the camera and, starting at once, says clearly at a natural presenter pace, finishing within the 5 seconds: \"Total at the register: sixty-two dollars and ninety-two cents.\" Then she stops talking and stays quiet. She speaks in the attached voice, Aoede. Small natural hand gestures. No music, quiet room tone. No text, no subtitles, no logos.",
+  "status": "failed",
+  "error": "The agent made 0 of 1 clips in this message",
+  "submitted": true,
+  "needsAction": true,
+  "batch": [
+   1
+  ]
+ }
+]

@@ -1,0 +1,15 @@
+[
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 0,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a cheerful child's sticker chart poster on the wall with five empty star outlines in a row, rainbow border, no words, no letters",
+  "status": "done",
+  "mediaIds": [
+   "49183922-066f-477f-93bb-4070e67e3428"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep03_chart_run/account-7-3ff7a2/001.png",
+  "submitted": true
+ }
+]

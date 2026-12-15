@@ -140,6 +140,67 @@ def draft(query: str, slug: str, n_clips: int = 36, niche: str = None, chapters:
     return p
 
 
+def build(spec_path: Path, slug: str = "", log=print) -> Path:
+    """Story-first plan: the spec is the story (written first), clips are placed into it.
+
+    spec = {"slug", "title", "counter": false, "segments": [
+        {"chapter": "TITLE"},
+        {"clip": "<bank id>", "cold": true?, "start"?: s, "end"?: s, "who"?: "...", "fact"?: {...},
+         "compare"?: {...}, "stat"?: {...}, "counter_add"?: n},
+        {"host": "line", "stat"?: {...}, "prompt"?: "...", "subscribe"?: true},
+        {"verdict": "UNFAIR", "question": "FAIR OR UNFAIR?", "say": "line", "good"?: false}]}
+    Window: the spec's start/end, else the review's, else the clip's whole story (peaks.story_window).
+    A cold-open clip plays only its sharpest line."""
+    from reaction import peaks
+    spec = json.loads(Path(spec_path).read_text())
+    slug = slug or spec.get("slug") or Path(spec_path).stem
+    con = bank.db()
+    chapters = [x for x in spec["segments"] if "chapter" in x]
+    segs: List[Dict] = []
+    n = 0
+    for x in spec["segments"]:
+        if "chapter" in x:
+            n += 1
+            segs.append({"kind": "chapter", "n": n, "of": len(chapters), "title": x["chapter"]})
+        elif "host" in x:
+            segs.append({"kind": "host", "say": x["host"], **{k: v for k, v in x.items() if k != "host"}})
+        elif "verdict" in x:
+            segs.append({"kind": "verdict", **x})
+        elif "clip" in x:
+            r = con.execute("SELECT * FROM clips WHERE id=?", (x["clip"],)).fetchone()
+            if not r:
+                raise SystemExit(f"clip {x['clip']} is not in the bank")
+            words = json.loads(r["words"] or "[]")
+            rv = json.loads(r["review"] or "{}") if r["review"] else {}
+            if "start" in x and "end" in x:
+                win = {"start": x["start"], "end": x["end"]}
+            elif x.get("cold"):
+                win = hook_line(words, (json.loads(r["peaks"] or "[]") or [peaks.story_window(words)])[0])
+            elif rv.get("start") is not None and rv.get("end") is not None:
+                win = {"start": rv["start"], "end": rv["end"]}
+            else:
+                win = peaks.story_window(words)
+            win["text"] = " ".join(str(w[0]) for w in words if win["start"] - 0.05 <= w[1] <= win["end"])
+            seg = {"kind": "clip", "clip_id": r["id"], "path": r["path"], "handle": r["handle"],
+                   "start": win["start"], "end": win["end"], "says": win["text"][:300]}
+            for k in ("who", "fact", "compare", "stat", "counter_add", "counter_at", "captions", "cold"):
+                if k in x:
+                    seg["cold_open" if k == "cold" else k] = x[k]
+            segs.append(seg)
+    d = OUT / slug
+    d.mkdir(parents=True, exist_ok=True)
+    plan = {"slug": slug, "title": spec.get("title", ""), "voice": spec.get("voice", "en-US-AndrewNeural"),
+            "counter": bool(spec.get("counter", False)), "counter_label": spec.get("counter_label", "Money lost in this video"),
+            "music": spec.get("music", "dark_fog.opus"), "host": spec.get("host", "Tom"),
+            "max_host_clips": int(spec.get("max_host_clips") or 0), "segments": segs}
+    p = d / "plan.json"
+    p.write_text(json.dumps(plan, indent=1))
+    write_script(plan, d / "script.txt")
+    secs = sum(s["end"] - s["start"] for s in segs if s["kind"] == "clip")
+    log(f"{p}: {sum(1 for s in segs if s['kind'] == 'clip')} clips, {secs / 60:.1f} min of clips, {n} chapters")
+    return p
+
+
 def write_script(plan: Dict, path: Path) -> None:
     lines = []
     for i, s in enumerate(plan["segments"]):
@@ -161,9 +222,12 @@ def main(argv=None) -> int:
     p = sub.add_parser("draft"); p.add_argument("query"); p.add_argument("--slug", required=True)
     p.add_argument("--clips", type=int, default=36); p.add_argument("--niche"); p.add_argument("--chapters", type=int, default=6)
     p = sub.add_parser("script"); p.add_argument("plan")
+    p = sub.add_parser("build"); p.add_argument("spec"); p.add_argument("--slug", default="")
     a = ap.parse_args(argv)
     if a.cmd == "draft":
         draft(a.query, a.slug, a.clips, a.niche, a.chapters)
+    elif a.cmd == "build":
+        build(Path(a.spec), a.slug)
     else:
         pl = json.loads(Path(a.plan).read_text())
         write_script(pl, Path(a.plan).with_name("script.txt"))

@@ -1,0 +1,41 @@
+[
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 0,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. A muddy pig pen on a farm: a big shiny brown mud puddle in front at one side, a low wooden fence around the pen, a little red pig house with a straw roof, a feeding trough, sunflowers over the fence; warm golden late-afternoon sunshine, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; the middle is open dry ground. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "failed",
+  "error": "Flow generated this image but the download failed: stopped. Retry fetches it again — it will not be generated twice.",
+  "needsAction": true,
+  "resumable": true,
+  "ledgerState": "DOWNLOAD_FAILED",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4",
+  "label": "Account 8",
+  "index": 4,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a cute chubby baby piglet, bright warm pink, a big PURPLE bow on its head, curly tail, standing on four legs, big friendly eyes, happy smile",
+  "status": "done",
+  "mediaIds": [
+   "33e62382-c5d0-49b7-a8ea-15f1b2a59b24"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep01_props_run/account-8-a6d0b7/005.png",
+  "submitted": true
+ },
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 0,
+  "prompt": "2D cartoon sticker for a preschool TV show, flat bright colors, clean bold dark-brown outlines, vector illustration, centered, plain pure white background, no text, no shadow: a cute chubby baby piglet, bright warm pink, a big RED bow on its head, curly tail, standing on four legs, big friendly eyes, happy smile",
+  "status": "done",
+  "mediaIds": [
+   "db8df442-08fb-47c7-8920-2b6da70d4b36"
+  ],
+  "path": "/Users/muhammadnabil/Downloads/video_generator-main/cartoon2d/art/flow_jobs/find5_ep01_props_run/account-7-3ff7a2/001.png",
+  "submitted": true
+ }
+]

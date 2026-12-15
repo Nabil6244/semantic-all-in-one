@@ -278,7 +278,16 @@ class Runner:
                 self.fail(f"project folder is not a video project: {existing}")
                 return
             self.say("open project", ws.root.name)
+            script = Path(job["script"]).read_text(encoding="utf-8-sig") if job.get("script") else ""
+            if script:   # a --script given with --project replaces the saved one (a changed narration must be voiced)
+                Path(ws.script_path).parent.mkdir(parents=True, exist_ok=True)
+                Path(ws.script_path).write_text(script, encoding="utf-8")
             app._activate_workspace(ws, persist=True, clear_session=True)
+            for box in (getattr(app, "script_box", None), getattr(app, "_vo_script_box", None)) if script else ():
+                try:
+                    box.delete("1.0", "end"); box.insert("1.0", script)
+                except Exception:  # noqa: BLE001
+                    pass
             self.ws = ws
             self.status.set(project=str(ws.root))
             self.later(self.pick_style, 300)
@@ -325,9 +334,9 @@ class Runner:
         if app._active_style() != pick:
             self.fail(f"the style {pick!r} could not be chosen (is it switched on in this app?)")
             return
-        if self.job["style"] in ("hybrid", "explainer") and not app._hybrid_enabled_var.get():
+        if self.job["style"] in ("hybrid", "explainer", "hometown-countdown") and not app._hybrid_enabled_var.get():
             app._hybrid_switch.toggle()                     # "Use Hybrid Map for this project", as a click
-        if self.job["style"] == "hybrid" and getattr(app, "_hybrid_view_3d_var", None) is not None:   # the 3D view switch
+        if self.job["style"] in ("hybrid", "hometown-countdown") and getattr(app, "_hybrid_view_3d_var", None) is not None:   # the 3D view switch
             app._hybrid_view_3d_var.set(bool(self.job.get("view_3d")))
         if self.job.get("host") and self.ws is not None:    # Hybrid's "Choose host picture…" (only remembers it)
             import hybrid_host as _host
@@ -430,7 +439,7 @@ class Runner:
             app._import_claude_csv_path(Path(self.job["csv"]), source_label="uploaded")
             self.press_done()
             return
-        if (self.job.get("project") and self.job.get("csv") and self.job["style"] == "hybrid" and not getattr(self, "csv_reloaded", False)
+        if (self.job.get("project") and self.job.get("csv") and self.job["style"] in ("hybrid", "hometown-countdown") and not getattr(self, "csv_reloaded", False)
                 and hasattr(app, "_hybrid_browse_file") and action not in ("hybrid_load_csv",)):
             # An existing project opened to finish it: its button says Generate, but the job's (fixed) CSV must be read first,
             # else the old plan renders again (and a host run stops: "Load your beat CSV first").
