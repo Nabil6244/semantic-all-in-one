@@ -1,0 +1,222 @@
+[
+ {
+  "slug": "elephant",
+  "query": "elephant walking",
+  "id": 36124266,
+  "page": "https://www.pexels.com/video/asian-elephants-roaming-zoo-habitat-36124266/",
+  "author": "Joolsmagools  \u00ae\ufe0f",
+  "w": 2160,
+  "h": 3840,
+  "duration": 32,
+  "file": "clips/02_elephant_36124266.mp4"
+ },
+ {
+  "slug": "shark",
+  "query": "shark swimming",
+  "id": 12210147,
+  "page": "https://www.pexels.com/video/sharks-in-aquarium-12210147/",
+  "author": "AHSAN  UDDIN SHAN",
+  "w": 1080,
+  "h": 1920,
+  "duration": 22,
+  "file": "clips/03_shark_12210147.mp4"
+ },
+ {
+  "slug": "horse",
+  "query": "horse running",
+  "id": 31473267,
+  "page": "https://www.pexels.com/video/mare-and-foal-play-in-dusty-outdoor-enclosure-31473267/",
+  "author": "Raul Luna",
+  "w": 1080,
+  "h": 1920,
+  "duration": 15,
+  "file": "clips/04_horse_31473267.mp4"
+ },
+ {
+  "slug": "hippo",
+  "query": "hippo",
+  "id": 35472256,
+  "page": "https://www.pexels.com/video/majestic-hippopotamus-in-african-waterhole-35472256/",
+  "author": "Joolsmagools  \u00ae\ufe0f",
+  "w": 2160,
+  "h": 3840,
+  "duration": 33,
+  "file": "clips/06_hippo_35472256.mp4"
+ },
+ {
+  "slug": "polar_bear",
+  "query": "polar bear",
+  "id": 35371254,
+  "page": "https://www.pexels.com/video/playful-polar-bear-in-icy-habitat-35371254/",
+  "author": "Irina Fedotova",
+  "w": 2160,
+  "h": 3840,
+  "duration": 68,
+  "file": "clips/07_polar_bear_35371254.mp4"
+ },
+ {
+  "slug": "kangaroo",
+  "query": "kangaroo",
+  "id": 40176089,
+  "page": "https://www.pexels.com/video/kangaroo-mob-grazing-on-sunny-australian-field-40176089/",
+  "author": "Manish Ratna Buddhacharya",
+  "w": 2160,
+  "h": 3840,
+  "duration": 12,
+  "file": "clips/08_kangaroo_40176089.mp4"
+ },
+ {
+  "slug": "zebra",
+  "query": "zebra",
+  "id": 29796119,
+  "page": "https://www.pexels.com/video/majestic-zebras-roaming-the-african-savannah-29796119/",
+  "author": "Zenia Diamond",
+  "w": 1080,
+  "h": 1920,
+  "duration": 11,
+  "file": "clips/09_zebra_29796119.mp4"
+ },
+ {
+  "slug": "peanut",
+  "query": "peanuts",
+  "id": 41028376,
+  "page": "https://www.pexels.com/video/peanuts-in-motion-processing-footage-41028376/",
+  "author": "Raghu_Ranavaya",
+  "w": 2160,
+  "h": 3840,
+  "duration": 61,
+  "file": "clips/10_peanut_41028376.mp4"
+ },
+ {
+  "slug": "pineapple",
+  "query": "pineapple",
+  "id": 6353428,
+  "page": "https://www.pexels.com/video/a-woman-holding-a-whole-pineapple-6353428/",
+  "author": "Anete Lusina",
+  "w": 1080,
+  "h": 1920,
+  "duration": 9,
+  "file": "clips/11_pineapple_6353428.mp4"
+ },
+ {
+  "slug": "sun",
+  "query": "sun sky",
+  "id": 12222644,
+  "page": "https://www.pexels.com/video/clouds-and-sun-on-sky-12222644/",
+  "author": "Dmitry Marchenkov",
+  "w": 1080,
+  "h": 1920,
+  "duration": 33,
+  "file": "clips/14_sun_12222644.mp4"
+ },
+ {
+  "slug": "moon",
+  "query": "full moon",
+  "id": 38345559,
+  "page": "https://www.pexels.com/video/stunning-full-moon-in-night-sky-38345559/",
+  "author": "Hale \u015e",
+  "w": 1162,
+  "h": 2294,
+  "duration": 8,
+  "file": "clips/15_moon_38345559.mp4"
+ },
+ {
+  "slug": "ocean",
+  "query": "ocean waves",
+  "id": 9620654,
+  "page": "https://www.pexels.com/video/waves-of-the-ocean-9620654/",
+  "author": "Ahmed \u061c",
+  "w": 1080,
+  "h": 1920,
+  "duration": 16,
+  "file": "clips/16_ocean_9620654.mp4"
+ },
+ {
+  "slug": "rainbow",
+  "query": "rainbow",
+  "id": 31966615,
+  "page": "https://www.pexels.com/video/stunning-rainbow-over-lush-greenery-31966615/",
+  "author": "SN.CHE",
+  "w": 2160,
+  "h": 3840,
+  "duration": 10,
+  "file": "clips/17_rainbow_31966615.mp4"
+ },
+ {
+  "slug": "coffee",
+  "query": "coffee cherries",
+  "id": 7116722,
+  "page": "https://www.pexels.com/video/close-up-video-of-coffee-berries-in-a-basket-7116722/",
+  "author": "Michael Burrows",
+  "w": 2160,
+  "h": 3840,
+  "duration": 12,
+  "file": "clips/20_coffee_7116722.mp4"
+ },
+ {
+  "slug": "starfish",
+  "query": "manual pick",
+  "id": 38229032,
+  "page": "https://www.pexels.com/video/vibrant-starfish-on-colorful-coral-reef-38229032/",
+  "author": "JUN HO LEE",
+  "w": 1920,
+  "h": 1080,
+  "duration": 8,
+  "file": "clips/01_starfish_38229032.mp4"
+ },
+ {
+  "slug": "crow",
+  "query": "manual pick",
+  "id": 30875108,
+  "page": "https://www.pexels.com/video/crows-perched-on-rusty-iron-fence-in-nature-30875108/",
+  "author": "Mika\u00ebl Aguirre",
+  "w": 1920,
+  "h": 1080,
+  "duration": 45,
+  "file": "clips/05_crow_30875108.mp4"
+ },
+ {
+  "slug": "everest",
+  "query": "manual pick",
+  "id": 29632834,
+  "page": "https://www.pexels.com/video/breathtaking-view-of-mount-everest-and-surrounding-peaks-29632834/",
+  "author": "Chandra Man Dongol",
+  "w": 1920,
+  "h": 1080,
+  "duration": 12,
+  "file": "clips/12_everest_29632834.mp4"
+ },
+ {
+  "slug": "liberty",
+  "query": "manual pick",
+  "id": 27275146,
+  "page": "https://www.pexels.com/video/the-statue-of-liberty-27275146/",
+  "author": "Emilia Flores Hossain",
+  "w": 1080,
+  "h": 1920,
+  "duration": 13,
+  "file": "clips/13_liberty_27275146.mp4"
+ },
+ {
+  "slug": "ants",
+  "query": "manual pick",
+  "id": 9407407,
+  "page": "https://www.pexels.com/video/close-up-of-an-insect-in-a-plant-9407407/",
+  "author": "Rajan Kumar",
+  "w": 1080,
+  "h": 1920,
+  "duration": 39,
+  "file": "clips/18_ants_9407407.mp4"
+ },
+ {
+  "slug": "chameleon",
+  "query": "manual pick",
+  "id": 3191352,
+  "page": "https://www.pexels.com/video/close-up-footage-of-a-chameleon-right-eye-3191352/",
+  "author": "Pressmaster",
+  "w": 3840,
+  "h": 2160,
+  "duration": 30,
+  "file": "clips/19_chameleon_3191352.mp4"
+ }
+]

@@ -120,7 +120,7 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     else:     # Flow's voice, or the owner's cloned voice: only the main host's clips (another host keeps his own voice)
         others = {k: v for k, v in clips.items() if m_of(rows2[k])["name"] != meta["name"]}
         mine, sample = fv.host_voice(meta, {k: v for k, v in clips.items() if k not in others}, my_voice, log=log, cancel=cancel)
-        clips = dict(others, **mine)
+        clips = {**others, **mine}
     if sample and file_vo is None and os.environ.get("FOOD_FILES_NO_CLONE") == "1":
         log("food files: voice clone off (FOOD_FILES_NO_CLONE=1); every line without a clip uses the Edge voice")
     elif sample and file_vo is None:

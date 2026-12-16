@@ -510,3 +510,25 @@ class HostLineOnlyTests(unittest.TestCase):
     def test_unheard_line_gives_none(self):
         from prepper_host import flowvoice as fv
         self.assertIsNone(fv.match_line([["hello", 0.1, 0.4]], "But nobody knew why."))
+
+
+def test_no_host_stills_turns_clipless_host_shots_into_pictures(tmp_path):
+    """Owner: never a still of the host. A host shot without a talking clip shows a picture of its line instead."""
+    from prepper_host import runner
+    clip = tmp_path / "talk_1.mp4"
+    clip.write_bytes(b"x")
+    spec = {"rows": [{"line": "I keep forty gallons of water in my garage."}, {"line": "Rice lasts for years."}],
+            "pictures": {},
+            "shots": [{"kind": "host", "row": 0, "pic": None, "t0": 0, "t1": 3, "namebar": True},
+                      {"kind": "split", "row": 1, "pic": None, "t0": 3, "t1": 6, "talk": str(clip)}]}
+    assert runner.no_host_stills(spec, {"name": "Dale"}) == 1
+    a, b = spec["shots"]
+    assert a["kind"] == "broll" and a["pic"] and "namebar" not in a
+    assert "{host}" not in spec["pictures"][a["pic"]]["prompt"] and not spec["pictures"][a["pic"]]["host"]
+    assert b["kind"] == "split" and b["pic"]      # keeps his clip, and a picture for after the clip ends
+
+
+def test_no_still_host_choice_on_the_page():
+    from ui import prepper_host_section as ph
+    assert False not in ph.TALKING.values()
+    assert next(iter(ph.TALKING.values())) == "flow"

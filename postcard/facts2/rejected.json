@@ -1,0 +1,68 @@
+[
+ {
+  "slug": "starfish",
+  "query": "starfish",
+  "id": 8456359,
+  "page": "https://www.pexels.com/video/sea-shells-and-starfish-on-sand-8456359/",
+  "author": "RDNE Stock project",
+  "w": 1080,
+  "h": 1920,
+  "duration": 15,
+  "file": "clips/01_starfish_8456359.mp4"
+ },
+ {
+  "slug": "crow",
+  "query": "crow bird",
+  "id": 20445745,
+  "page": "https://www.pexels.com/video/a-black-bird-perched-in-a-tree-with-a-blue-sky-20445745/",
+  "author": "Bar\u0131\u015f  Karag\u00f6z",
+  "w": 1080,
+  "h": 1920,
+  "duration": 17,
+  "file": "clips/05_crow_20445745.mp4"
+ },
+ {
+  "slug": "everest",
+  "query": "mount everest",
+  "id": 28620280,
+  "page": "https://www.pexels.com/video/majestic-snowy-mountains-and-adventurous-trekking-28620280/",
+  "author": "Sahil Sharma",
+  "w": 1080,
+  "h": 1920,
+  "duration": 14,
+  "file": "clips/12_everest_28620280.mp4"
+ },
+ {
+  "slug": "liberty",
+  "query": "statue of liberty",
+  "id": 7865966,
+  "page": "https://www.pexels.com/video/calm-water-in-the-river-7865966/",
+  "author": "Barbara Olsen",
+  "w": 2160,
+  "h": 3840,
+  "duration": 10,
+  "file": "clips/13_liberty_7865966.mp4"
+ },
+ {
+  "slug": "ants",
+  "query": "ants",
+  "id": 37546818,
+  "page": "https://www.pexels.com/video/close-up-of-ants-on-a-rocky-pathway-37546818/",
+  "author": "Zarrina Khojimuratova",
+  "w": 1080,
+  "h": 2336,
+  "duration": 17,
+  "file": "clips/18_ants_37546818.mp4"
+ },
+ {
+  "slug": "chameleon",
+  "query": "chameleon",
+  "id": 17729296,
+  "page": "https://www.pexels.com/video/a-bird-is-sitting-on-top-of-a-chain-link-fence-17729296/",
+  "author": "Abeer H",
+  "w": 1080,
+  "h": 1920,
+  "duration": 69,
+  "file": "clips/19_chameleon_17729296.mp4"
+ }
+]

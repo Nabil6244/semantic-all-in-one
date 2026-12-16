@@ -38,8 +38,12 @@ from fonts import FONT  # noqa: E402  (Arial Rounded on the Mac, a shipped font 
 # low red balance, so faces and Bobo's fur stay natural), plus a little contrast and deeper mid-tones. Applied in the encode.
 # Stage C finish: crisper outlines (a light unsharp on brightness only). A highlight glow and a vignette were tried and
 # dulled the colours, so they are left out. Story "grade" can still replace it all (false = the art's own colours).
-GRADE = ("vibrance=intensity=0.18:rbal=0.6:gbal=1.2:bbal=1.3,eq=contrast=1.07:saturation=1.06:gamma=0.95,"
-         "unsharp=5:5:0.45:5:5:0")
+# 2026-12-16 owner: "colours too burnt, should be vibrant not burnt". The newer Flow places are already painted rich and
+# warm, so the old push (vibrance 0.18 + saturation 1.06 + contrast 1.07 + gamma 0.95) clipped the reds / oranges and
+# crushed the shadows. Now: a gentle vibrance on the dull colours only, no extra saturation, near-neutral contrast and
+# gamma (mid-tones stay open), and a lighter sharpen.
+GRADE = ("vibrance=intensity=0.07:rbal=0.5:gbal=1.1:bbal=1.2,eq=contrast=1.02:saturation=0.98:gamma=1.0,"
+         "unsharp=5:5:0.3:5:5:0")
 ENCODE = ["-c:v", "libx264", "-preset", "slow", "-tune", "animation", "-crf", "17"]   # flat colours + lines: animation tune
 WHO = []                                        # cast ids in story order (filled by load)
 HOST = "molly"
@@ -84,12 +88,23 @@ def load(story_path):
                                             "spots": {w: c["x"] for w, c in st["cast"].items()}}}
     G["places"] = {}
     for name, pl in places.items():
-        G["places"][name] = {"bg": Image.open(ROOT / pl["background"]).convert("RGB").resize((WORLD_W, WORLD_H), Image.LANCZOS),
-                             "floor": pl["floor_y"] * WORLD_H, "spots": {w: x * WORLD_W for w, x in pl["spots"].items()}}
+        bgf = ROOT / pl["background"]
+        if not bgf.is_file():                          # never a default / previous place's picture instead
+            raise SystemExit(f"place '{name}': background {pl['background']} is missing")
+        G["places"][name] = {"bg": Image.open(bgf).convert("RGB").resize((WORLD_W, WORLD_H), Image.LANCZOS),
+                             "floor": pl["floor_y"] * WORLD_H, "spots": {w: x * WORLD_W for w, x in pl["spots"].items()},
+                             # who is on stage here: everybody else is unmounted (never drawn, never framed)
+                             "onstage": {w for w, x in pl["spots"].items() if 0.0 <= x <= 1.0},
+                             "set": list(pl.get("set") or [])}
         G["places"][name]["bg"]._depth_file = str(ROOT / pl["background"]) + ".depth.npy"   # packed with a story file
         if st.get("scenery", True):                    # living place: depth parallax, clouds, leaves, water, light
             G["places"][name]["scene"] = scenery.prepare(G["places"][name]["bg"], pl["floor_y"], G["places"][name]["spots"],
                                                          outdoor=pl.get("outdoor"))
+    if st.get("strict_places"):                       # ch3 episodes: the scene / background / set-prop rules (scene_guard)
+        import scene_guard
+        errs = scene_guard.problems(st, tl)
+        if errs:
+            raise SystemExit("scene check failed:\n  " + "\n  ".join(errs))
     G["start_place"] = st.get("start_place", next(iter(places)))
     first = G["places"][G["start_place"]]
     G["cast"] = {}
@@ -97,6 +112,10 @@ def load(story_path):
         d = ROOT / c["dir"]
         rig = json.loads((d / "rig.json").read_text())
         parts = {n: Image.open(d / p["file"]).convert("RGBA") for n, p in rig["parts"].items()}
+        for n in parts:                                # stray alpha islands (Dot's leftover arm tips under his arms)
+            if n == "body" or n.startswith(("thigh", "shin", "hand", "crotch")):
+                parts[n] = trim_islands(parts[n])
+        tidy_arms(rig)
         H = rig["size"][1]
         top = min(p["offset"][1] for p in rig["parts"].values())
         char_h = rig["feet"][1] - top
@@ -104,6 +123,10 @@ def load(story_path):
         rig["_who"] = who
         for sd in ("sl", "sr"):
             G.setdefault("cast_hands", {})[(who, sd)] = parts[f"hand_{sd}"]
+            bb = parts[f"hand_{sd}"].getchannel("A").getbbox()
+            # the auto rig cut some hands as a sliver of fingertips (Tobi, Rosie, Dot, Pip: the hands lay on the body in
+            # the source picture), so their arms ended in a stub: those always use the drawn hand pictures instead
+            G.setdefault("stub_hand", {})[(who, sd)] = (bb is None or (bb[3] - bb[1]) < 0.85 * rig["arms"][sd]["fw"])
         for shp, by_side in (rig.get("hand_shapes") or {}).items():
             for sd, h in by_side.items():
                 G.setdefault("hs", {})[(who, shp, sd)] = Image.open(d / h["file"]).convert("RGBA")
@@ -134,6 +157,8 @@ def load(story_path):
     if (G["story"].get("goal") or {}).get("pic"):            # the goal counter's own picture (it may be a family name,
         names.add(G["story"]["goal"]["pic"])                 # e.g. "piglet" for piglet_red, piglet_blue, ...)
     G["pics"] = {}
+    for pl in places.values():                       # set dressing (a toilet in the bathroom ...)
+        names |= {sp["pic"] for sp in pl.get("set") or []}
     for n in sorted(names):
         f = next((d / f"{n}.png" for d in dirs if (d / f"{n}.png").exists()), None)
         if f is None:
@@ -141,6 +166,41 @@ def load(story_path):
         G["pics"][n] = photo_card(Image.open(f)) if n.startswith("photo_") else sticker(Image.open(f))
     plan()
     plan_fx()
+
+
+def trim_islands(img, keep=0.03, alpha=40):
+    """Drop the small separate alpha islands of a part (bits left over from cutting it out of the picture, e.g. Dot's
+    arm tips left in his body png that showed as purple specks under his arms once the arms moved). Islands under
+    keep x the biggest island go; the biggest always stays."""
+    a = np.array(img.getchannel("A"))
+    try:
+        from scipy import ndimage
+    except ImportError:                                 # no scipy (an installed app build): keep the part as it is
+        return img
+    lab, n = ndimage.label(a > alpha)
+    if n < 2:
+        return img
+    sizes = ndimage.sum(np.ones_like(a), lab, range(1, n + 1))
+    small = [i + 1 for i, sz in enumerate(sizes) if sz < keep * sizes.max()]
+    if not small:
+        return img
+    gone = ndimage.binary_dilation(np.isin(lab, small), iterations=2) & ~ndimage.binary_dilation(
+        np.isin(lab, [i + 1 for i in range(n) if i + 1 not in small]), iterations=1)
+    out = np.array(img)
+    out[..., 3][gone] = 0
+    return Image.fromarray(out, "RGBA")
+
+
+def tidy_arms(rig):
+    """A character with no sleeves (sw 0) must not get a dark sleeve tube: the auto rig read Dot's right "sleeve" colour
+    from the outline, so his right shoulder had a dark seam. No sleeve = skin, as wide as the upper arm."""
+    line = np.array(rig.get("line", (40, 20, 10)), float)
+    for a in (rig.get("arms") or {}).values():
+        sl, sk = np.array(a["sleeve"], float), np.array(a["skin"], float)
+        if a.get("sw", 0) <= 0 or np.linalg.norm(sl - line) < 70:
+            if np.linalg.norm(sl - sk) > 30:
+                a["sleeve"] = list(a["skin"])
+            a["sw"] = max(a.get("sw", 0), min(a["uw"], a["fw"] * 1.15) - 8)
 
 
 def photo_card(img):
@@ -432,6 +492,8 @@ def set_place(name):
         G["cast"][w]["floor"] = pl["floor"]
     G["bg"] = pl["bg"]
     G["scene"] = pl.get("scene")
+    G["onstage"] = pl["onstage"]
+    G["cur_place"] = name
 
 
 # ------------------------------------------------------------------ poses
@@ -588,6 +650,7 @@ def face_point(who, where, side):
     return {"mouth": (mx + sx * mw * 0.1, my + mw * 0.5), "chin": (mx + sx * mw * 0.25, my + mw * 0.8),
             "forehead": (mx + sx * mw * 1.0, ey - mw * 0.25), "chest": (mx + sx * mw * 0.5, my + mw * 2.6),
             "ball": (mx + sx * mw * 1.0, my + mw * 3.1),
+            "ear": (mx + sx * mw * 1.9, ey + mw * 0.2),
             "thanks": (mx + sx * mw * 1.7, my + mw * 2.0)}[where]      # "thank you": out and down from the chin
 
 
@@ -732,6 +795,9 @@ def act_pose(who, act, lt, dur, speaking, t=0.0):
         p["head"] = 0
     elif act == "catch":
         p.update(arm("sl", 55, 45)); p.update(arm("sr", 55, 45))
+    elif act == "phone":                             # holding something to the ear like a phone ("Hello? Hello?")
+        p.update(reach_pose(who, c["hold_side"], "ear"))
+        p["head"] = 6 if c["hold_side"] == "sr" else -6
     elif act == "thumbs_up":                         # "good job!": forearm up, thumb up
         p.update(arm(outer_side(who), 30, 100 + 4 * math.sin(2 * math.pi * 1.5 * lt)))
         p["head"] = 4
@@ -847,8 +913,9 @@ def pose_at(who, t):
         out[k] = base[k] + d / max(1.0, wsum[k])
     # the holding arm stays on its prop whatever the act does (a laugh/clap pose used to pull a balloon over the face);
     # a balloon is held out to the side so it floats beside the head, not in front of it
+    phone = any(a == "phone" and t0 - 0.25 <= t <= t1 + 0.15 for (t0, t1, a, _) in G["acts"][who])
     for h in G["holds"]:
-        if h["who"] == who and h["t0"] <= t < h["t1"]:
+        if h["who"] == who and h["t0"] <= t < h["t1"] and not phone:   # "phone": the act holds it to the ear
             ball = h["pic"].startswith("balloon")
             q = smooth((t - h["t0"]) / 0.35)
             for k, v in arm(G["cast"][who]["hold_side"], 38 if ball else 22, 40 if ball else 70).items():
@@ -1183,6 +1250,7 @@ def cam_rect(t, start=False):
     k = max(i for i, s_ in enumerate(shots) if s_[0] <= t)
     t0, name = shots[k]
     t1 = shots[k + 1][0] if k + 1 < len(shots) else G["tl"]["total"]
+    name = framable(name)
     prog = 0.0 if start else smooth((t - t0) / max(t1 - t0, 0.1))
     live = G.get("scene") is not None and G["story"].get("camera_life", True)
     dirn = 1 if k % 2 else -1
@@ -1231,7 +1299,82 @@ def cam_rect(t, start=False):
         cx += drift * w * 0.025
     if name.startswith(("cu:", "face:")) and not tramp_for(name.split(":", 1)[1], t):
         w, cx, cy = fit_hands(k, t0, t1, name.split(":", 1)[1], w, cx, cy)
+    w, cx = fit_subjects(name, w, cx)
+    return mount(cx, cy, w, name)
+
+
+SAFE = 0.035                                           # horizontal safe margin (share of the frame width) for subjects
+
+
+def onstage(who):
+    """Mounted in the current place (its spot is inside the picture). Off-stage characters are never drawn."""
+    return who in G.get("onstage", WHO)
+
+
+def framable(name):
+    """A shot about somebody who is not in this place (or the host when she is not here) becomes the group shot:
+    framing an off-stage spot is what zoomed the whole place into a corner over black (09:36 audit)."""
+    if name.startswith(("cu:", "face:")) and not onstage(name.split(":", 1)[1]):
+        return "group"
+    if name == "host" and not onstage(HOST):
+        return "group"
+    return name
+
+
+def subjects(name):
+    """Who the shot is about: they must stay whole inside the frame's safe margin."""
+    here = [w for w in WHO if onstage(w)]
+    if name == "group":
+        return here
+    if name == "host":
+        return [HOST]
+    if name == "kids":
+        kids = [w for w in G["story"].get("kids", WHO[1:3]) if w in here]
+        return kids or [w for w in here if w != HOST][:2]
+    return [name.split(":", 1)[1]]
+
+
+def body_span(who):
+    c = G["cast"][who]
+    hp = c["char_h"] * c["k"]
+    return c["x"] - hp * 0.30, c["x"] + hp * 0.30
+
+
+def fit_subjects(name, w, cx):
+    """Widen / slide the shot the least so every subject's body sits inside the safe margin (never wider than the
+    world). Riders on a slide / train are where the ride puts them, so they count too."""
+    subs = [s_ for s_ in subjects(name) if -0.2 * WORLD_W < G["cast"][s_]["x"] < 1.2 * WORLD_W]
+    if not subs:
+        return w, cx
+    a = min(body_span(s_)[0] for s_ in subs)
+    b = max(body_span(s_)[1] for s_ in subs)
+    need = (b - a) / (1 - 2 * SAFE)
+    if need > w:
+        w = min(need, WORLD_W)
+    m = SAFE * w
+    if b - a <= w - 2 * m:
+        cx = min(max(cx, b + m - w / 2), a - m + w / 2)
+        lo_, hi_ = b + m - w / 2, a - m + w / 2         # where the centre may go with the subjects still inside
+        for o in WHO:                                   # a bystander nearly all in the shot: slide so they fit whole
+            if o in subs or not onstage(o):
+                continue
+            oa, ob = body_span(o)
+            vis = max(0.0, min(ob, cx + w / 2) - max(oa, cx - w / 2)) / (ob - oa)
+            if 0.6 < vis < 1.0:
+                want = cx + (ob + 2 - (cx + w / 2) if ob > cx + w / 2 else oa - 2 - (cx - w / 2))
+                if lo_ <= want <= hi_:
+                    cx = want
+    return w, cx
+
+
+def mount(cx, cy, w, name):
+    """Every scene mounts at full frame: the camera window is never wider than the place picture and always lies
+    inside it, so the 1920x1080 frame is filled by the place at scale >= 1 world-to-frame (no black, no shrunken
+    scene in a corner)."""
+    w = min(max(w, 160.0), float(WORLD_W))
     h_ = w * OUT_H / OUT_W
+    if h_ > WORLD_H:
+        h_ = float(WORLD_H); w = h_ * OUT_W / OUT_H
     cx = min(max(cx, w / 2), WORLD_W - w / 2)
     cy = min(max(cy, h_ / 2), WORLD_H - h_ / 2)
     return cx - w / 2, cy - h_ / 2, w, name
@@ -1250,8 +1393,9 @@ def edge_cut(who, t):
     if key in _EDGE_CUT:
         return _EDGE_CUT[key]
     t0, name = shots[k]
+    name = framable(name)
     cut = False
-    if name.startswith(("cu:", "face:")) and name.split(":", 1)[1] != who:
+    if name != "group" and who not in subjects(name):
         t1 = shots[k + 1][0] if k + 1 < len(shots) else G["tl"]["total"]
         c = G["cast"][who]
         hp = c["char_h"] * c["k"]
@@ -1261,7 +1405,7 @@ def edge_cut(who, t):
             h_ = w * OUT_H / OUT_W
             fx = max(0.0, min(bx1, x0 + w) - max(bx0, x0)) / (bx1 - bx0)
             fy = max(0.0, min(by1, y0 + h_) - max(by0, y0)) / (by1 - by0)
-            if 0.0 < fx * fy and fx < 0.85:
+            if 0.0 < fx * fy and fx < 0.995:           # any part cut by the edge: left out (QA: never half a body)
                 cut = True
                 break
     _EDGE_CUT[key] = cut
@@ -1345,6 +1489,8 @@ def char_boxes(t):
     z = OUT_W / w
     out = []
     for who in WHO:
+        if not onstage(who) or edge_cut(who, t):    # unmounted / hidden characters leave their space free
+            continue
         c = G["cast"][who]
         hpx = c["char_h"] * c["k"]
         cx, fl = c["x"], c["floor"]
@@ -1363,21 +1509,95 @@ def char_boxes(t):
     return out
 
 
-def card_spot(t, cam, size, width=None, taken=()):
+CARD_H, WORD_H = 340, 230                              # framed picture card / word card heights on screen
+EDGE = 56                                              # nothing sits closer than this to the frame edge (title safe)
+GOAL_BOX = (20, 20, 420, 170)                         # the goal counter, top left
+
+
+def hand_boxes(t0, t1, step=0.3):
+    """Screen boxes round every drawn character's hands from t0 to t1 (the camera of each moment): a card must not
+    sit where an arm reaches out during its time on screen (Tobi's arm vanished behind the sticker chart)."""
+    out = []
+    for tt in np.arange(t0, max(t1, t0 + 0.05), step):
+        tt = float(tt)
+        x0, y0, w, _ = cam_rect(tt)
+        z = OUT_W / w
+        for who in WHO:
+            if not onstage(who) or edge_cut(who, tt):
+                continue
+            c = G["cast"][who]
+            r = c["char_h"] * c["k"] * 0.15 * z
+            try:
+                pz = pose_at(who, tt)
+                M = char_matrix(who, pz) @ T(0, squat_drop(c["rig"], pz))
+            except Exception:                          # noqa: BLE001
+                continue
+            for side in ("sl", "sr"):
+                pts = arm_points(c["rig"], side, pz)
+                for q in (pts[2], pts[3]):             # elbow and wrist
+                    x, y = (M @ [*q, 1])[:2]
+                    sx, sy = (x - x0) * z, (y - y0) * z
+                    out.append((sx - r, sy - r, sx + r, sy + r))
+    return out
+
+
+def card_spot(t, cam, size, width=None, taken=(), extra=()):
+    """Where a card / picture goes: never over a face or a body (every character drawn in this shot), never on the
+    goal counter, a title card or another card, inside the title-safe edge. Among the free places the one nearest the
+    shot's own card side wins (host shots: right of the host, kids shots: left, close-ups: the free side). Only when
+    the frame has no free place at all does it take the least covered one (faces count 6x)."""
     def ov(a, b):
         return max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
-    boxes = char_boxes(t)
-    pref = {"host": (1400, 420), "kids": (330, 400), "group": (960, 260)}.get(cam, (1450, 380) if cam.startswith(("cu:", "face:")) else (960, 300))
-    best = None
-    hw = (width or size * 1.2) / 2 + 12                # half the real card width, plus a margin from the frame edge
-    for x in range(int(hw) + 20, OUT_W - int(hw) - 19, 40):
-        for y in (220, 300, 380, 460):
-            r = (x - hw, y - size / 2, x + hw, y + size / 2)
-            sc = sum(3 * ov(r, h) + ov(r, b) for h, b in boxes) + 40 * math.hypot(x - pref[0], y - pref[1])
-            sc += sum(8 * ov(r, tk) for tk in taken)          # never on top of another card / picture on screen
-            if best is None or sc < best[0]:
-                best = (sc, x, y)
-    return best[1], best[2]
+    def hair(h):                                       # pigtails, curls and ears reach past the face box
+        w_, h_ = h[2] - h[0], h[3] - h[1]
+        return (h[0] - 0.4 * w_, h[1] - 0.25 * h_, h[2] + 0.4 * w_, h[3])
+    boxes = [(hair(h), (bd[0] - (bd[2] - bd[0]) * 0.35, h[1] - (bd[3] - bd[1]) * 0.25, bd[2] + (bd[2] - bd[0]) * 0.35, bd[3]))
+             for h, bd in char_boxes(t)]               # arms reach out and up past the body box: give them room
+    boxes += [(e, e) for e in extra]                   # the hands' path while the card is up (counted as faces)
+    pref = {"host": (1450, 360), "kids": (420, 330), "group": (960, 250)}.get(cam, (1480, 340) if cam.startswith(("cu:", "face:")) else (960, 280))
+    hw = (width or size * 1.2) / 2
+    hh = size / 2
+    block = [GOAL_BOX] + list(taken) + list(G.get("_title_boxes", []))
+    free, least = None, None
+    for x in range(int(EDGE + hw), int(OUT_W - EDGE - hw) + 1, 24):
+        for y in range(int(EDGE + hh), int(OUT_H * 0.72 - hh) + 1, 24):
+            r = (x - hw - 14, y - hh - 14, x + hw + 14, y + hh + 14)       # a little air round the card
+            cover = sum(6 * ov(r, h) + ov(r, bd) for h, bd in boxes) + sum(20 * ov(r, k) for k in block)
+            d = math.hypot(x - pref[0], y - pref[1])
+            if cover == 0 and (free is None or d < free[0]):
+                free = (d, x, y)
+            if least is None or (cover, d) < least[0]:
+                least = ((cover, d), x, y)
+    best = free or least
+    return best[1], best[2], free is not None
+
+
+@lru_cache(maxsize=32)
+def framed_pic(name, h):
+    """A picture as a proper on-screen card: white mat with a soft shadow and a warm border, the sticker centred with
+    room to breathe (a bare sticker floating in the air looked like a placeholder)."""
+    pic = G["pics"][name]
+    bb = pic.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox()
+    if bb:                                             # the sticker itself, not its empty margins
+        pic = pic.crop(bb)
+    inner = int(h * 0.78)
+    pw = max(1, int(pic.width * inner / pic.height))
+    if pw > inner * 1.6:                               # very wide pictures fit by width
+        pw = int(inner * 1.6); inner = max(1, int(pic.height * pw / pic.width))
+    w = max(int(h * 0.92), pw + int(h * 0.22))
+    pad = 26
+    im = Image.new("RGBA", (w + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle([pad + 4, pad + 12, pad + w + 4, pad + h + 12], radius=int(h * 0.16), fill=(60, 30, 10, 95))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)))
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([pad, pad, pad + w, pad + h], radius=int(h * 0.16), fill=(255, 255, 255, 255), outline=(255, 176, 60, 255),
+                        width=max(6, h // 32))
+    d.rounded_rectangle([pad + h // 22, pad + h // 22, pad + w - h // 22, pad + h - h // 22], radius=int(h * 0.12),
+                        fill=(255, 250, 232, 255))
+    sp = pic.resize((pw, inner), Image.LANCZOS)
+    im.alpha_composite(sp, (pad + (w - pw) // 2, pad + (h - inner) // 2))
+    return im
 
 
 def draw_cards(frame, t, cam):
@@ -1387,22 +1607,29 @@ def draw_cards(frame, t, cam):
             continue
         a = t - cd["t0"]
         out = cd["t1"] - t
-        s = (0.0 if a < 0 else (1.18 * smooth(a / 0.16) if a < 0.16 else 1.18 - 0.18 * smooth((a - 0.16) / 0.12)))
-        s *= smooth(out / 0.18) if out < 0.18 else 1.0
+        s = (0.0 if a < 0 else (1.12 * smooth(a / 0.18) if a < 0.18 else 1.12 - 0.12 * smooth((a - 0.18) / 0.14)))
+        s *= smooth(out / 0.2) if out < 0.2 else 1.0
         if s <= 0.02:
             continue
-        if "pic" in cd:
-            base = G["pics"][cd["pic"]]
-            size = 470
-            im = base.resize((int(base.width * size / base.height), size), Image.LANCZOS)
-        else:
-            im = card_img(cd["text"], 260)
-        im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))), Image.BICUBIC)
-        bob = 8 * math.sin(2 * math.pi * 0.8 * a)
-        full = (G["pics"][cd["pic"]].width * 470 / G["pics"][cd["pic"]].height) if "pic" in cd else card_img(cd["text"], 260).width
-        sz = 470 if "pic" in cd else 300
-        cx, cy = card_spot(t, cam, sz, full * 1.18, tuple(taken))
-        taken.append((cx - full * 0.6, cy - sz / 2, cx + full * 0.6, cy + sz / 2))
+        # the spot (and size) is chosen once per card and shot, so a card never wanders while it is up; a tight shot
+        # with no free place makes the card smaller (down to half) before it may ever touch anyone
+        key = (cd["t0"], cd.get("pic") or cd.get("text"))
+        spots = G.setdefault("_card_spots", {})
+        if key not in spots or spots[key][0] != cam:
+            k_ = max(i for i, s_ in enumerate(G["shots"]) if s_[0] <= t)            # this shot's part of the card's time
+            s_end = G["shots"][k_ + 1][0] if k_ + 1 < len(G["shots"]) else G["tl"]["total"]
+            ex = hand_boxes(max(t, cd["t0"]), min(cd["t1"], s_end))
+            for f_ in (1.0, 0.85, 0.7, 0.58, 0.5):
+                im_ = framed_pic(cd["pic"], int(CARD_H * f_)) if "pic" in cd else card_img(cd["text"], int(WORD_H * f_))
+                x_, y_, ok_ = card_spot(max(t, cd["t0"]), cam, im_.height, im_.width, tuple(taken), tuple(ex))
+                if ok_:
+                    break
+            spots[key] = (cam, (x_, y_), f_)
+        (cx, cy), f_ = spots[key][1], spots[key][2]
+        full = framed_pic(cd["pic"], int(CARD_H * f_)) if "pic" in cd else card_img(cd["text"], int(WORD_H * f_))
+        taken.append((cx - full.width / 2, cy - full.height / 2, cx + full.width / 2, cy + full.height / 2))
+        im = full.resize((max(1, int(full.width * s)), max(1, int(full.height * s))), Image.BICUBIC) if s != 1 else full
+        bob = 5 * math.sin(2 * math.pi * 0.6 * a)
         frame.alpha_composite(im, (int(cx - im.width / 2), int(cy + bob - im.height / 2)))
 
 
@@ -1420,7 +1647,16 @@ HAND_OF_ACT = {"wave": ("open", "outer"), "point": ("point", "inner"), "count": 
 
 
 def hand_shape(who, side, t):
-    """Which hand picture a side uses at t: None = the character's own relaxed hand."""
+    """Which hand picture a side uses at t: None = the character's own relaxed hand (a stub hand never: an open hand
+    at rest, a fist round whatever it holds)."""
+    shp = _hand_shape(who, side, t)
+    if shp is None and G.get("stub_hand", {}).get((who, side)) and (who, "open", side) in G.get("hs", {}):
+        holding = any(h["who"] == who and h["t0"] <= t < h["t1"] and G["cast"][who]["hold_side"] == side for h in G["holds"])
+        return "fist" if holding and (who, "fist", side) in G["hs"] else "open"
+    return shp
+
+
+def _hand_shape(who, side, t):
     if (who, "open", side) not in G.get("hs", {}):
         return None
     for h in G["holds"]:
@@ -1658,51 +1894,98 @@ def draw_prop(frame, pic, x, y, height, t, balloon):
 
 
 @lru_cache(maxsize=16)
-def title_img(text, kind, letters=True):
-    font = ImageFont.truetype(FONT, 104 if kind == "title" else 88)
-    lines = text.split("\n")
-    cols = [(255, 90, 90), (255, 165, 40), (60, 170, 90), (60, 140, 240), (170, 90, 230)]
-    W = max(font.getbbox(l)[2] for l in lines) + 160
-    H = 150 * len(lines) + 90
-    im = Image.new("RGBA", (W + 30, H + 30), (0, 0, 0, 0))
+def title_text(text):
+    """Title-card words on one clean line: never a word split with a hyphen ("Bath-\nroom!" -> "Bathroom!"); a long
+    title breaks only between words."""
+    import re
+    t = re.sub(r"-\s*\n\s*", "", text)
+    t = re.sub(r"\s+", " ", t.replace("\n", " ")).strip()
+    if len(t) > 16 and " " in t:                      # two balanced lines, split at the space nearest the middle
+        sp = [i for i, ch in enumerate(t) if ch == " "]
+        i = min(sp, key=lambda k: abs(k - len(t) / 2))
+        t = t[:i] + "\n" + t[i + 1:]
+    return t
+
+
+TITLE_COLS = [(255, 72, 72), (255, 150, 20), (255, 205, 30), (60, 185, 85), (40, 150, 240), (160, 90, 235)]
+
+
+def _title_layout(text, kind):
+    font = ImageFont.truetype(FONT, 150 if kind == "title" else 120)
+    lines = title_text(text).split("\n")
+    lh = int(font.size * 1.12)
+    widths = [font.getlength(l) + 0.06 * font.size * max(0, len(l) - 1) for l in lines]   # a little letter spacing
+    W = int(max(widths) + font.size * 1.3)
+    H = int(lh * len(lines) + font.size * 0.75)
+    return font, lines, lh, widths, W, H
+
+
+def _letter(ch, font, col):
+    """One letter: colour fill, white inner stroke, dark-brown outline, a soft drop shadow (kids-TV title lettering)."""
+    S_ = font.size
+    im = Image.new("RGBA", (int(font.getlength(ch) + S_ * 0.5), int(S_ * 1.5)), (0, 0, 0, 0))
+    pos = (int(S_ * 0.25), int(S_ * 0.72))
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).text((pos[0] + S_ * 0.04, pos[1] + S_ * 0.07), ch, font=font, anchor="lm", fill=(60, 25, 10, 150),
+                            stroke_width=int(S_ * 0.1), stroke_fill=(60, 25, 10, 150))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(S_ * 0.03)))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle([18, 24, W + 18, H + 24], radius=70, fill=(0, 0, 0, 70))
-    d.rounded_rectangle([8, 8, W + 8, H + 8], radius=70, fill=(255, 255, 255, 255))
-    d.rounded_rectangle([22, 22, W - 6, H - 6], radius=58, fill=(255, 246, 214, 255))
-    y = 45 + 75
-    k = 0
-    for ln in lines:                                   # rainbow letters
-        x = (W + 16 - font.getbbox(ln)[2]) / 2
-        for ch in ln:
-            col = cols[k % len(cols)] if ch.strip() else (0, 0, 0)
-            if letters:
-                d.text((x, y), ch, font=font, fill=col + (255,), anchor="lm", stroke_width=6, stroke_fill=(255, 255, 255, 255))
-            x += font.getlength(ch)
-            k += 1 if ch.strip() else 0
-        y += 150
+    d.text(pos, ch, font=font, anchor="lm", fill=LINE + (255,), stroke_width=int(S_ * 0.1), stroke_fill=LINE + (255,))
+    d.text(pos, ch, font=font, anchor="lm", fill=(255, 255, 255, 255), stroke_width=int(S_ * 0.055), stroke_fill=(255, 255, 255, 255))
+    d.text(pos, ch, font=font, anchor="lm", fill=col + (255,))
+    hi = Image.new("RGBA", im.size, (0, 0, 0, 0))     # a glossy top highlight inside the letter
+    ImageDraw.Draw(hi).text(pos, ch, font=font, anchor="lm", fill=(255, 255, 255, 90))
+    m = Image.new("L", im.size, 0)
+    ImageDraw.Draw(m).rectangle([0, 0, im.width, pos[1] - S_ * 0.12], fill=255)
+    hi.putalpha(Image.fromarray(np.minimum(np.array(hi.getchannel("A")), np.array(m))))
+    im.alpha_composite(hi)
+    return im
+
+
+def title_img(text, kind, letters=True):
+    """The title card's ribbon: a warm rounded banner with a white rim and a soft shadow, sized to the words."""
+    font, lines, lh, widths, W, H = _title_layout(text, kind)
+    pad = 30
+    im = Image.new("RGBA", (W + 2 * pad, H + 2 * pad), (0, 0, 0, 0))
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle([pad + 6, pad + 16, pad + W + 6, pad + H + 16], radius=H // 2 if len(lines) == 1 else 80,
+                                         fill=(60, 25, 10, 110))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(14)))
+    g = np.linspace(0, 1, H)[:, None]
+    top, bot = np.array((255, 236, 140)), np.array((255, 196, 70))    # a sunny gradient band
+    arr = np.repeat((top * (1 - g) + bot * g)[:, None, :], W, 1)
+    band = Image.fromarray(np.dstack([arr.astype(np.uint8), np.full((H, W), 255, np.uint8)]), "RGBA")
+    m = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, W - 1, H - 1], radius=H // 2 if len(lines) == 1 else 80, fill=255)
+    band.putalpha(m)
+    im.alpha_composite(band, (pad, pad))
+    ImageDraw.Draw(im).rounded_rectangle([pad, pad, pad + W, pad + H], radius=H // 2 if len(lines) == 1 else 80,
+                                         outline=(255, 255, 255, 255), width=10)
+    ImageDraw.Draw(im).rounded_rectangle([pad - 4, pad - 4, pad + W + 4, pad + H + 4], radius=(H // 2 if len(lines) == 1 else 80) + 4,
+                                         outline=LINE + (255,), width=5)
+    if letters:
+        for li, lx, ly in title_parts(text, kind)[1]:
+            im.alpha_composite(li, (int(lx), int(ly)))
     return im
 
 
 @lru_cache(maxsize=8)
 def title_parts(text, kind):
-    """The title card without letters, and each letter as its own little picture with its resting place on the card."""
-    font = ImageFont.truetype(FONT, 104 if kind == "title" else 88)
+    """The title ribbon without letters, and each letter as its own little picture with its resting place on it."""
+    font, lines, lh, widths, W, H = _title_layout(text, kind)
     bg = title_img(text, kind, letters=False)
-    lines = text.split("\n")
-    cols = [(255, 90, 90), (255, 165, 40), (60, 170, 90), (60, 140, 240), (170, 90, 230)]
-    W = max(font.getbbox(l)[2] for l in lines) + 160
-    letters, y, k = [], 45 + 75, 0
-    for ln in lines:
-        x = (W + 16 - font.getbbox(ln)[2]) / 2
+    pad = 30
+    letters, k = [], 0
+    y = pad + (H - lh * len(lines)) / 2 + lh / 2
+    for ln, wd in zip(lines, widths):
+        x = pad + (W - wd) / 2
         for ch in ln:
             if ch.strip():
-                im = Image.new("RGBA", (int(font.getlength(ch)) + 40, 190), (0, 0, 0, 0))
-                ImageDraw.Draw(im).text((20, 95), ch, font=font, fill=cols[k % len(cols)] + (255,), anchor="lm",
-                                        stroke_width=6, stroke_fill=(255, 255, 255, 255))
-                letters.append((im, x - 20, y - 95))
+                li = _letter(ch, font, TITLE_COLS[k % len(TITLE_COLS)])
+                letters.append((li, x - font.size * 0.25, y - font.size * 0.72))
                 k += 1
-            x += font.getlength(ch)
-        y += 150
+            x += font.getlength(ch) + 0.06 * font.size
+        y += lh
     return bg, letters
 
 
@@ -1755,7 +2038,7 @@ def draw_titles(frame, t):
         bg, letters = title_parts(tt["text"], tt["kind"])
         im = bg.copy()
         for i, (li, lx, ly) in enumerate(letters):
-            q = (a - 0.15 - 0.045 * i) / 0.35
+            q = (a - 0.08 - 0.028 * i) / 0.26
             if q <= 0:
                 continue
             q = min(q, 1.0)
@@ -1765,11 +2048,13 @@ def draw_titles(frame, t):
             lw, lh = max(1, int(li.width * sc)), max(1, int(li.height * sc))
             im.alpha_composite(li.resize((lw, lh), Image.BICUBIC) if sc != 1 else li,
                                (int(lx + (li.width - lw) / 2), int(ly + dy + (li.height - lh) / 2)))
-        done = 0.15 + 0.045 * len(letters) + 0.35
+        done = 0.08 + 0.028 * len(letters) + 0.26
         if a > done:
             fx.sparkles(im, (40, 20, im.width - 40, im.height - 20), t, len(tt["text"]))
-        im = im.resize((max(1, int(im.width * s_)), max(1, int(im.height * s_))), Image.BICUBIC)
-        y = OUT_H * (0.42 if tt["kind"] == "title" else 0.36) + 8 * math.sin(2 * math.pi * 0.6 * a)
+        fit = min(1.0, OUT_W * 0.62 / bg.width) if tt["kind"] == "title" else min(1.0, OUT_W * 0.78 / bg.width)
+        im = im.resize((max(1, int(im.width * s_ * fit)), max(1, int(im.height * s_ * fit))), Image.BICUBIC)
+        # the top band, clear of the goal counter and of faces (an end card keeps the middle of the screen)
+        y = (OUT_H * 0.17 + im.height * 0.25 if tt["kind"] == "title" else OUT_H * 0.36) + 5 * math.sin(2 * math.pi * 0.6 * a)
         frame.alpha_composite(im, (int(OUT_W / 2 - im.width / 2), int(y - im.height / 2)))
 
 
@@ -1924,13 +2209,29 @@ def squat_drop(rig, pz):
     return (L["Lu"] + L["Ll"]) * (1 - math.cos(th)) * 0.9
 
 
-def compose(t, place_name):
+def layout(t, place_name):
+    """Mount the place at t: set it, move everybody, frame the camera. Returns the camera (x0, y0, w, name) and the
+    frame info QA reads: the camera window in the world, the scale, and every DRAWN character's body span on screen
+    (off-stage and edge-cut characters are unmounted, so they are not in it)."""
     set_place(place_name)
     G["cur_place_t"] = max([c0 for c0, nm in G["place_changes"] if nm == place_name and c0 <= t + 0.5] or [0.0])
     for w in WHO:
         G["cast"][w]["x"] = x_at(w, t)
     rides.place(G, t, WORLD_W)                          # slide / swing / train / ball pit move their riders
     x0, y0, w, cam = cam_rect(t)
+    z = OUT_W / w
+    info = {"t": t, "place": place_name, "rect": (x0, y0, w), "z": z, "cam": cam, "chars": {}}
+    for who in WHO:
+        if onstage(who) and not edge_cut(who, t):
+            c = G["cast"][who]
+            a, b = body_span(who)
+            info["chars"][who] = ((a - x0) * z, (b - x0) * z, abs(c["x"] - c.get("spot", c["x"])) > 0.5 * WORLD_W)
+    G["frame_info"] = info
+    return x0, y0, w, cam
+
+
+def compose(t, place_name):
+    x0, y0, w, cam = layout(t, place_name)
     z = OUT_W / w
     P_ = G.get("scene")
     if P_ is not None:
@@ -1953,9 +2254,15 @@ def compose(t, place_name):
             timg = tramp_img(tw, int(dip * z))
             frame.alpha_composite(timg, (int((c["x"] - x0) * z - tw / 2), int((c["floor"] - y0) * z - timg.height)))
             c["floor"] = c["floor"] - tw / z * 0.42 * 0.3 + dip
+    for sp in G["places"][place_name]["set"]:           # set dressing of the place (a toilet in the bathroom ...)
+        pic = G["pics"][sp["pic"]]
+        hh = sp["size"] * WORLD_H * z
+        ww = pic.width * hh / pic.height
+        frame.alpha_composite(shrunk(pic, round(max(0.02, hh / pic.height), 3)), (int((sp["x"] * WORLD_W - x0) * z - ww / 2),
+                                                                             int((sp["y"] * WORLD_H - y0) * z - hh)))
     ovals = []
     for who in WHO:
-        if edge_cut(who, t):
+        if edge_cut(who, t) or not onstage(who):
             continue
         c = G["cast"][who]
         pz = poses[who]
@@ -1978,8 +2285,8 @@ def compose(t, place_name):
     order = sorted(WHO, key=lambda w: (G["cast"][w]["floor"], -G["cast"][w]["char_h"] * G["cast"][w]["k"]))
     hands = {}
     for who in order:
-      if edge_cut(who, t):                            # half a character at the edge of someone else's close-up: left out
-          hands[(who, "sl")] = hands[(who, "sr")] = (-9999.0, -9999.0)
+      if edge_cut(who, t) or not onstage(who):        # half a character at the edge of someone else's shot, or not in
+          hands[(who, "sl")] = hands[(who, "sr")] = (-9999.0, -9999.0)   # this place at all: left out (unmounted)
           continue
       main_layer = frame
       try:
@@ -2115,6 +2422,8 @@ def compose(t, place_name):
     for (s0, dur, kind, seed) in G.get("screen_fx", []):
         if s0 <= t <= s0 + dur + 5.0:
             fx.screen_fx(frame, kind, t - s0, dur, seed)
+    G["_title_boxes"] = [(OUT_W * 0.17, 0, OUT_W * 0.83, OUT_H * 0.36) for tt in G["titles"]
+                         if tt["kind"] == "title" and tt["t0"] - 0.2 <= t <= tt["t1"]]
     draw_cards(frame, t, cam)
     draw_titles(frame, t)
     draw_goal(frame, t)

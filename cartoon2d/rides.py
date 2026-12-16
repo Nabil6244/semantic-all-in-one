@@ -2,7 +2,9 @@
 
 A script line carries them as games (see games.py), timed from that line:
   {"type": "slide", "who": who}              hop up to the top of a slide beside them, sit, "wheee" down to their spot
-  {"type": "swing", "who": who | [..]}        each sits on a swing at their spot and swings for the whole line
+  {"type": "swing", "who": who | [..]}        each sits on a swing at their spot and swings for the whole line;
+                                              "frame": other = take a turn on OTHER's swing (walks over, the frame
+                                              stays put at its own spot: Rosie gets off, Toby gets on)
   {"type": "train", "who": [riders]}          a toy train chugs in from the left with the riders in its carriages,
                                               stops in the middle, then chugs off to the right (whole line);
                                               the riders leave with it, or with "off": true they hop back down to
@@ -52,8 +54,13 @@ def plan_line(ev, g, lines, i, total):
                            "gone_until": 0 if off else gone, "off": off})
     else:                                               # swing / pit: the whole line, into the pause after it
         t1 = max(nxt - 0.1, t0 + 2.5)
+        if k == "swing" and g.get("frame"):            # a turn on someone's swing: they get off first (one rider a swing)
+            for r in ev["ride"]:
+                if r["kind"] == "swing" and (r.get("frame") or r["who"]) == g["frame"] and r["t1"] > t0 - 1.0:
+                    r["t1"] = max(r["t0"] + 1.0, t0 - 1.0)
         for w in who:
-            ev["ride"].append({"kind": k, "who": w, "t0": t0 - 0.3, "t1": t1})
+            ev["ride"].append({"kind": k, "who": w, "t0": t0 - 0.3, "t1": t1,
+                               **({"frame": g["frame"]} if g.get("frame") and k == "swing" else {})})
 
 
 def sfx(ev):
@@ -127,13 +134,40 @@ def chute(top, bot, s):
     return x, y
 
 
+ROPE_HALF = 0.24          # the two ropes hang this far (x character height) either side of the frame's middle
+
+
 def swing_geo(X, F, ch, t, r):
+    """Pendulum swing on a fixed frame at world x X (the frame owner's spot), floor F, sized by ch (the frame owner's
+    height, so a swing keeps its size whoever rides it). P = the crossbar's middle; both ropes hang from fixed pivots
+    on the bar (P[0] -/+ ROPE_HALF*ch, P[1]) and stay parallel, so the seat stays level:
+        rope end = (x0 + L*sin(th), y0 + L*cos(th)),  seat = the middle of the two rope ends."""
     P = (X, F - 1.32 * ch)
     L = 1.02 * ch
-    q = smooth((t - r["t0"]) / 1.2) * (1 - smooth((t - r["t1"] + 0.9) / 0.9))
-    th = math.radians(24) * q * math.sin(2 * math.pi * (t - r["t0"]) / 2.1)
+    if r is None:
+        th = 0.0
+    else:
+        q = smooth((t - r["t0"]) / 1.2) * (1 - smooth((t - r["t1"] + 0.9) / 0.9))
+        th = math.radians(24) * q * math.sin(2 * math.pi * (t - r["t0"]) / 2.1)
     seat = (P[0] + L * math.sin(th), P[1] + L * math.cos(th))
     return P, L, th, seat
+
+
+def rope_ends(P, L, th, ch):
+    """[(pivot on the bar, rope end at the seat)] for both ropes: x = x0 + L*sin(th), y = y0 + L*cos(th)."""
+    out = []
+    for s_ in (-1, 1):
+        x0, y0 = P[0] + s_ * ROPE_HALF * ch, P[1]
+        out.append(((x0, y0), (x0 + L * math.sin(th), y0 + L * math.cos(th))))
+    return out
+
+
+def frame_of(G, r):
+    """(owner, X, F, ch) of the swing frame a ride uses: its own, or another rider's (a turn on their swing). X is the
+    owner's spot in the place, never their current x, so the frame stays put when its owner walks off."""
+    owner = r.get("frame") or r["who"]
+    c = G["cast"][owner]
+    return owner, c.get("spot", c["x"]), c.get("_floor0", c["floor"]), _ch(G, owner)
 
 
 def train_x(G, r, t, world_w):
@@ -206,8 +240,16 @@ def place(G, t, world_w):
                 q = smooth((a - 2.4) / 0.5)
                 c["x"], c["floor"] = bot[0] + 0.05 * ch * q, bot[1] + (F - bot[1]) * q + sitd
         elif r["kind"] == "swing":
-            P, L, th, seat = swing_geo(X, F, ch, t, r)
-            c["x"], c["floor"] = seat[0], seat[1] + 0.9 * hip_h(G, w) * smooth(a / 0.4)
+            _, FX, FF, fch = frame_of(G, r)
+            P, L, th, seat = swing_geo(FX, FF, fch, t, r)
+            on = smooth(a / 0.4) * (1 - smooth((t - r["t1"] + 0.3) / 0.3))
+            if r.get("frame") and r["frame"] != w:      # walks over to the other's swing, gets on, gets off again
+                c["x"] = X + (seat[0] - X) * on
+                c["floor"] = F + (seat[1] + 0.9 * hip_h(G, w) - F) * on
+            else:                                       # sits down onto the seat, and steps back down at the end
+                off = 1 - smooth((t - r["t1"] + 0.35) / 0.35)
+                c["x"] = X + (seat[0] - X) * off
+                c["floor"] = F + (seat[1] + 0.9 * hip_h(G, w) * smooth(a / 0.4) - F) * off
         elif r["kind"] == "pit":
             q = smooth(a / 0.6) * (1 - smooth((t - r["t1"] + 0.5) / 0.5))
             c["floor"] = F + (0.28 + 0.04 * math.sin(2 * math.pi * 1.6 * a)) * ch * q
@@ -232,8 +274,7 @@ def pose(G, who, t, out, arm):
                 out[k] = v
         out["lean"] = out.get("lean", 0.0) + 10 * sit * (1 if 1.1 <= a < 2.4 else 0.3)
     elif r["kind"] == "swing":
-        c = G["cast"][who]
-        P, L, th, seat = swing_geo(0.0, 0.0, c["char_h"] * c["k"], t, r)          # only the angle is used here
+        P, L, th, seat = swing_geo(0.0, 0.0, 1.0, t, r)          # only the angle is used here
         q = smooth(a / 0.4)
         out["hop"] = 0.0
         out["squat"] = out["squat"] * (1 - q)
@@ -277,7 +318,7 @@ def _frames_now(G, t):
     for r in (G.get("games") or {}).get("ride", []):
         if r["kind"] not in ("slide", "swing") or not (a <= r["t0"] < b):
             continue
-        key = (r["who"], r["kind"])
+        key = (r.get("frame") or r["who"], r["kind"])
         if key not in pick or (r["t0"] <= t <= r["t1"] + 0.4):
             pick[key] = r
     return list(pick.values())
@@ -300,6 +341,7 @@ def anchor(G, kind, who, t):
                 return X + 0.3 * ch, F
         top, _ = slide_geo(X, F, ch)
         return top[0] - 0.16 * ch, top[1] - 0.02 * ch
+    X = c.get("spot", X)                                        # the frame stays at its owner's spot
     return X + 0.55 * ch, F                                     # under the swing frame, past the seat's reach
 
 
@@ -325,12 +367,17 @@ def draw_back(frame, G, t, z, x0, y0):
         w = r["who"]
         c = G["cast"][w]
         ch, X, F = _ch(G, w), G["places_spots"][w], c["_floor0"]
+        kind = r["kind"]
+        if kind == "swing":
+            w, X, F, ch = frame_of(G, r)
+            if not (r["t0"] <= t <= r["t1"]):
+                r = None                                # nobody on it now: it hangs still
         fade = 1.0
         S = lambda p: ((p[0] - x0) * z, (p[1] - y0) * z)            # noqa: E731
         lw = max(3, int(ch * z * 0.012))
         layer = Image.new("RGBA", frame.size, (0, 0, 0, 0))
         d = ImageDraw.Draw(layer)
-        if r["kind"] == "slide":
+        if kind == "slide":
             top, bot = slide_geo(X, F, ch)
             px = top[0] - 0.28 * ch
             # ladder: two rails + rungs, platform with a little rail
@@ -352,6 +399,8 @@ def draw_back(frame, G, t, z, x0, y0):
         else:
             P, L, th, seat = swing_geo(X, F, ch, t, r)
             bx0, bx1 = X - 0.75 * ch, X + 0.75 * ch
+            if r is None:                               # an empty swing: ropes + seat hang still from the bar
+                _ropes_seat(d, S, P, L, 0.0, ch, lw)
             for x in (bx0, bx1):                        # A-frame legs
                 for dxl in (-0.22, 0.22):
                     d.line([S((x, P[1])), S((x + dxl * ch, F))], fill=LINE, width=lw * 3)
@@ -398,18 +447,9 @@ def _front(d, G, r, who, c, ch, S, lw, t, z):
             _pad(d, [*S((px - 0.12 * ch, top[1] - 0.02 * ch)), *S((top[0] + 0.04 * ch, top[1] + 0.2 * ch))], lw, (255, 205, 40), lw)
         return
     if r["kind"] == "swing":
-        X, F = G["places_spots"][who], c["_floor0"]
-        P, L, th, seat = swing_geo(X, F, ch, t, r)
-        ux, uy = math.cos(th), -math.sin(th)
-        for s_ in (-1, 1):
-            top = (P[0] + s_ * 0.24 * ch, P[1])
-            end = (seat[0] + s_ * 0.24 * ch * ux, seat[1] + s_ * 0.24 * ch * uy)
-            d.line([S(top), S(end)], fill=LINE, width=lw * 2)
-            d.line([S(top), S(end)], fill=(200, 200, 210), width=max(2, lw // 2))
-        a_ = (seat[0] - 0.3 * ch * ux, seat[1] - 0.3 * ch * uy)
-        b_ = (seat[0] + 0.3 * ch * ux, seat[1] + 0.3 * ch * uy)
-        d.line([S(a_), S(b_)], fill=LINE, width=int(lw * 4.5))
-        d.line([S(a_), S(b_)], fill=(255, 150, 40), width=int(lw * 2.5))
+        _, X, F, fch = frame_of(G, r)
+        P, L, th, seat = swing_geo(X, F, fch, t, r)
+        _ropes_seat(d, S, P, L, th, fch, max(3, int(lw * fch / max(ch, 1e-6))))
     elif r["kind"] == "pit":
         X, F = G["places_spots"][who], c["_floor0"]
         a = t - r["t0"]
@@ -456,6 +496,20 @@ def _front(d, G, r, who, c, ch, S, lw, t, z):
             d.line([S((cx - car * 0.5, F - 0.2 * chm)), S((cx - car * 0.46, F - 0.2 * chm))], fill=LINE, width=lw * 2)
         if i == 0:                                      # the engine, in front of the first carriage
             _engine(d, S, fx, F, chm, t, lw, z)
+
+
+def _ropes_seat(d, S, P, L, th, ch, lw):
+    """Both ropes from their fixed pivots on the crossbar to the level seat (parallel: a parallelogram swing)."""
+    ends = rope_ends(P, L, th, ch)
+    for top, end in ends:
+        d.line([S(top), S(end)], fill=LINE, width=lw * 2)
+        d.line([S(top), S(end)], fill=(200, 200, 210), width=max(2, lw // 2))
+        d.ellipse([S(top)[0] - lw * 1.4, S(top)[1] - lw * 1.4, S(top)[0] + lw * 1.4, S(top)[1] + lw * 1.4],
+                  fill=(200, 200, 210), outline=LINE, width=max(1, lw // 2))   # the ring on the bar
+    (ax, ay), (bx, by) = ends[0][1], ends[1][1]
+    a_, b_ = (ax - 0.06 * ch, ay), (bx + 0.06 * ch, by)
+    d.line([S(a_), S(b_)], fill=LINE, width=int(lw * 4.5))
+    d.line([S(a_), S(b_)], fill=(255, 150, 40), width=int(lw * 2.5))
 
 
 def _wheels(d, S, cx, F, chm, car, t, fx, lw):

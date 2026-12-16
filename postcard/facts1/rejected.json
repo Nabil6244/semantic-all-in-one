@@ -1,0 +1,57 @@
+[
+ {
+  "slug": "otters",
+  "query": "sea otter",
+  "id": 34213433,
+  "page": "https://www.pexels.com/video/playful-sea-otters-in-a-cozy-aquarium-environment-34213433/",
+  "author": "Stephan Leuzinger",
+  "w": 2160,
+  "h": 3840,
+  "duration": 17,
+  "file": "clips/03_otters_34213433.mp4"
+ },
+ {
+  "slug": "lightning",
+  "query": "lightning storm",
+  "id": 39130215,
+  "page": "https://www.pexels.com/video/dramatic-lightning-over-forested-hills-at-dusk-39130215/",
+  "author": "Martin Alargent",
+  "w": 1080,
+  "h": 1920,
+  "duration": 13,
+  "file": "clips/05_lightning_39130215.mp4"
+ },
+ {
+  "slug": "eiffel",
+  "query": "eiffel tower",
+  "id": 36154964,
+  "page": "https://www.pexels.com/video/eiffel-tower-view-of-paris-skyline-36154964/",
+  "author": "Melike",
+  "w": 2160,
+  "h": 3840,
+  "duration": 26,
+  "file": "clips/11_eiffel_36154964.mp4"
+ },
+ {
+  "slug": "otters",
+  "query": "sea otter floating",
+  "id": 34213432,
+  "page": "https://www.pexels.com/video/playful-otter-swimming-in-calm-aquarium-waters-34213432/",
+  "author": "Stephan Leuzinger",
+  "w": 2160,
+  "h": 3840,
+  "duration": 14,
+  "file": "clips/03_otters_34213432.mp4"
+ },
+ {
+  "slug": "eiffel",
+  "query": "eiffel tower paris skyline",
+  "id": 32495414,
+  "page": "https://www.pexels.com/video/aerial-view-of-paris-with-eiffel-tower-32495414/",
+  "author": "Travel with  Lenses",
+  "w": 2160,
+  "h": 3840,
+  "duration": 10,
+  "file": "clips/11_eiffel_32495414.mp4"
+ }
+]

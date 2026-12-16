@@ -1,0 +1,15 @@
+[
+ {
+  "type": "PROMPT_RESULT",
+  "accountId": "3ff7a20e-2884-42f2-896f-105be8ea4568",
+  "label": "Account 7",
+  "index": 0,
+  "prompt": "2D cartoon background for a preschool TV show, modern children's animation style, flat bright vibrant colors, clean outlines, vector illustration. Inside a bright friendly public park restroom for families: a big white flush toilet with a lid and a silver flush handle against the back wall at one side, a small toilet-paper holder on the wall, a low sink with a soap dispenser and a mirror, a little step stool, clean warm yellow and orange wall tiles, a small high window showing green trees and blue sky, a hand-dryer, a potted plant; warm golden afternoon sunshine through the window, rich saturated warm colours (sunny yellows, warm reds, orange, leafy greens), warm cream highlights, no pale pastel, no grey or blue cast; indoors, the middle is open tiled floor. Wide shot, eye level, with clear depth: a few big details close to the camera at the bottom corners, the main scene in the middle, and far hills, buildings or sky in the distance; a sunny day with a bright blue sky and a few separate white clouds floating free of the trees if outdoors. The middle of the ground is empty open flat space for characters to stand. No characters, no people, no animals, no text.",
+  "status": "failed",
+  "error": "Flow generated this image but the download failed: Flow generated media but download failed for 7a3e4bdf-2b42-425c-9bb5-c1cd3b098a15: redirect: HTTP 401 | pageFetch: not media bytes (<!doctype html><html lang=\"en\" dir=\"ltr\"><head><base href=\"h). Retry fetches it again — it will not be generated twice.",
+  "needsAction": true,
+  "resumable": true,
+  "ledgerState": "DOWNLOAD_FAILED",
+  "submitted": true
+ }
+]

@@ -53,11 +53,30 @@ def _bed(name, bpm, prog, *, uke=True, drums=True, glock_arp=False, melody=True,
     return L.buf
 
 
-BPM = {"playroom": 104, "calm": 84, "sunny": 112}
+def _lullaby(bpm=72, bars=8):
+    """A soft music-box lullaby for the closing recap / bedtime: glockenspiel melody over warm low plucks, no drums."""
+    beat = 60 / bpm; L = S.Loop(bars * 3 * beat)                                 # 3/4 time, a cradle sway
+    prog = ["C", "Am", "F", "G", "C", "F", "G", "C"]
+    tune = [("E5", "G5", "E5"), ("C5", "E5", "A5"), ("A5", "G5", "F5"), ("D5", "G5", "B4"),
+            ("E5", "G5", "C6"), ("A5", "F5", "C5"), ("D5", "B4", "G4"), ("C5", "E5", "C5")]
+    for bar in range(bars):
+        ch = prog[bar]; t0 = bar * 3 * beat
+        L.add(S.bass(hz(ROOT[ch]), 0.3, dur=beat * 2.6), t0, pan=0)
+        for k in (1, 2):
+            for s, nt in enumerate(CHORDS[ch][:3]):
+                L.add(S.pluck(hz(nt), 0.1, dur=beat * 1.4, bright=0.3, seed=bar * 5 + k), t0 + k * beat + s * 0.02, pan=-0.3)
+        for k, nt in enumerate(tune[bar]):
+            L.add(S.glock(hz(nt), 0.3, dur=beat * 2.2), t0 + k * beat, pan=0.3)
+    L.reverb(0.3, seconds=1.4)
+    return L.buf
+
+
+BPM = {"playroom": 104, "calm": 84, "sunny": 112, "lullaby": 72}
 BEDS = {
     "playroom": lambda: _bed("playroom", 104, ["C", "G", "Am", "F"]),
     "calm": lambda: _bed("calm", 84, ["C", "Am", "F", "G"], uke=False, drums=False, glock_arp=True),
     "sunny": lambda: _bed("sunny", 112, ["C", "F", "G", "C", "Am", "F", "G", "C"]),
+    "lullaby": _lullaby,
 }
 
 
@@ -139,6 +158,66 @@ def _sfx():
         tone += 0.05 * np.random.default_rng(int(f0)).standard_normal(m)                 # a little breath
         S.place(b, tone * S._env(m, 0.03, 0.1), at)
     out["whistle"] = S.reverb_tail(b, 0.2)
+    out.update(_home_sfx())
+    return out
+
+
+def _lowpass(x, fc):
+    y = np.zeros_like(x); k = 1 - np.exp(-2 * np.pi * fc / SR)
+    for i in range(1, len(x)):
+        y[i] = y[i - 1] + k * (x[i] - y[i - 1])
+    return y
+
+
+def _bubble(f0, dur, vel):
+    """One small water bubble: a sine whose pitch rises fast as it pops (the classic bubble chirp)."""
+    n = int(dur * SR); t = np.arange(n) / SR
+    f = f0 * (1 + 2.2 * (t / dur) ** 1.5)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * S._env(n, 0.002, dur / 3) * vel
+
+
+def _home_sfx():
+    """Everyday cue sounds for the kids habits episodes (2026-12-16 audit: 14 minutes had almost no SFX):
+    toilet flush, apple crunch, water splash, bubbles and an applause/cheer. All synthesized here, no samples."""
+    out = {}
+    r = np.random.default_rng(31)
+    b = S.one_shot(2.8); n = int(2.5 * SR); t = np.arange(n) / SR                     # flush: a rushing swirl that drains away
+    x = _lowpass(r.standard_normal(n), 1400) * 0.9 + _lowpass(r.standard_normal(n), 300) * 2.2
+    swirl = 1 + 0.35 * np.sin(2 * np.pi * (3 + 2 * t) * t)
+    env = np.clip(t / 0.08, 0, 1) * np.where(t < 1.4, 1.0, np.exp(-(t - 1.4) / 0.4))
+    S.place(b, x * swirl * env, 0, pan=-0.1)
+    for k, at in enumerate(np.linspace(1.3, 2.3, 7)):                                   # the gurgle as it empties
+        S.place(b, _bubble(160 + 40 * (k % 3), 0.12, 0.5), float(at), pan=0.2 * ((-1) ** k))
+    out["flush"] = S.reverb_tail(b, 0.25)
+    b = S.one_shot(0.7)                                                                # crunch: a crisp apple bite
+    for k, at in enumerate((0.0, 0.035, 0.07, 0.11, 0.16, 0.24)):
+        m = int(0.05 * SR)
+        S.place(b, S._noise_band(m, 1800, 9000, 40 + k) * S._env(m, 0.0005, 0.012) * (1.0 - 0.1 * k), at)
+    m = int(0.3 * SR); S.place(b, _lowpass(r.standard_normal(m), 900) * S._env(m, 0.002, 0.06) * 1.5, 0.0)
+    out["crunch"] = b
+    b = S.one_shot(1.6); n = int(1.2 * SR); t = np.arange(n) / SR                     # splash: water poured / splashed in a sink
+    x = S._noise_band(n, 500, 7000, 52); x /= np.abs(x).max() + 1e-9
+    S.place(b, x * np.clip(t / 0.02, 0, 1) * np.exp(-t / 0.35) * 0.8, 0)
+    for k in range(10):
+        S.place(b, _bubble(float(r.uniform(500, 1300)), float(r.uniform(0.05, 0.11)), 0.35), float(r.uniform(0.05, 1.0)),
+                pan=float(r.uniform(-0.5, 0.5)))
+    out["splash"] = S.reverb_tail(b, 0.2)
+    b = S.one_shot(1.5)                                                                # bubbles: soapy pops for hand washing
+    for k in range(16):
+        S.place(b, _bubble(float(r.uniform(700, 1800)), float(r.uniform(0.04, 0.09)), float(r.uniform(0.3, 0.6))),
+                float(r.uniform(0.0, 1.3)), pan=float(r.uniform(-0.6, 0.6)))
+    out["bubbles"] = S.reverb_tail(b, 0.15)
+    b = S.one_shot(3.0); n = int(2.8 * SR); t = np.arange(n) / SR                     # applause: a small crowd of claps + a cheer
+    for k in range(220):
+        at = float(r.uniform(0.0, 2.3)) * (1 if r.random() < 0.8 else 0.6)
+        S.place(b, S.snap(float(r.uniform(0.25, 0.6)), seed=200 + k), at, pan=float(r.uniform(-0.8, 0.8)))
+    for k, f0 in enumerate((520.0, 610.0, 700.0, 780.0)):                              # a soft "yay!" swell from the kids
+        m = int(0.9 * SR); tt = np.arange(m) / SR
+        f = f0 * (1 + 0.25 * np.sin(np.pi * tt / 0.9)) * (1 + 0.01 * np.sin(2 * np.pi * 5.5 * tt))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        v = (np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph)) * np.sin(np.pi * tt / 0.9) ** 2
+        S.place(b, _lowpass(v, 2500) * 0.12, 0.1 + 0.05 * k, pan=-0.4 + 0.27 * k)
+    out["applause"] = S.reverb_tail(b, 0.3)
     return out
 
 

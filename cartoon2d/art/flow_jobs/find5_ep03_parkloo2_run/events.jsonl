@@ -1,0 +1,17 @@
+{"type":"STATE","msg":""}
+{"type":"INFO","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"running","index":0,"msg":"Working 1/1 (saved 0) · \"2D cartoon background for a preschool TV…\""}
+{"type":"BATCH_PROGRESS","status":"running","index":0,"msg":"Downloading 001-1.png…"}
+{"type":"STATE","msg":""}
+{"type":"PROMPT_RESULT","status":"failed","index":0,"msg":"Flow generated this image but the download failed: Flow generated media but download failed for 81748f42-fc5a-4096-b642-8c61be28eca9: redirect: HTTP 401 | pageFetch: not media bytes (<!doctype html><html lang=\"en\" dir=\"ltr\"><head><base href=\"h). Retry fetches it again — it will not be generated twic"}
+{"type":"STATE","msg":""}
+{"type":"BATCH_PROGRESS","status":"failed","index":0,"msg":"Failed: Flow generated this image but the download failed: Flow generated media but download failed for 81748f42-fc5a-4096-b642-8c61be28eca9: redirect: HTTP 401 | pageFetch: not media bytes (<!doctype html><html lang=\"en\" dir=\"ltr\"><head><base href=\"h). Retry fetches it again — it will not be genera"}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"STATE","msg":""}
+{"type":"GENERATE_DONE","msg":""}

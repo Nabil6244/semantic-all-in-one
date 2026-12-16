@@ -1,0 +1,101 @@
+{
+ "_about": "What each background shows (tags = kinds of place + painted landmarks) and anchors = landmark points as world fractions (x, y of an item's bottom centre). cartoon2d/scene_guard.py fails a ch3 episode build on a background missing here whose file name names no kind of place, or a place on a background of the wrong kind.",
+ "find5e3_bedroom.png": {
+  "tags": [
+   "bedroom",
+   "indoor"
+  ],
+  "anchors": {}
+ },
+ "find5e3_bedtime.png": {
+  "tags": [
+   "bedroom",
+   "indoor",
+   "night"
+  ],
+  "anchors": {}
+ },
+ "find5e3_bathroom.png": {
+  "tags": [
+   "bathroom",
+   "indoor",
+   "toilet",
+   "potty",
+   "sink"
+  ],
+  "anchors": {
+   "potty": [
+    0.25,
+    0.655
+   ],
+   "toilet": [
+    0.156,
+    0.46
+   ],
+   "sink": [
+    0.29,
+    0.48
+   ]
+  }
+ },
+ "find5e3_kitchen.png": {
+  "tags": [
+   "kitchen",
+   "indoor",
+   "fridge"
+  ],
+  "anchors": {
+   "fridge_top": [
+    0.355,
+    0.169
+   ]
+  }
+ },
+ "find5e3_playroom.png": {
+  "tags": [
+   "playroom",
+   "indoor"
+  ],
+  "anchors": {}
+ },
+ "find5e3_garden.png": {
+  "tags": [
+   "garden",
+   "outdoor"
+  ],
+  "anchors": {}
+ },
+ "find5e3_playground.png": {
+  "tags": [
+   "playground",
+   "park",
+   "outdoor",
+   "swings"
+  ],
+  "anchors": {}
+ },
+ "find5e3_parkloo.png": {
+  "tags": [
+   "park",
+   "outdoor",
+   "house"
+  ],
+  "anchors": {}
+ },
+ "find5e3_parkbathroom.png": {
+  "tags": [
+   "bathroom",
+   "indoor",
+   "toilet",
+   "potty",
+   "sink"
+  ],
+  "anchors": {
+   "toilet": [
+    0.846,
+    0.275
+   ]
+  },
+  "note": "stand-in made 2026-12-16 from find5e3_bathroom (mirrored, cropped to the toilet corner): Flow downloads failed with HTTP 401. Replace with a Flow park restroom (art/flow_jobs/find5_ep03_parkloo2.json) and re-check the toilet anchor."
+ }
+}
