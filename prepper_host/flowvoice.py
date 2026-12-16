@@ -112,7 +112,16 @@ def split_rows(rows, spec, one_clip=True):
 
 def clip_key(meta, line):
     v = meta.get("voice") or ""
-    return "say_" + director.key_of(f"{meta['name']}|{v}|{line}" if v else f"{meta['name']}|{line}")
+    asis = "|asis" if meta.get("background_as_is") else ""      # clips from before the as-is rule are made again
+    return "say_" + director.key_of((f"{meta['name']}|{v}|{line}" if v else f"{meta['name']}|{line}") + asis)
+
+
+def place_words(meta):
+    """Where the host is, for a clip prompt: his set, or (his own uploaded picture) exactly the picture's background."""
+    if meta.get("background_as_is") or not meta.get("set"):
+        return (", exactly as in the picture: the same face, hair, clothes and the same background behind "
+                + ("her" if meta.get("who") == "woman" else "him") + ", nothing in the room changed")
+    return f" {meta['set']}"
 
 
 def flow_voice(meta):
@@ -126,7 +135,7 @@ def clip_prompt(meta, line):
     who = meta.get("who") or "man"                       # "woman" for a female host (host.json)
     he = "She" if who == "woman" else "He"
     return (f"Photorealistic video, 5 seconds long, static medium shot on a tripod. The {who} from the reference pictures "
-            f"{meta.get('set') or ''}. {he} looks straight into the camera and, starting at once, says clearly at a natural "
+            f"{place_words(meta).strip()}. {he} looks straight into the camera and, starting at once, says clearly at a natural "
             f"presenter pace, finishing within the 5 seconds: \"{line}\" "
             f"Then {he.lower()} stops talking and stays quiet. "
             + (f"{he} speaks in the attached voice, {meta['voice']}"

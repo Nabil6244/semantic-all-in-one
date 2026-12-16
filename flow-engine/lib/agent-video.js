@@ -27,7 +27,12 @@ export function agentVideoMessage(prompts, clip = null) {
   const model = clip?.model ? ` made with the ${clip.model} model, Length set to ${secs} seconds,` : "";
   return `Make ${prompts.length} separate videos, one for each numbered prompt below. Each one is its own ${secs}-second video${model} in 720p `
     + `(not 360p), 16:9, a video and not an image. Use the attached reference pictures for the man in every video and the attached `
-    + `voice for his speech. Do not ask me anything, just make them.\n\n`
+    + `voice for his speech. `
+    + (clip?.keepBackground
+      ? `Start every video from the attached picture as it is: the same framing and the same background behind him, nothing `
+        + `in the room redrawn, replaced or moved; only he moves and talks. `
+      : "")
+    + `Do not ask me anything, just make them.\n\n`
     + prompts.map((p, i) => `${i + 1}. ${String(p || "").replace(/\s+/g, " ").trim()}`).join("\n\n");
 }
 

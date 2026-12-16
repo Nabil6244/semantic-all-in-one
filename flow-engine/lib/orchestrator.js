@@ -6,6 +6,8 @@ import {
   getAccount,
   getVideoLoads,
   addVideoLoad,
+  markOutOfCredits,
+  isOutOfCredits,
 } from "./store.js";
 import {
   openAccountBrowser,
@@ -728,10 +730,20 @@ async function runGenerate({ prompts, settings, accountIds, promptKeys = null })
   }
 
   const all = listAccounts();
-  const selected = (accountIds?.length
+  const signedIn = (accountIds?.length
     ? all.filter((a) => accountIds.includes(a.id))
     : all
   ).filter((a) => a.authenticated);
+  // An account that ran out of credits in an earlier run is skipped (store.markOutOfCredits) while any other has some left.
+  const runKind = String(settings?.mediaKind || "").toLowerCase() === "video" ? "video" : "image";
+  const withCredits = signedIn.filter((a) => !isOutOfCredits(a, runKind));
+  const selected = withCredits.length ? withCredits : signedIn;
+  if (withCredits.length < signedIn.length) {
+    const skipped = signedIn.filter((a) => isOutOfCredits(a, runKind)).map((a) => a.label).join(", ");
+    broadcast({ type: "status", message: withCredits.length
+      ? `Skipping ${skipped}: out of Flow credits earlier today`
+      : `Every account ran out of Flow credits earlier; trying them again` });
+  }
 
   const donePayload = { type: "GENERATE_DONE", outputDir: settings?.outputDir || null };
 
@@ -1045,8 +1057,13 @@ async function runGenerate({ prompts, settings, accountIds, promptKeys = null })
           } catch {}
         }
 
+        let benched = false;
         for (const item of result?.reassign || []) {
           if (exhaustsAccount(item.reason)) exhaustedAccounts.add(a.id);
+          if (item.reason === "quota" && !benched) {
+            benched = true;
+            try { markOutOfCredits(a.id, isVideoBatch ? "video" : "image"); } catch {}
+          }
           reassign.push({ ...item, fromAccountId: a.id });
         }
       }),

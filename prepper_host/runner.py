@@ -57,7 +57,8 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     if missing and use_flow and not (cancel and cancel()):
         try:
             with flow.Session(log=log) as fs:
-                fs.clips(missing, refs=_host.refs(meta), cancel=cancel, voice=fv.flow_voice(meta), clip=fv.ONE_CLIP)   # one 5 s Omni clip per line
+                fs.clips(missing, refs=_host.refs(meta), cancel=cancel, voice=fv.flow_voice(meta),
+                         clip=fv.ONE_CLIP if not meta.get("background_as_is") else {**fv.ONE_CLIP, "keepBackground": True})   # one 5 s Omni clip per line
         except Exception as e:  # noqa: BLE001 - a missing clip leaves its line on the Edge voice
             log(f"prepper host: Flow trouble ({type(e).__name__}: {e}); those lines keep the Edge voice")
     clips = {k: flow.have(fv.clip_key(meta, r["line"]), "mp4") for k, r in enumerate(rows2) if r.get("say")}
@@ -171,11 +172,12 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="dal
                     jobs = {}
                     he = "She" if meta.get("who") == "woman" else "He"
                     for i, line in enumerate(TALK_LINES[len(clips):3], len(clips) + 1):
-                        jobs[f"talk_{meta['name'].lower()}_{i}"] = (
-                            f"Photorealistic video, static medium shot on a tripod. The {meta.get('who') or 'man'} from the reference pictures {meta['set']}. "
+                        jobs[f"talk_{meta['name'].lower()}_{i}" + ("_asis" if meta.get("background_as_is") else "")] = (
+                            f"Photorealistic video, static medium shot on a tripod. The {meta.get('who') or 'man'} from the reference pictures{__import__('prepper_host.flowvoice', fromlist=['x']).place_words(meta)}. "
                             f"{he} looks straight into the camera and talks calmly with small natural hand gestures. {he} says: \"{line}\" "
                             "No music, quiet room tone. No text, no subtitles, no logos.")
-                    made = fs.clips(jobs, refs=_host.refs(meta), cancel=cancel)
+                    made = fs.clips(jobs, refs=_host.refs(meta), cancel=cancel,
+                                    clip={"keepBackground": True} if meta.get("background_as_is") else None)
                     for i, (k, pth) in enumerate(sorted(made.items()), 1):
                         dst = Path(meta["dir"]) / f"talk_{len(clips) + i}.mp4"
                         if not dst.exists():

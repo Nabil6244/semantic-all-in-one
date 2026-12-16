@@ -839,7 +839,7 @@ export async function apiPost(
         reason =
           m?.error?.details?.[0]?.reason || m?.error?.status || reason;
       } catch {}
-      if (reason.includes("PER_MODEL") || reason.includes("DAILY_QUOTA")) {
+      if (reason.includes("PER_MODEL") || reason.includes("DAILY_QUOTA") || QUOTA_REASONS.has(reason) || /QUOTA_REACHED|CREDIT/i.test(reason)) {
         throw new QuotaError(
           "Daily quota reached for this model — try another model or account",
         );
