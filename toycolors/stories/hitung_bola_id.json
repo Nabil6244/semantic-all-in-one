@@ -1,0 +1,1271 @@
+{
+ "title": "Ayo Berhitung Bola!",
+ "set": "park",
+ "voices": {
+  "narrator": {
+   "voice": "id-ID-GadisNeural",
+   "rate": "+2%",
+   "pitch": "+2Hz"
+  },
+  "rolly": {
+   "voice": "id-ID-ArdiNeural",
+   "rate": "+0%",
+   "pitch": "+10Hz"
+  },
+  "toot": {
+   "voice": "id-ID-GadisNeural",
+   "rate": "+2%",
+   "pitch": "+14Hz"
+  },
+  "bumpy": {
+   "voice": "id-ID-ArdiNeural",
+   "rate": "-2%",
+   "pitch": "+4Hz"
+  },
+  "splash": {
+   "voice": "id-ID-GadisNeural",
+   "rate": "+0%",
+   "pitch": "+8Hz"
+  },
+  "hooky": {
+   "voice": "id-ID-ArdiNeural",
+   "rate": "+2%",
+   "pitch": "+14Hz"
+  }
+ },
+ "cast": {
+  "rolly": {
+   "kind": "fire",
+   "colour": "red"
+  },
+  "toot": {
+   "kind": "bus",
+   "colour": "yellow"
+  },
+  "bumpy": {
+   "kind": "dump",
+   "colour": "green"
+  },
+  "splash": {
+   "kind": "tanker",
+   "colour": "blue"
+  },
+  "hooky": {
+   "kind": "crane",
+   "colour": "orange"
+  }
+ },
+ "shots": [
+  {
+   "action": "parade",
+   "cast": {
+    "rolly": {},
+    "toot": {},
+    "bumpy": {},
+    "splash": {},
+    "hooky": {}
+   },
+   "args": {
+    "order": [
+     "rolly",
+     "toot",
+     "bumpy",
+     "splash",
+     "hooky"
+    ]
+   },
+   "camera": {
+    "aim": [
+     -5.0,
+     0,
+     0.9
+    ],
+    "dist": 11,
+    "side": 18,
+    "push": 0.0,
+    "pan": 12,
+    "lens": 40
+   },
+   "lines": [
+    [
+     "narrator",
+     "Halo teman-teman! Ayo kita belajar berhitung bola bersama truk-truk lucu!",
+     1.6
+    ]
+   ],
+   "title": "Ayo Berhitung Bola!",
+   "min": 8
+  },
+  {
+   "action": "drive_in",
+   "cast": {
+    "rolly": {
+     "x": 0.0
+    }
+   },
+   "args": {
+    "who": "rolly",
+    "to": 0.0
+   },
+   "camera": {
+    "dist": 8,
+    "side": 30,
+    "push": 0.14
+   },
+   "lines": [
+    [
+     "narrator",
+     "Tin tin! Itu truk pemadam kebakaran merah!",
+     0.8
+    ],
+    [
+     "rolly",
+     "Halo teman-teman! Aku Rolly!"
+    ]
+   ],
+   "texts": [
+    {
+     "t": 1.0,
+     "text": "Truk Pemadam Kebakaran merah",
+     "kind": "label",
+     "colour": "red",
+     "dur": 3.6
+    }
+   ]
+  },
+  {
+   "action": "balls",
+   "cast": {
+    "rolly": {
+     "x": 2.4,
+     "y": -0.4,
+     "yaw": -120
+    }
+   },
+   "args": {
+    "who": "rolly",
+    "colour": "red",
+    "times": [
+     3.15,
+     4.3,
+     5.45,
+     6.6,
+     7.75
+    ],
+    "x": 0.1,
+    "y": 0.3,
+    "tumble": 3.0
+   },
+   "camera": {
+    "aim": [
+     0.9,
+     0,
+     2.1
+    ],
+    "dist": 9.5,
+    "height": 0.6,
+    "side": 22,
+    "lens": 32,
+    "push": 0.06
+   },
+   "lines": [
+    [
+     "narrator",
+     "Ayo kita hitung bola merah!",
+     0.3
+    ],
+    [
+     "narrator",
+     "Satu!",
+     3.03
+    ],
+    [
+     "narrator",
+     "Dua!",
+     4.18
+    ],
+    [
+     "narrator",
+     "Tiga!",
+     5.33
+    ],
+    [
+     "narrator",
+     "Empat!",
+     6.48
+    ],
+    [
+     "narrator",
+     "Lima!",
+     7.63
+    ],
+    [
+     "rolly",
+     "Hore! Lima bola merah!",
+     8.75
+    ]
+   ],
+   "texts": [
+    {
+     "t": 3.15,
+     "text": "1",
+     "kind": "number",
+     "colour": "red",
+     "dur": 1.1
+    },
+    {
+     "t": 4.3,
+     "text": "2",
+     "kind": "number",
+     "colour": "red",
+     "dur": 1.1
+    },
+    {
+     "t": 5.45,
+     "text": "3",
+     "kind": "number",
+     "colour": "red",
+     "dur": 1.1
+    },
+    {
+     "t": 6.6,
+     "text": "4",
+     "kind": "number",
+     "colour": "red",
+     "dur": 1.1
+    },
+    {
+     "t": 7.75,
+     "text": "5",
+     "kind": "number",
+     "colour": "red",
+     "dur": 1.6
+    },
+    {
+     "t": 8.25,
+     "text": "5 bola merah",
+     "kind": "title",
+     "colour": "red",
+     "dur": 4.0
+    }
+   ],
+   "min": 12.95
+  },
+  {
+   "action": "drive_in",
+   "cast": {
+    "toot": {
+     "x": 0.0
+    }
+   },
+   "args": {
+    "who": "toot",
+    "to": 0.0
+   },
+   "camera": {
+    "dist": 8,
+    "side": 30,
+    "push": 0.14
+   },
+   "lines": [
+    [
+     "narrator",
+     "Tin tin! Itu bus sekolah kuning!",
+     0.8
+    ],
+    [
+     "toot",
+     "Halo! Aku Toot, si bus kuning!"
+    ]
+   ],
+   "texts": [
+    {
+     "t": 1.0,
+     "text": "Bus Sekolah kuning",
+     "kind": "label",
+     "colour": "yellow",
+     "dur": 3.6
+    }
+   ]
+  },
+  {
+   "action": "balls",
+   "cast": {
+    "toot": {
+     "x": 2.4,
+     "y": -0.4,
+     "yaw": -120
+    }
+   },
+   "args": {
+    "who": "toot",
+    "colour": "yellow",
+    "times": [
+     3.15,
+     4.3,
+     5.45,
+     6.6,
+     7.75
+    ],
+    "x": 0.1,
+    "y": 0.3,
+    "tumble": 3.0
+   },
+   "camera": {
+    "aim": [
+     0.9,
+     0,
+     2.1
+    ],
+    "dist": 9.5,
+    "height": 0.6,
+    "side": 22,
+    "lens": 32,
+    "push": 0.06
+   },
+   "lines": [
+    [
+     "narrator",
+     "Ayo kita hitung bola kuning!",
+     0.3
+    ],
+    [
+     "narrator",
+     "Satu!",
+     3.03
+    ],
+    [
+     "narrator",
+     "Dua!",
+     4.18
+    ],
+    [
+     "narrator",
+     "Tiga!",
+     5.33
+    ],
+    [
+     "narrator",
+     "Empat!",
+     6.48
+    ],
+    [
+     "narrator",
+     "Lima!",
+     7.63
+    ],
+    [
+     "toot",
+     "Hebat! Lima bola kuning!",
+     8.75
+    ]
+   ],
+   "texts": [
+    {
+     "t": 3.15,
+     "text": "1",
+     "kind": "number",
+     "colour": "yellow",
+     "dur": 1.1
+    },
+    {
+     "t": 4.3,
+     "text": "2",
+     "kind": "number",
+     "colour": "yellow",
+     "dur": 1.1
+    },
+    {
+     "t": 5.45,
+     "text": "3",
+     "kind": "number",
+     "colour": "yellow",
+     "dur": 1.1
+    },
+    {
+     "t": 6.6,
+     "text": "4",
+     "kind": "number",
+     "colour": "yellow",
+     "dur": 1.1
+    },
+    {
+     "t": 7.75,
+     "text": "5",
+     "kind": "number",
+     "colour": "yellow",
+     "dur": 1.6
+    },
+    {
+     "t": 8.25,
+     "text": "5 bola kuning",
+     "kind": "title",
+     "colour": "yellow",
+     "dur": 4.0
+    }
+   ],
+   "min": 12.95
+  },
+  {
+   "action": "drive_in",
+   "cast": {
+    "bumpy": {
+     "x": 0.0
+    }
+   },
+   "args": {
+    "who": "bumpy",
+    "to": 0.0
+   },
+   "camera": {
+    "dist": 8,
+    "side": 30,
+    "push": 0.14
+   },
+   "lines": [
+    [
+     "narrator",
+     "Tin tin! Itu truk pasir hijau!",
+     0.8
+    ],
+    [
+     "bumpy",
+     "Hai hai! Aku Bumpy!"
+    ]
+   ],
+   "texts": [
+    {
+     "t": 1.0,
+     "text": "Truk Pasir hijau",
+     "kind": "label",
+     "colour": "green",
+     "dur": 3.6
+    }
+   ]
+  },
+  {
+   "action": "balls",
+   "cast": {
+    "bumpy": {
+     "x": 2.4,
+     "y": -0.4,
+     "yaw": -120
+    }
+   },
+   "args": {
+    "who": "bumpy",
+    "colour": "green",
+    "times": [
+     3.15,
+     4.3,
+     5.45,
+     6.6,
+     7.75
+    ],
+    "x": 0.1,
+    "y": 0.3,
+    "tumble": 3.0
+   },
+   "camera": {
+    "aim": [
+     0.9,
+     0,
+     2.1
+    ],
+    "dist": 9.5,
+    "height": 0.6,
+    "side": 22,
+    "lens": 32,
+    "push": 0.06
+   },
+   "lines": [
+    [
+     "narrator",
+     "Ayo kita hitung bola hijau!",
+     0.3
+    ],
+    [
+     "narrator",
+     "Satu!",
+     3.03
+    ],
+    [
+     "narrator",
+     "Dua!",
+     4.18
+    ],
+    [
+     "narrator",
+     "Tiga!",
+     5.33
+    ],
+    [
+     "narrator",
+     "Empat!",
+     6.48
+    ],
+    [
+     "narrator",
+     "Lima!",
+     7.63
+    ],
+    [
+     "bumpy",
+     "Asyik! Lima bola hijau!",
+     8.75
+    ]
+   ],
+   "texts": [
+    {
+     "t": 3.15,
+     "text": "1",
+     "kind": "number",
+     "colour": "green",
+     "dur": 1.1
+    },
+    {
+     "t": 4.3,
+     "text": "2",
+     "kind": "number",
+     "colour": "green",
+     "dur": 1.1
+    },
+    {
+     "t": 5.45,
+     "text": "3",
+     "kind": "number",
+     "colour": "green",
+     "dur": 1.1
+    },
+    {
+     "t": 6.6,
+     "text": "4",
+     "kind": "number",
+     "colour": "green",
+     "dur": 1.1
+    },
+    {
+     "t": 7.75,
+     "text": "5",
+     "kind": "number",
+     "colour": "green",
+     "dur": 1.6
+    },
+    {
+     "t": 8.25,
+     "text": "5 bola hijau",
+     "kind": "title",
+     "colour": "green",
+     "dur": 4.0
+    }
+   ],
+   "min": 12.95
+  },
+  {
+   "action": "drive_in",
+   "cast": {
+    "splash": {
+     "x": 0.0
+    }
+   },
+   "args": {
+    "who": "splash",
+    "to": 0.0
+   },
+   "camera": {
+    "dist": 8,
+    "side": 30,
+    "push": 0.14
+   },
+   "lines": [
+    [
+     "narrator",
+     "Tin tin! Itu truk tangki air biru!",
+     0.8
+    ],
+    [
+     "splash",
+     "Halo semua! Aku Splash!"
+    ]
+   ],
+   "texts": [
+    {
+     "t": 1.0,
+     "text": "Truk Tangki Air biru",
+     "kind": "label",
+     "colour": "blue",
+     "dur": 3.6
+    }
+   ]
+  },
+  {
+   "action": "balls",
+   "cast": {
+    "splash": {
+     "x": 2.4,
+     "y": -0.4,
+     "yaw": -120
+    }
+   },
+   "args": {
+    "who": "splash",
+    "colour": "blue",
+    "times": [
+     3.15,
+     4.3,
+     5.45,
+     6.6,
+     7.75
+    ],
+    "x": 0.1,
+    "y": 0.3,
+    "tumble": 3.0
+   },
+   "camera": {
+    "aim": [
+     0.9,
+     0,
+     2.1
+    ],
+    "dist": 9.5,
+    "height": 0.6,
+    "side": 22,
+    "lens": 32,
+    "push": 0.06
+   },
+   "lines": [
+    [
+     "narrator",
+     "Ayo kita hitung bola biru!",
+     0.3
+    ],
+    [
+     "narrator",
+     "Satu!",
+     3.03
+    ],
+    [
+     "narrator",
+     "Dua!",
+     4.18
+    ],
+    [
+     "narrator",
+     "Tiga!",
+     5.33
+    ],
+    [
+     "narrator",
+     "Empat!",
+     6.48
+    ],
+    [
+     "narrator",
+     "Lima!",
+     7.63
+    ],
+    [
+     "splash",
+     "Hore! Lima bola biru!",
+     8.75
+    ]
+   ],
+   "texts": [
+    {
+     "t": 3.15,
+     "text": "1",
+     "kind": "number",
+     "colour": "blue",
+     "dur": 1.1
+    },
+    {
+     "t": 4.3,
+     "text": "2",
+     "kind": "number",
+     "colour": "blue",
+     "dur": 1.1
+    },
+    {
+     "t": 5.45,
+     "text": "3",
+     "kind": "number",
+     "colour": "blue",
+     "dur": 1.1
+    },
+    {
+     "t": 6.6,
+     "text": "4",
+     "kind": "number",
+     "colour": "blue",
+     "dur": 1.1
+    },
+    {
+     "t": 7.75,
+     "text": "5",
+     "kind": "number",
+     "colour": "blue",
+     "dur": 1.6
+    },
+    {
+     "t": 8.25,
+     "text": "5 bola biru",
+     "kind": "title",
+     "colour": "blue",
+     "dur": 4.0
+    }
+   ],
+   "min": 12.95
+  },
+  {
+   "action": "drive_in",
+   "cast": {
+    "hooky": {
+     "x": 0.0
+    }
+   },
+   "args": {
+    "who": "hooky",
+    "to": 0.0
+   },
+   "camera": {
+    "dist": 8,
+    "side": 30,
+    "push": 0.14
+   },
+   "lines": [
+    [
+     "narrator",
+     "Tin tin! Itu truk derek oranye!",
+     0.8
+    ],
+    [
+     "hooky",
+     "Hai! Aku Hooky, si truk derek!"
+    ]
+   ],
+   "texts": [
+    {
+     "t": 1.0,
+     "text": "Truk Derek oranye",
+     "kind": "label",
+     "colour": "orange",
+     "dur": 3.6
+    }
+   ]
+  },
+  {
+   "action": "balls",
+   "cast": {
+    "hooky": {
+     "x": 2.4,
+     "y": -0.4,
+     "yaw": -120
+    }
+   },
+   "args": {
+    "who": "hooky",
+    "colour": "orange",
+    "times": [
+     3.15,
+     4.3,
+     5.45,
+     6.6,
+     7.75
+    ],
+    "x": 0.1,
+    "y": 0.3,
+    "tumble": 3.0
+   },
+   "camera": {
+    "aim": [
+     0.9,
+     0,
+     2.1
+    ],
+    "dist": 9.5,
+    "height": 0.6,
+    "side": 22,
+    "lens": 32,
+    "push": 0.06
+   },
+   "lines": [
+    [
+     "narrator",
+     "Ayo kita hitung bola oranye!",
+     0.3
+    ],
+    [
+     "narrator",
+     "Satu!",
+     3.03
+    ],
+    [
+     "narrator",
+     "Dua!",
+     4.18
+    ],
+    [
+     "narrator",
+     "Tiga!",
+     5.33
+    ],
+    [
+     "narrator",
+     "Empat!",
+     6.48
+    ],
+    [
+     "narrator",
+     "Lima!",
+     7.63
+    ],
+    [
+     "hooky",
+     "Keren! Lima bola oranye!",
+     8.75
+    ]
+   ],
+   "texts": [
+    {
+     "t": 3.15,
+     "text": "1",
+     "kind": "number",
+     "colour": "orange",
+     "dur": 1.1
+    },
+    {
+     "t": 4.3,
+     "text": "2",
+     "kind": "number",
+     "colour": "orange",
+     "dur": 1.1
+    },
+    {
+     "t": 5.45,
+     "text": "3",
+     "kind": "number",
+     "colour": "orange",
+     "dur": 1.1
+    },
+    {
+     "t": 6.6,
+     "text": "4",
+     "kind": "number",
+     "colour": "orange",
+     "dur": 1.1
+    },
+    {
+     "t": 7.75,
+     "text": "5",
+     "kind": "number",
+     "colour": "orange",
+     "dur": 1.6
+    },
+    {
+     "t": 8.25,
+     "text": "5 bola oranye",
+     "kind": "title",
+     "colour": "orange",
+     "dur": 4.0
+    }
+   ],
+   "min": 12.95
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "rolly": {
+     "x": -6.0
+    },
+    "toot": {
+     "x": -3.0
+    },
+    "bumpy": {
+     "x": 0.0
+    },
+    "splash": {
+     "x": 3.0
+    },
+    "hooky": {
+     "x": 6.0
+    }
+   },
+   "camera": {
+    "dist": 12,
+    "side": 20,
+    "push": 0.1
+   },
+   "lines": [
+    [
+     "narrator",
+     "Wah, hebat sekali! Kita sudah berhitung bola warna-warni!",
+     0.4
+    ],
+    [
+     "narrator",
+     "Merah!",
+     6.05
+    ],
+    [
+     "narrator",
+     "Kuning!",
+     7.15
+    ],
+    [
+     "narrator",
+     "Hijau!",
+     8.25
+    ],
+    [
+     "narrator",
+     "Biru!",
+     9.35
+    ],
+    [
+     "narrator",
+     "Oranye!",
+     10.45
+    ]
+   ],
+   "texts": [
+    {
+     "t": 6.15,
+     "text": "Merah",
+     "kind": "label",
+     "colour": "red",
+     "dur": 1.05
+    },
+    {
+     "t": 7.25,
+     "text": "Kuning",
+     "kind": "label",
+     "colour": "yellow",
+     "dur": 1.05
+    },
+    {
+     "t": 8.35,
+     "text": "Hijau",
+     "kind": "label",
+     "colour": "green",
+     "dur": 1.05
+    },
+    {
+     "t": 9.45,
+     "text": "Biru",
+     "kind": "label",
+     "colour": "blue",
+     "dur": 1.05
+    },
+    {
+     "t": 10.55,
+     "text": "Oranye",
+     "kind": "label",
+     "colour": "orange",
+     "dur": 1.05
+    }
+   ],
+   "min": 12.0
+  },
+  {
+   "action": "spot",
+   "cast": {
+    "toot": {
+     "x": 0.0
+    }
+   },
+   "args": {
+    "who": "toot"
+   },
+   "lines": [
+    [
+     "narrator",
+     "Sekarang, ayo kita bernyanyi bersama Toot!",
+     0.4
+    ],
+    [
+     "toot",
+     "Ayo! Roda di bus!"
+    ]
+   ],
+   "camera": {
+    "aim": "toot",
+    "dist": 6,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.12,
+    "lens": 50
+   }
+  },
+  {
+   "action": "bus",
+   "cast": {
+    "toot": {
+     "x": 0.0
+    }
+   },
+   "args": {
+    "who": "toot",
+    "part": "wheels",
+    "beats": [
+     2.78,
+     3.52,
+     4.38,
+     5.46,
+     6.44,
+     7.48,
+     10.78,
+     11.52
+    ]
+   },
+   "camera": {
+    "aim": [
+     -5.0,
+     0,
+     0.9
+    ],
+    "pan": 10,
+    "dist": 9,
+    "side": 40,
+    "height": 1.8,
+    "push": 0.0
+   },
+   "lines": [],
+   "min": 16.8,
+   "texts": [
+    {
+     "t": 0.3,
+     "text": "Roda di Bus",
+     "kind": "title",
+     "colour": "yellow",
+     "dur": 5.0
+    },
+    {
+     "t": 1.3,
+     "text": "Roda di bus berputar-putar",
+     "kind": "label",
+     "colour": "yellow",
+     "dur": 3.03
+    },
+    {
+     "t": 4.38,
+     "text": "Putar-putar, putar-putar",
+     "kind": "label",
+     "colour": "yellow",
+     "dur": 4.05
+    },
+    {
+     "t": 8.48,
+     "text": "Roda di bus berputar-putar",
+     "kind": "label",
+     "colour": "yellow",
+     "dur": 3.83
+    },
+    {
+     "t": 12.36,
+     "text": "Sepanjang jalan",
+     "kind": "label",
+     "colour": "yellow",
+     "dur": 4.81
+    }
+   ],
+   "song": {
+    "file": "toycolors/songs/roda_di_bus_t1.mp3",
+    "from": 2.6,
+    "to": 52.4,
+    "at": 0.0,
+    "extend": false
+   }
+  },
+  {
+   "action": "bus",
+   "cast": {
+    "toot": {
+     "x": 0.0
+    }
+   },
+   "args": {
+    "who": "toot",
+    "part": "wipers",
+    "beats": [
+     2.7,
+     3.12,
+     3.6,
+     4.18,
+     4.64,
+     5.16,
+     5.58,
+     6.12,
+     6.66,
+     7.18,
+     10.74,
+     11.14
+    ]
+   },
+   "camera": {
+    "aim": [
+     0.7,
+     0,
+     1.1
+    ],
+    "dist": 6.2,
+    "side": 68,
+    "height": 0.9,
+    "push": 0.1,
+    "lens": 45
+   },
+   "lines": [],
+   "min": 16.0,
+   "texts": [
+    {
+     "t": 0.3,
+     "text": "Wus Wus Wus!",
+     "kind": "title",
+     "colour": "blue",
+     "dur": 5.0
+    },
+    {
+     "t": 0.42,
+     "text": "Wiper di bus bergerak",
+     "kind": "label",
+     "colour": "blue",
+     "dur": 2.23
+    },
+    {
+     "t": 2.7,
+     "text": "Wus wus wus, wus wus wus",
+     "kind": "label",
+     "colour": "blue",
+     "dur": 4.91
+    },
+    {
+     "t": 7.66,
+     "text": "Wiper di bus bergerak",
+     "kind": "label",
+     "colour": "blue",
+     "dur": 3.03
+    },
+    {
+     "t": 10.74,
+     "text": "Wus wus, sepanjang jalan",
+     "kind": "label",
+     "colour": "blue",
+     "dur": 5.69
+    }
+   ]
+  },
+  {
+   "action": "bus",
+   "cast": {
+    "toot": {
+     "x": 0.0
+    }
+   },
+   "args": {
+    "who": "toot",
+    "part": "horn",
+    "beats": [
+     2.68,
+     3.52,
+     4.16,
+     5.58,
+     6.04,
+     6.64,
+     10.66
+    ]
+   },
+   "camera": {
+    "aim": "toot",
+    "dist": 6.5,
+    "side": 50,
+    "height": 1.3,
+    "push": 0.14,
+    "lens": 50
+   },
+   "lines": [],
+   "min": 16.4,
+   "texts": [
+    {
+     "t": 0.3,
+     "text": "Tin Tin Tin!",
+     "kind": "title",
+     "colour": "red",
+     "dur": 5.0
+    },
+    {
+     "t": 0.48,
+     "text": "Klakson di bus berbunyi",
+     "kind": "label",
+     "colour": "red",
+     "dur": 2.15
+    },
+    {
+     "t": 2.68,
+     "text": "Tin tin tin, tin tin tin",
+     "kind": "label",
+     "colour": "red",
+     "dur": 5.15
+    },
+    {
+     "t": 7.88,
+     "text": "Klakson di bus berbunyi",
+     "kind": "label",
+     "colour": "red",
+     "dur": 2.73
+    },
+    {
+     "t": 10.66,
+     "text": "Tin tin, sepanjang jalan",
+     "kind": "label",
+     "colour": "red",
+     "dur": 4.49
+    }
+   ]
+  },
+  {
+   "action": "dance",
+   "cast": {
+    "rolly": {
+     "x": -6.0
+    },
+    "toot": {
+     "x": -3.0
+    },
+    "bumpy": {
+     "x": 0.0
+    },
+    "splash": {
+     "x": 3.0
+    },
+    "hooky": {
+     "x": 6.0
+    }
+   },
+   "camera": {
+    "dist": 12,
+    "side": 20,
+    "push": 0.12
+   },
+   "lines": [
+    [
+     "narrator",
+     "Lima bola, lima warna, lima teman!",
+     0.5
+    ],
+    [
+     "narrator",
+     "Sampai jumpa lagi, teman-teman! Dadah!"
+    ]
+   ],
+   "texts": [
+    {
+     "t": 4.2,
+     "text": "Sampai Jumpa!",
+     "kind": "title",
+     "colour": "pink",
+     "dur": 4.0
+    }
+   ],
+   "min": 8.5
+  }
+ ]
+}

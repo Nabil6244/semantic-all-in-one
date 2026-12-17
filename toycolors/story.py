@@ -39,8 +39,8 @@ CACHE = os.path.join(ROOT, "toycolors/out/shot_cache")
 CODE = ["toycolors/story_scene.py", "toycolors/toy.py", "toycolors/kit.py", "toycolors/templates.py"]
 ACTION_FN = {"idle": "a_idle", "drive_in": "a_drive_in", "spot": "a_spot", "stuck": "a_stuck", "tow": "a_tow",
              "wash": "a_wash", "dance": "a_dance", "race": "a_race", "jump": "a_jump", "flat": "a_flat", "hide": "a_hide",
-             "template": "template_shot", "dig": "a_dig", "mix": "a_mix", "siren": "a_siren", "parade": "a_parade"}
-MIN_DUR = {"dig": 5.5, "mix": 6.0, "siren": 3.5, "parade": 7.0, "idle": 2.0, "drive_in": 3.2, "spot": 3.0, "stuck": 4.5, "tow": 6.0, "wash": 5.5, "dance": 4.0,
+             "template": "template_shot", "balls": "a_balls", "bus": "a_bus", "dig": "a_dig", "mix": "a_mix", "siren": "a_siren", "parade": "a_parade"}
+MIN_DUR = {"bus": 4.0, "balls": 7.0, "dig": 5.5, "mix": 6.0, "siren": 3.5, "parade": 7.0, "idle": 2.0, "drive_in": 3.2, "spot": 3.0, "stuck": 4.5, "tow": 6.0, "wash": 5.5, "dance": 4.0,
            "template": 16 * 60 / 112, "race": 6.0, "jump": 5.0, "flat": 6.5, "hide": 6.0,
            "convoy_line": 4.0, "convoy_drive": 7.5, "convoy_lift": 7.0}
 CONVOY = ("convoy_line", "convoy_drive", "convoy_lift")      # Truck Convoy shots: toycolors/convoy.py, own runner
@@ -123,14 +123,16 @@ def layout(story, mp3s):
             at = song.get("at", 0.2)
             voice.append({"t": t_song + at, "file": os.path.join(ROOT, song["file"]), "who": "song",
                           "text": "(song)", "song": [song.get("from", 0.0), song["to"]]})
-            t = max(t, at + song["to"] - song.get("from", 0.0) + GAP)
+            if song.get("extend", True):  # extend False: the song runs on under the next shots (they set "min")
+                t = max(t, at + song["to"] - song.get("from", 0.0) + GAP)
         dur = round(max(MIN_DUR[sh["action"]], t - GAP + TAIL, sh.get("min", 0)), 2)
         cast = []
         for cid, c in sh.get("cast", {}).items():
             cast.append({"id": cid, **story["cast"][cid], **c})
         spec = {"set": sh.get("set", story.get("set", "mud")), "dur": dur, "action": sh["action"],
                 "args": sh.get("args", {}), "cast": cast, "talk": talk, "camera": sh.get("camera", {})}
-        specs.append({"t0": round(t_song, 3), "spec": spec, "title": sh.get("title"), "count": sh.get("count")})
+        specs.append({"t0": round(t_song, 3), "spec": spec, "title": sh.get("title"), "count": sh.get("count"),
+                      "texts": sh.get("texts", [])})
         t_song += dur
     return specs, voice, round(t_song, 3)
 
@@ -259,13 +261,13 @@ def render(story, specs, voice, dur, out, fast=False):
     size = "1280:720" if fast else "1920:1080"
     up = "scale=1280:720:flags=lanczos," if fast == "ultra" else ""     # ultra shots are 540p
     ins, fc, last = [], f"[0:v]{up}{GRADE}[g0];", "g0"
-    for k, s in enumerate(x for x in specs if x.get("title")):     # a title card over each adventure's first shot
-        tp = os.path.join(out, f"title_{k:02d}.png")
-        O.title(s["title"], (255, 215, 40)).save(tp)
-        ins += ["-loop", "1", "-t", str(dur), "-i", tp]
-        a0, a1 = s["t0"] + 0.3, s["t0"] + min(3.6, s["spec"]["dur"] - 0.2)
-        fc += f"[{k + 2}:v]scale={size}[t{k}];[{last}][t{k}]overlay=0:0:enable='between(t,{a0:.2f},{a1:.2f})'[g{k + 1}];"
-        last = f"g{k + 1}"
+    texts = []                                    # animated text track: titles pop in letter by letter, numbers spring
+    for s in specs:
+        if s.get("title"):                        # each adventure's title over its first shot
+            texts.append({"t": s["t0"] + 0.3, "text": s["title"], "kind": "title", "colour": "yellow",
+                          "dur": min(3.3, s["spec"]["dur"] - 0.5)})
+        for x in s.get("texts") or []:            # a shot's own texts, timed from the shot start
+            texts.append(dict(x, t=round(s["t0"] + x["t"], 3)))
     counts = [(s["t0"], s["count"]) for s in specs if s.get("count") is not None]   # "found 3 / 5" badge
     for j, (c0, n) in enumerate(counts):
         c1 = counts[j + 1][0] if j + 1 < len(counts) else dur
@@ -277,12 +279,30 @@ def render(story, specs, voice, dur, out, fast=False):
         ins += ["-loop", "1", "-t", str(dur), "-i", cp]
         fc += f"[{k}:v]scale={size}[c{j}];[{last}][c{j}]overlay=0:0:enable='between(t,{c0:.2f},{c1:.2f})'[q{j}];"
         last = f"q{j}"
+    track = None
+    if texts:                                     # the text track comes in last, as raw frames on stdin
+        wh = (1280, 720) if fast else (1920, 1080)
+        track = O.TextTrack(texts, size=wh, fps=24)
+        k = len(ins) // 6 + 2
+        ins += ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{wh[0]}x{wh[1]}", "-r", "24", "-i", "pipe:0"]
+        fc += f"[{last}][{k}:v]overlay=0:0:eof_action=pass[tx];"
+        last = "tx"
     mp4 = os.path.join(out, {"ultra": "story_540p.mp4", True: "story_720p.mp4"}.get(fast, "story_1080p.mp4"))
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-i", mixp]
-                   + ins + ["-filter_complex", fc.rstrip(";"),
+    cmd = (["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-i", mixp]
+           + ins + ["-filter_complex", fc.rstrip(";"),
                     "-map", f"[{last}]", "-map", "1:a", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
                     "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
-                    "-c:a", "aac", "-b:a", "192k", "-t", str(dur), "-movflags", "+faststart", mp4], check=True)
+                    "-c:a", "aac", "-b:a", "192k", "-t", str(dur), "-movflags", "+faststart", mp4])
+    if track is None:
+        subprocess.run(cmd, check=True)
+        return mp4
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    try:
+        track.pipe(dur, p.stdin)
+    finally:
+        p.stdin.close()
+    if p.wait():
+        raise subprocess.CalledProcessError(p.returncode, cmd)
     return mp4
 
 
