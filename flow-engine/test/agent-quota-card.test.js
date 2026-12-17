@@ -36,3 +36,18 @@ test("cards above our message are not ours", () => {
   const body = `You requested 2 images, but 🍌 Nano Banana 3 has 1 image left.\nSwitch to 🍌 Nano Banana 2.1\n${msg}\nGenerating 4 images...`;
   assert.equal(quotaCardsIn(body, marker).count, 0);
 });
+
+test("daily image limit card (2026-12-17) with bare Nano Banana 2.1 button", () => {
+  const body = `${msg}\nYou've reached your daily image limit for 🍌 Nano Banana 3. 0 requested images remaining, which resets in about 6 hours. You can wait for the reset, upgrade to raise the limit, or switch to another available model below.\n🍌 Nano Banana 2.1\n🍌 Nano Banana 2 Lite`;
+  const q = quotaCardsIn(body, marker);
+  assert.equal(q.count, 1);
+  assert.equal(q.dailyLimit, true);
+  assert.equal(q.requested, 0);
+  assert.equal(q.choice.label, "nano_banana_2_1");
+  assert.equal(q.choice.rx.test("🍌 Nano Banana 2.1"), true);
+});
+
+test("daily image limit card above our message is not ours", () => {
+  const body = `You've reached your daily image limit for 🍌 Nano Banana 3.\n🍌 Nano Banana 2.1\n${msg}\nGenerating...`;
+  assert.equal(quotaCardsIn(body, marker).count, 0);
+});
