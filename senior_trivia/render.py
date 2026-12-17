@@ -25,7 +25,7 @@ CREAM, INK, MUSTARD = (248, 241, 226), (44, 38, 32), (236, 176, 64)
 OK, BAD, DIM = (70, 158, 92), (214, 82, 64), (150, 160, 158)
 HEAD, BODY = "Outfit-ExtraBold.ttf", "DMSans-Bold.ttf"
 SFX = {"tick": ("assets/bundled-sfx/ui/ui_tick_01.opus", -24.0), "chime": ("kids_audio/library/sfx_ding_3.wav", -16.0),
-       "pop": ("assets/bundled-sfx/ui/ui_005.opus", -27.0), "whoosh": ("assets/bundled-sfx/whoosh/whoosh_004.opus", -22.0)}
+       "pop": ("assets/bundled-sfx/ui/ui_005.opus", -27.0), "whoosh": ("assets/bundled-sfx/whoosh/whoosh_01.opus", -22.0)}
 BED = ("assets/music/echoes_of_time_v2.opus", -34.0)   # calm, adult; well under the voice (owner 2026-11-25: kids bed too childish and loud)
 SR = 48000
 

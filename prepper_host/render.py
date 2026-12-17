@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FONTS = ROOT / "assets" / "fonts"
 SFX_DIR = ROOT / "assets" / "bundled-sfx"
 MUSIC_DIR = ROOT / "assets" / "music"
-SFX = {"whoosh": ("whoosh/whoosh_004.opus", -21.0), "tick": ("ui/ui_003.opus", -20.0), "pop": ("ui/ui_005.opus", -21.0),
+SFX = {"whoosh": ("whoosh/whoosh_01.opus", -21.0), "tick": ("ui/ui_003.opus", -20.0), "pop": ("ui/ui_005.opus", -21.0),
        "chapter": ("transition/transition_01.opus", -17.0), "end": ("impact/impact_005.opus", -20.0)}
 MUSIC_BED = "lost_frontier.opus"
 YELLOW, RED, GREEN, WHITE = (255, 214, 10), (235, 64, 52), (74, 222, 128), (255, 255, 255)

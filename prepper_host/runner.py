@@ -63,6 +63,14 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
             log(f"prepper host: Flow trouble ({type(e).__name__}: {e}); those lines keep the Edge voice")
     clips = {k: flow.have(fv.clip_key(meta, r["line"]), "mp4") for k, r in enumerate(rows2) if r.get("say")}
     clips = {k: v for k, v in clips.items() if v and _host.fresh(v, meta)}     # never a clip with an older face
+    faults = {k: fv.clip_fault(v, rows2[k]["line"]) for k, v in clips.items()}
+    faults = {k: f for k, f in faults.items() if f}
+    if faults:   # owner, 2026-12-17: cut or repeated words in host clips; the line is read whole in his voice over a picture
+        log(f"prepper host: {len(faults)} host clip(s) not used ("
+            + ", ".join(f"{n} {why}" for why, n in sorted({w: list(faults.values()).count(w) for w in faults.values()}.items()))
+            + "); those lines are read whole in his voice over a picture")
+        for k in faults:
+            clips.pop(k, None)
     left = sum(1 for r in rows2 if r.get("say")) - len(clips)
     if left:
         log(f"prepper host: {left} host line(s) on the Edge voice (no Flow clip yet; Generate again to retry)")
@@ -188,7 +196,7 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="dal
     have = {k: flow.have(k) for k in spec["pictures"] if flow.have(k)
             and not (spec["pictures"][k].get("host") and not _host.fresh(flow.have(k), meta))}
     left = [k for k in spec["pictures"] if k not in have]
-    if talking and clips:
+    if talking and clips and talking != "flow":   # Flow voice: a host line without its own clip shows a picture, never another line's clip
         rnd = random.Random(7)
         for s in spec["shots"]:
             if s["kind"] in ("host", "split", "pip") and not s.get("talk"):   # Flow-voiced shots keep their own clip

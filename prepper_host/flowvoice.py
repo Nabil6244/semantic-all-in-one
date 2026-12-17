@@ -285,9 +285,44 @@ def line_window(clip, line, length):
     if not lb:
         return 0.0, length
     a, b, floor, ceil = lb
-    lo = max(floor + 0.02, a - 0.08) if floor > 0 else 0.0
+    lo = max(floor + 0.02, a - 0.14) if floor > 0 else 0.0      # Whisper often starts a word late: 0.08 s clipped its first sound
     hi = min(length, max(b + 0.04, ceil - 0.03)) if ceil is not None else length
     return (lo, hi) if hi - lo > 0.3 else (0.0, length)
+
+
+def clip_fault(clip, line, words=None, length=None):
+    """Why a host clip must not be used for its line, or "" when it is fine (owner, 2026-12-17, Survival: "words are cutting
+    sometime, sometime repeating with Flow"). Bad: Flow stopped before his last words ("cut"); he is still talking when the
+    clip ends ("cut"); his line cannot be found in what he says ("other words"); he says (part of) the line again ("repeat").
+    "" when it cannot tell (no Whisper): the clip is then used as before."""
+    try:
+        words = heard(clip) if words is None else words
+    except Exception:  # noqa: BLE001
+        return ""
+    want = [_tokn(w) for w in str(line).split() if _tokn(w)]
+    if not words or len(want) < 3:
+        return ""
+    toks = [w[0] for w in words]
+
+    def near(t):
+        return any(t == x or (len(t) > 3 and difflib.SequenceMatcher(None, t, x).ratio() >= 0.75) for x in toks)
+    if not any(near(t) for t in want[-2:]):
+        return "cut"
+    if length is None:
+        try:
+            length = len(_read(clip)) / SR
+        except Exception:  # noqa: BLE001
+            length = 0.0
+    m = match_line(words, line)
+    if m is None:
+        return "other words"
+    a, b, _floor, _ceil = m
+    if length and b >= length - 0.08 and words[-1][0] != want[-1] and not near(want[-1]):
+        return "cut"
+    inside = [w for w in words if w[1] >= a - 0.05 and w[2] <= b + 0.05]
+    if len(inside) > len(want) + max(3, len(want) // 3):      # far more words than the line inside its own window: said twice
+        return "repeat"
+    return ""
 
 
 # ------------------------------------------------------------------ the same voice for the other lines
@@ -629,7 +664,7 @@ def build(rows, clips, edge_voice, log=print, cloned=None, tight=False, spare=No
     jump the same amount there (a jump cut) and his lips stay in sync.
     whole (Hybrid host): a clip is already cut to its window, so its sound is used whole, never trimmed again."""
     sig = hashlib.sha1(json.dumps([[r["line"], clips.get(k, ""), str((cloned or {}).get(r["line"], ""))] for k, r in enumerate(rows)]
-                                  + [edge_voice] + (["whole"] if whole else []) + (["tight", sorted((k, sorted(v)) for k, v in (spare or {}).items())] if tight else [])
+                                  + [edge_voice, "edges2"] + (["whole"] if whole else []) + (["tight", sorted((k, sorted(v)) for k, v in (spare or {}).items())] if tight else [])
                                   ).encode()).hexdigest()[:16]
     out = CACHE / f"flowvoice_{sig}.wav"
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -648,7 +683,7 @@ def build(rows, clips, edge_voice, log=print, cloned=None, tight=False, spare=No
                     lo, hi = line_window(clip, r["line"], len(y) / SR)
                     # his last word keeps its soft ending: tight mode's 0.04 s tail cut the final consonant off
                     # (owner, 2026-12-14: "host's words are cut"); Edge pieces stay tight
-                    a, b = speech_span(y[int(lo * SR): int(hi * SR)], tail=0.18, head=0.04) if tight else span(y[int(lo * SR): int(hi * SR)])
+                    a, b = speech_span(y[int(lo * SR): int(hi * SR)], tail=0.18, head=0.04) if tight else speech_span(y[int(lo * SR): int(hi * SR)], tail=0.2, head=0.08)
                     a, b = a + lo, min(len(y) / SR, b + lo)
                 seg = _level(y[int(a * SR): int(b * SR)])
                 if tight:   # only real dead air: shorter pauses inside a clip stay (each cut is a jump cut on screen)
