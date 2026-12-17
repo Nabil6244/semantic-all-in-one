@@ -57,3 +57,42 @@ class ClipAccountsSkipEmpty(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VoiceoverPiecesOwnWords(unittest.TestCase):
+    """food_test 01:28: a line next to a host clip must not start inside the line before it."""
+    def test_drifted_count_still_finds_each_line(self):
+        from prepper_host import flowvoice as fv
+        rows = [{"line": "It sold 2 million boxes. Case closed."},
+                {"line": "Then the letters started arriving."}]
+        heard = "it sold two million boxes case closed then the letters started arriving".split()
+        words = [{"word": w, "start": i * 0.5, "end": i * 0.5 + 0.4} for i, w in enumerate(heard)]
+        spans = fv.line_spans(rows, words)
+        self.assertEqual(heard[spans[0][1]], "closed")
+        self.assertEqual(heard[spans[1][0]], "then")
+
+
+class FoodFilesBrandAndBackgroundSwitch(unittest.TestCase):
+    def test_keep_background_off_uses_a_studio(self):
+        from foodfiles import host as ff
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "me.png"
+            Image.new("RGB", (64, 64), "red").save(src)
+            with mock.patch.object(ff, "HOSTS", Path(td) / "hosts"):
+                key = ff.import_picture(src, "Saad")
+                self.assertTrue(ff.keeps_background(key))
+                self.assertTrue(ff.set_keep_background(key, False))
+                meta = ff.load(key)
+                self.assertFalse(meta.get("background_as_is"))
+                self.assertEqual([s for s, _j, _r in ff.pack_jobs(meta)], ["set"])
+
+    def test_title_card_text_from_the_page(self):
+        import inspect
+        from foodfiles import runner
+        from ui import foodfiles_section as fs
+        self.assertIn("brand", inspect.signature(runner.plan).parameters)
+        app = mock.Mock()
+        app._ff_brand_var.get.return_value = "  My   Channel "
+        self.assertEqual(fs.brand_of(app), "My Channel")
+        app._ff_brand_var.get.return_value = ""
+        self.assertEqual(fs.brand_of(app), "FOOD FILES")

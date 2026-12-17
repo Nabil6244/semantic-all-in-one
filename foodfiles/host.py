@@ -69,7 +69,7 @@ def load(name="theo"):
     meta["portrait"] = str(d / "portrait.png") if (d / "portrait.png").is_file() else None
     meta["set_image"] = str(d / "set.png") if (d / "set.png").is_file() else None
     stamp = None
-    if meta.get("uploaded") and meta["portrait"]:
+    if meta.get("uploaded") and meta["portrait"] and meta.get("keep_background", True):
         # The owner's own picture is used as it is, background included (owner 2026-12-17, said many times): no Flow-made
         # studio (Theo's set) behind him. His picture is the set; clips and poses made before this rule are made again.
         meta["set"] = ""
@@ -84,6 +84,29 @@ def load(name="theo"):
     meta["talk_clips"] = [str(p) for p in sorted(d.glob("talk_*.mp4"))]
     meta["pack_time"] = max([Path(p).stat().st_mtime for p in (meta["portrait"], meta["set_image"], stamp) if p] or [0])
     return meta
+
+
+def keeps_background(key):
+    """True when an uploaded host's own picture background is kept (the default); False = Flow paints his studio set."""
+    try:
+        meta = json.loads((pack_dir(key) / "host.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+    return bool(meta.get("keep_background", True))
+
+
+def set_keep_background(key, on):
+    """The page's "Keep my picture's background" switch, saved in the host's host.json (uploaded hosts only)."""
+    jf = pack_dir(key) / "host.json"
+    try:
+        meta = json.loads(jf.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not meta.get("uploaded"):
+        return False
+    meta["keep_background"] = bool(on)
+    jf.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    return True
 
 
 def place(meta):

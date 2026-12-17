@@ -605,24 +605,56 @@ def voiceover_sample(path):
     return dest
 
 
+def line_spans(rows, words):
+    """[(i0, i1) or None]: for each row, the indexes of its own first and last word in the recording, found by matching the
+    whole script against what was heard (difflib), not by counting words. Counting drifted where the recording says a number
+    or contraction differently, so a line next to a host clip began inside the line before it (owner 2026-12-17, food_test
+    01:28: "Case closed" played twice) and the line after it lost its first sound."""
+    script, owner = [], []
+    for k, r in enumerate(rows):
+        for x in str(r["line"]).split():
+            t = _tokn(x)
+            if t:
+                script.append(t)
+                owner.append(k)
+    heard_t = [_tokn(w["word"]) for w in words]
+    got = [None] * len(rows)
+    sm = difflib.SequenceMatcher(None, script, heard_t, autojunk=False)
+    for a, b, size in sm.get_matching_blocks():
+        for d in range(size):
+            k = owner[a + d]
+            i = b + d
+            got[k] = (i, i) if got[k] is None else (min(got[k][0], i), max(got[k][1], i))
+    return got
+
+
 def voiceover_pieces(rows, vo):
-    """{line: wav}: each row's own stretch of the owner's voiceover file (by its word times), so build() puts the real
-    recording under every line that has no host clip."""
+    """{line: wav}: each row's own stretch of the owner's voiceover file, from just before its first word to just after its
+    last, never reaching into the lines before or after it, so build() puts the real recording under every line that has
+    no host clip and nothing is heard twice next to a clip."""
     from prepper_host import director
-    spans = director.align(rows, vo["words"], vo["duration"])
+    words = vo["words"]
+    spans = director.align(rows, words, vo["duration"])
+    own = line_spans(rows, words)
     y = _read(vo["path"])
     tag = _file_tag(vo["path"])
     out = {}
-    words = vo["words"]
-    for r, sp in zip(rows, spans):
+    for k, (r, sp) in enumerate(zip(rows, spans)):
         if r["line"] in out:
             continue
-        t1 = sp["t1"]       # the line ends at its own last word, never in the next line's words (a host clip repeats them)
+        t0, t1 = sp["t0"], sp["t1"]
         if sp["w1"] > sp["w0"] and sp["w1"] <= len(words):
             t1 = min(t1, words[sp["w1"] - 1]["end"] + 0.15)
-        w = CACHE / f"vofile2_{tag}_{hashlib.sha1(r['line'].encode()).hexdigest()[:12]}.wav"
+        if own[k] is not None:
+            i0, i1 = own[k]
+            prev_end = next((words[own[j][1]]["end"] for j in range(k - 1, -1, -1) if own[j] is not None), 0.0)
+            next_start = next((words[own[j][0]]["start"] for j in range(k + 1, len(rows)) if own[j] is not None), vo["duration"])
+            # a little lead-in (Whisper often starts a word late) but never into the previous line's last word
+            t0 = max(prev_end + 0.02, words[i0]["start"] - 0.12, 0.0)
+            t1 = min(next_start - 0.02, words[i1]["end"] + 0.15)
+        w = CACHE / f"vofile3_{tag}_{hashlib.sha1(r['line'].encode()).hexdigest()[:12]}.wav"
         if not (w.is_file() and w.stat().st_size > 1000):
-            seg = y[int(sp["t0"] * SR): int(t1 * SR)]
+            seg = y[int(t0 * SR): int(t1 * SR)]
             if len(seg) < SR // 10:
                 continue
             _write(seg, w)

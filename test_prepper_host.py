@@ -447,7 +447,8 @@ def test_my_voiceover_file_keeps_the_recording_and_swaps_in_converted_clips(tmp_
     assert clips == {0: "c.mp4.mine"} and sample == tmp_path / "s.wav"
     assert set(pieces) == {"Hello there.", "Good bye."}
     second = fv._read(pieces["Good bye."])
-    assert abs(len(second) / sr - 1.0) < 0.05            # the second line is the recording from 1.25 s to the end
+    # the second line is the recording from just before its first word (0.12 s lead-in, never into "there.") to the end
+    assert abs(len(second) / sr - 1.12) < 0.05
     assert fv.my_voice_sample(fv.VOICEOVER_FILE) is None
     said = []
     fv.host_voice({}, {}, fv.VOICEOVER_FILE, log=said.append)

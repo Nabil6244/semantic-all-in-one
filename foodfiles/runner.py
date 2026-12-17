@@ -135,7 +135,7 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     for _pass in range(3):
         vo = fv.build(rows2, clips, edge_voice, log=log, cloned=cloned, tight=True, spare=spare)
         spec = director.direct(rows2, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "",
-                               brand=meta.get("brand") or "FOOD FILES")
+                               brand=spec.get("brand") or meta.get("brand") or "FOOD FILES")
         fv.attach(spec, rows2, vo["said"])
         bad = sliver_cuts(spec, vo.get("cuts") or {})
         if not bad:
@@ -150,7 +150,8 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
 
 
 def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="theo", talking=False, preview=False,
-         sound="music", use_flow=True, title=None, log=print, cancel=None, clip_budget=15, wall_pct=10.0, my_voice=None):
+         sound="music", use_flow=True, title=None, log=print, cancel=None, clip_budget=15, wall_pct=10.0, my_voice=None,
+         brand=None):
     problems, rows, thumb_row, text = [], None, None, ""
     if script:
         sp = Path(str(script))
@@ -198,7 +199,7 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
 
     vo = _voice(csvplan.script_of(rows), voice_file, edge_voice, log)
     spec = director.direct(rows, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "",
-                           brand=meta.get("brand") or "FOOD FILES")
+                           brand=brand or meta.get("brand") or "FOOD FILES")
     if talking in ("flow", "budget"):
         from prepper_host import flowvoice as fv
         if voice_file and my_voice == fv.VOICEOVER_FILE:     # the owner's own voiceover stays; his clips change into it
@@ -830,6 +831,7 @@ def main(argv=None):
     ap.add_argument("--clips", type=int, help="Flow voice with at most this many clips, most of them at the start")
     ap.add_argument("--no-flow", action="store_true")
     ap.add_argument("--plan-only", action="store_true")
+    ap.add_argument("--brand", help="the title card's bottom line (default FOOD FILES)")
     ap.add_argument("--sound", default="music", choices=("voice", "fx", "music"))
     ap.add_argument("--out")
     ap.add_argument("--wall", type=float, default=10.0, help="Wall Moments share of the film in %% (0 = off)")
@@ -839,7 +841,7 @@ def main(argv=None):
     r = plan(csv_path=str(src) if is_csv else None, script=None if is_csv else str(src), voice_file=a.voice, edge_voice=a.edge,
              host=a.host, talking=("budget" if a.clips else "flow") if (a.flow_voice or a.clips) else ("stills" if a.stills else a.talking),
              clip_budget=a.clips or 15, preview=a.preview, sound=a.sound,
-             use_flow=not a.no_flow, wall_pct=a.wall)
+             use_flow=not a.no_flow, wall_pct=a.wall, brand=a.brand)
     print(json.dumps({k: v for k, v in r.items() if k != "spec"}))
     out = a.out or str(OUT / f"{re.sub(r'[^A-Za-z0-9]+', '_', src.stem)}.mp4")
     save(r["spec"], Path(out).with_suffix(".plan.json"))
