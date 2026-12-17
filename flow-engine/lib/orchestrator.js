@@ -737,12 +737,17 @@ async function runGenerate({ prompts, settings, accountIds, promptKeys = null })
   // An account that ran out of credits in an earlier run is skipped (store.markOutOfCredits) while any other has some left.
   const runKind = String(settings?.mediaKind || "").toLowerCase() === "video" ? "video" : "image";
   const withCredits = signedIn.filter((a) => !isOutOfCredits(a, runKind));
-  const selected = withCredits.length ? withCredits : signedIn;
+  // Every account asked for is empty: other signed-in accounts that still have credits take the job, instead of the empty
+  // ones being tried again one after another (owner 2026-12-17: "sends to an account with no credits, then another, both retry").
+  const others = withCredits.length || !accountIds?.length ? []
+    : all.filter((a) => a.authenticated && !accountIds.includes(a.id) && !isOutOfCredits(a, runKind));
+  const selected = withCredits.length ? withCredits : others.length ? others : signedIn;
   if (withCredits.length < signedIn.length) {
     const skipped = signedIn.filter((a) => isOutOfCredits(a, runKind)).map((a) => a.label).join(", ");
     broadcast({ type: "status", message: withCredits.length
       ? `Skipping ${skipped}: out of Flow credits earlier today`
-      : `Every account ran out of Flow credits earlier; trying them again` });
+      : others.length ? `${skipped} ran out of Flow credits earlier; using ${others.map((a) => a.label).join(", ")} instead`
+        : `Every account ran out of Flow credits earlier; trying them again` });
   }
 
   const donePayload = { type: "GENERATE_DONE", outputDir: settings?.outputDir || null };

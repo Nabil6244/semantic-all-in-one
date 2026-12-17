@@ -161,6 +161,15 @@ def import_picture(src, name, who="man", look="", set_text=None, voice=None):
     return key
 
 
+def clip_refs(meta):
+    """References for a talking clip. A host with a set picture: that picture alone (it shows his face, clothes and room);
+    sent beside the portrait (plain backdrop) Flow painted a new room for every clip (Food Files 2026-12-14, owner again
+    2026-12-17). An uploaded host: his own picture, as it is."""
+    if meta.get("set_image") and not meta.get("background_as_is"):
+        return refs({k: v for k, v in meta.items() if k != "portrait"})
+    return refs(meta)
+
+
 def refs(meta):
     """Reference pictures for a picture/video that shows the host (unique file names: Flow's picker finds them by name)."""
     out = []

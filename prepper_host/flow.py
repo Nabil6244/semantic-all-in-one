@@ -169,8 +169,13 @@ def balanced_accounts(n_clips, fallback=None, at_once=CLIP_ACCOUNTS_AT_ONCE, pat
     if skip:          # accounts Flow refused this run (agent mode would not open): the others take their clips
         accs = [a for a in accs if not any(a["id"].startswith(x) for x in skip)] or accs
     broke = no_credit_accounts()
-    if broke:         # no credits: never picked while any other account is left (they make nothing, so they look least used)
-        accs = [a for a in accs if not any(a["id"].startswith(x) for x in broke)] or accs
+    now_ms = time.time() * 1000
+    # no credits (our list, or the engine's own mark in accounts.json): never picked while any other account is left. They
+    # make nothing, so they look least used; picked anyway, the engine found every given account empty and tried them all
+    # again, one after another (owner 2026-12-17: "it sends to an account with no credits, then another, both retry").
+    empty = lambda a: (any(a["id"].startswith(x) for x in broke)       # noqa: E731
+                       or float((a.get("outOfCredits") or {}).get("video") or 0) > now_ms)
+    accs = [a for a in accs if not empty(a)] or accs
     if not accs:
         return list(fallback or []), []
     order = sorted(enumerate(accs), key=lambda e: (int(e[1].get("videoJobs") or 0), e[0]))
@@ -231,7 +236,7 @@ def _settings_file() -> Path:
 def _settings():
     f = _settings_file()
     s = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
-    mode = "agent" if s.get("flow_agent_images") else ("ui" if s.get("flow_ui_mode", True) else "rpc")
+    mode = "agent" if s.get("flow_agent_images", True) else ("ui" if s.get("flow_ui_mode", True) else "rpc")
     fs = s.get("flow_settings", {})
     img = {"model": fs.get("model"), "aspectRatio": fs.get("aspectRatio", "IMAGE_ASPECT_RATIO_LANDSCAPE"), "generationMode": mode}
     prof = next((p for p in s.get("video_profiles", []) if p["id"] == s.get("default_video_profile_id", "default")),
@@ -411,7 +416,7 @@ class Session:
                     st["referenceImages"] = list(refs)
                 self.log(f"prepper host: Flow is making {len(part)} picture(s){' with the host' if refs else ''} (try {attempt + 1})")
                 got, errs = self._run([p for _, p in part], [f"ph_{k}" for k, _ in part], st,
-                                      accounts if mode == "agent" else None, timeout)
+                                      None, timeout)   # pictures: every signed-in account, agent or not
                 for idx, path in got.items():
                     if idx < len(part) and Path(path).is_file():
                         shutil.copyfile(path, lib_path(part[idx][0]))

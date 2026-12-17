@@ -121,7 +121,8 @@ def place_words(meta):
     if meta.get("background_as_is") or not meta.get("set"):
         return (", exactly as in the picture: the same face, hair, clothes and the same background behind "
                 + ("her" if meta.get("who") == "woman" else "him") + ", nothing in the room changed")
-    return f" {meta['set']}"
+    return (f" {meta['set']}, exactly the room in the reference picture: the same wall, shelves, objects, colours and light, "
+            "nothing in the room changed, added or removed")
 
 
 def flow_voice(meta):

@@ -80,7 +80,7 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
         if r.get("say"):
             mr = m_of(r)
             k = fv.clip_key(_host.clip_meta(mr), r["line"])
-            jobs[k] = fv.clip_prompt(mr, r["line"]) + (" " + _host.SET_LOCK if mr.get("set_image") else "")
+            jobs[k] = fv.clip_prompt(mr, r["line"]) + (" " + _host.SET_LOCK if mr.get("set_image") and not mr.get("background_as_is") else "")
             job_host[k] = mr
     stale = [k for k in jobs if flow.have(k, "mp4") and not _host.fresh(flow.have(k, "mp4"), job_host[k])]
     if stale:
@@ -100,7 +100,8 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
                     mh = job_host[next(iter(group))]
                     if len(metas) > 1:
                         log(f"food files: {len(group)} clip(s) for host {name}")
-                    fs.clips(group, refs=_host.clip_refs(mh), cancel=cancel, voice=fv.flow_voice(mh), clip=fv.ONE_CLIP)   # one 5 s Omni clip per line
+                    fs.clips(group, refs=_host.clip_refs(mh), cancel=cancel, voice=fv.flow_voice(mh),
+                             clip=fv.ONE_CLIP if not mh.get("background_as_is") else {**fv.ONE_CLIP, "keepBackground": True})   # one 5 s Omni clip per line
         except Exception as e:  # noqa: BLE001 - a missing clip leaves its line on the Edge voice
             log(f"food files: Flow trouble ({type(e).__name__}: {e}); those lines keep the Edge voice")
     clips = {k: flow.have(fv.clip_key(_host.clip_meta(m_of(r)), r["line"]), "mp4") for k, r in enumerate(rows2) if r.get("say")}
@@ -263,11 +264,12 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
                     fs.pictures(plain, refs=None, cancel=cancel)
                 if want_loops:
                     jobs = {f"ff_talk_{meta['name'].lower()}_{i}": (
-                        f"Photorealistic video, static medium shot on a tripod. The {meta.get('who') or 'man'} from the reference pictures {meta['set']}. "
+                        f"Photorealistic video, static medium shot on a tripod. The {meta.get('who') or 'man'} from the reference pictures {_host.place(meta)}. "
                         f"{'She' if meta.get('who') == 'woman' else 'He'} looks straight into the camera and talks with lively natural hand gestures. He says: \"{line}\" "
                         "No music, quiet room tone. No text, no subtitles, no logos.")
                         for i, line in enumerate(TALK_LINES[len(clips):3], len(clips) + 1)}
-                    made = fs.clips(jobs, refs=_host.refs(meta), cancel=cancel)
+                    made = fs.clips(jobs, refs=_host.clip_refs(meta), cancel=cancel,
+                                    clip={"keepBackground": True} if meta.get("background_as_is") else None)
                     for i, (_k, pth) in enumerate(sorted(made.items()), 1):
                         dst = Path(meta["dir"]) / f"talk_{len(clips) + i}.mp4"
                         if not dst.exists():

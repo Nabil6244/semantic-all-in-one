@@ -376,7 +376,9 @@
       "            _pevents.end_run(prun, poutcome)",
       "        busy_bits = []",
       "        if self._running:",
-      "            busy_bits.append(\"asset generation / render\")"
+      "            busy_bits.append(\"asset generation / render\")",
+      "        \"\"\"The app-wide \"Fast Flow images (agent mode)\" switch (Settings → Flow), saved in settings.json.\"\"\"",
+      "        return bool(self._settings.get(\"flow_agent_images\"))"
     ],
     "VideoGenerator.spec": []
   },
@@ -442,7 +444,7 @@
     "flow-engine/lib/generation-dispatch.js": "01dcee880fa7c4122daadf864873707dbe39f9db0e5bb6c3504164d989bf5f83",
     "flow-engine/lib/generation-ledger.js": "6dabda1838de547eae07acc26638b5d1fe640b8a2ceba35eb4211a8b6c058c61",
     "flow-engine/lib/generation-state.js": "57e4c2b663749e3c5e578a350ff1ae82ec657d2e63e5470804dab510cfb8ba27",
-    "flow-engine/lib/orchestrator.js": "ec9892e7b1d488a60ac4dfd5511eba94883756c11b5ff5b8cad4514e3e357c72",
+    "flow-engine/lib/orchestrator.js": "f8d6011c774724c6583db6b12e164005b7e49f89d28e572fb6d10aa6db0356cb",
     "flow-engine/lib/paths.js": "7ff227c848bdc8af360eca0d43d6ed1ce55e0a5a6a9e967ba173b6cfabb21e2f",
     "flow-engine/lib/profile-identity.js": "d4a3ca233e4e0c2416aee38f602a24c03d48800d65e674f8a8a553bebe5d4dd8",
     "flow-engine/lib/store.js": "b173d7baf0c2207b2476e89aa0955e979a30e166a3761712408681a6ef03b3ae",

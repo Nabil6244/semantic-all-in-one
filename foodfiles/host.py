@@ -68,9 +68,28 @@ def load(name="theo"):
     meta["dir"] = str(d)
     meta["portrait"] = str(d / "portrait.png") if (d / "portrait.png").is_file() else None
     meta["set_image"] = str(d / "set.png") if (d / "set.png").is_file() else None
+    stamp = None
+    if meta.get("uploaded") and meta["portrait"]:
+        # The owner's own picture is used as it is, background included (owner 2026-12-17, said many times): no Flow-made
+        # studio (Theo's set) behind him. His picture is the set; clips and poses made before this rule are made again.
+        meta["set"] = ""
+        meta["set_image"] = meta["portrait"]
+        meta["background_as_is"] = True
+        stamp = d / ".background_as_is"
+        try:
+            if not stamp.is_file():
+                stamp.write_text("1", encoding="utf-8")
+        except OSError:
+            stamp = None
     meta["talk_clips"] = [str(p) for p in sorted(d.glob("talk_*.mp4"))]
-    meta["pack_time"] = max([Path(p).stat().st_mtime for p in (meta["portrait"], meta["set_image"]) if p] or [0])
+    meta["pack_time"] = max([Path(p).stat().st_mtime for p in (meta["portrait"], meta["set_image"], stamp) if p] or [0])
     return meta
+
+
+def place(meta):
+    """Where the host is in a prompt: his set, or (his own uploaded picture) exactly that picture's background."""
+    from prepper_host import flowvoice as _fv
+    return _fv.place_words(meta).strip()
 
 
 def fresh(path, meta):
@@ -163,7 +182,7 @@ POSES = (   # free test mode (talking="stills"): Flow pictures of the host at hi
 def pose_jobs(meta):
     """{key: prompt} for the host's still poses (same face, clothes and set as his pack)."""
     return {f"ff_host_{meta['name'].lower()}_pose_{i + 1}":
-            f"The {meta.get('who') or 'man'} from the reference pictures, {meta['look']}, {meta['set']}. Medium shot from the chest up, "
+            f"The {meta.get('who') or 'man'} from the reference pictures, {meta['look']}, {place(meta)}. Medium shot from the chest up, "
             f"{'she' if meta.get('who') == 'woman' else 'he'} is {pose}, "
             f"centred framing, the microphone at the lower edge of the frame. {LOOK}"
             for i, pose in enumerate(POSES)}
@@ -183,9 +202,9 @@ CLIP_TAG = "set1"          # in the clip's library key: clips made before the se
 
 def clip_refs(meta):
     """Reference pictures for a host talking clip: the set picture alone when there is one (face + set), else the portrait."""
-    if meta.get("set_image"):
+    if meta.get("set_image") and not meta.get("background_as_is"):
         return _ph.refs({k: v for k, v in meta.items() if k != "portrait"})
-    return _ph.refs(meta)
+    return _ph.refs(meta)          # his own picture (as is) or the portrait alone
 
 
 def clip_meta(meta):

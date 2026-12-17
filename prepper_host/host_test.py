@@ -112,11 +112,11 @@ def sheet():
 def main():
     start = int(sys.argv[sys.argv.index("--from-step") + 1]) if "--from-step" in sys.argv else 1
     s = json.loads((APP / "settings.json").read_text())
-    mode = "agent" if s.get("flow_agent_images") else ("ui" if s.get("flow_ui_mode", True) else "rpc")
+    mode = "agent" if s.get("flow_agent_images", True) else ("ui" if s.get("flow_ui_mode", True) else "rpc")
     fs = s.get("flow_settings", {})
     base = {"model": fs.get("model"), "aspectRatio": fs.get("aspectRatio", "IMAGE_ASPECT_RATIO_LANDSCAPE"), "generationMode": mode}
     prof = next(p for p in s["video_profiles"] if p["id"] == s.get("default_video_profile_id", "default"))
-    accounts = prof["account_ids"] if mode == "agent" else None
+    accounts = None   # every signed-in account
     print("mode", mode, "model", base["model"], flush=True)
     client = FlowEngineManager(log=lambda m: None).ensure_running()
     time.sleep(1.5)
