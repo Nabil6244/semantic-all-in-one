@@ -97,5 +97,62 @@
    ]
   },
   "note": "stand-in made 2026-12-16 from find5e3_bathroom (mirrored, cropped to the toilet corner): Flow downloads failed with HTTP 401. Replace with a Flow park restroom (art/flow_jobs/find5_ep03_parkloo2.json) and re-check the toilet anchor."
+ },
+ "farm.png": {
+  "tags": [
+   "farm",
+   "outdoor",
+   "barn",
+   "field",
+   "pond"
+  ]
+ },
+ "find5e8_barn.png": {
+  "tags": [
+   "farm",
+   "indoor",
+   "barn"
+  ]
+ },
+ "find5e9_gate.png": {
+  "tags": [
+   "zoo",
+   "outdoor",
+   "gate"
+  ]
+ },
+ "find5e1_sunset.png": {
+  "tags": [
+   "farm",
+   "outdoor",
+   "sunset",
+   "garden"
+  ]
+ },
+ "ep05_zoo.png": {
+  "tags": [
+   "zoo",
+   "outdoor"
+  ]
+ },
+ "find5e8_studio.png": {
+  "tags": [
+   "studio",
+   "indoor",
+   "art"
+  ]
+ },
+ "find5e9_picnic.png": {
+  "tags": [
+   "park",
+   "outdoor",
+   "picnic"
+  ]
+ },
+ "find5e1_garden.png": {
+  "tags": [
+   "garden",
+   "outdoor"
+  ]
  }
 }

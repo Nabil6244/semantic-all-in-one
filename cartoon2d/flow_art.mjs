@@ -102,7 +102,9 @@ if (kind === "propsfile") P.propsfile = JSON.parse(fs.readFileSync(process.env.P
 if (kind === "photos") P.photos = JSON.parse(fs.readFileSync(process.env.PHOTOS_FILE, "utf8")).map(d => `A bright, clean, realistic studio photo of ${d}, centered, the whole object in view, on a plain pure white background, soft even light, vivid natural colors, sharp focus, no text, no people, no hands, no shadow`);
 let prompts = P[kind];
 if (process.env.ONLY) { const keep = process.env.ONLY.split(",").map(Number); prompts = prompts.filter((_, i) => keep.includes(i)); }
-const accountIds = ["3ff7a20e-2884-42f2-896f-105be8ea4568", "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4", "8829896c-1428-4f06-96fb-d2c24f3d791c"];
+// ACCOUNTS=id,id,... picks other Flow accounts; AGENT=1 sends the batch through Flow's agent (its downloads work when the
+// standard path's media redirect answers HTTP 401, as on 2026-12-16/17)
+const accountIds = process.env.ACCOUNTS ? process.env.ACCOUNTS.split(",") : ["3ff7a20e-2884-42f2-896f-105be8ea4568", "a6d0b7d3-89f6-4cc3-855d-cfd5983064f4", "8829896c-1428-4f06-96fb-d2c24f3d791c"];
 fs.mkdirSync(outDir, { recursive: true });
 const ws = new WebSocket("ws://127.0.0.1:8787/ws");
 let done = false; const res = [];
@@ -113,7 +115,7 @@ ws.on("message", d => { let m; try { m = JSON.parse(String(d)); } catch { return
 await new Promise((r, j) => { ws.on("open", r); ws.on("error", j); });
 ws.send(JSON.stringify({ type: "GENERATE", prompts: prompts.join("\n"), accountIds, settings: {
   mediaKind: "image", model: "BELUGA", aspectRatio: (kind === "bg" || kind === "garden" || kind === "farm" || kind === "places") ? "IMAGE_ASPECT_RATIO_LANDSCAPE" : (kind === "props" || kind === "ep1props" || kind === "hands" || kind === "ep34props" || kind === "propsfile" || kind === "photos") ? "IMAGE_ASPECT_RATIO_SQUARE" : "IMAGE_ASPECT_RATIO_PORTRAIT",
-  imageCount: process.env.IMG_COUNT ? Number(process.env.IMG_COUNT) : ((kind === "ep1props" || kind === "ep34props" || kind === "propsfile" || kind === "photos") ? 1 : 2), autoDownload: true, ...(kind === "side" && !process.env.NOREF ? { referenceImages: [path.resolve("..", "cartoon2d", "cast", process.env.CHAR, "source.png")] } : {}), outputDir: outDir, folder: kind, generationMode: "rpc", delayMin: 2, delayMax: 4, refreshFrequency: 50 } }));
+  imageCount: process.env.IMG_COUNT ? Number(process.env.IMG_COUNT) : ((kind === "ep1props" || kind === "ep34props" || kind === "propsfile" || kind === "photos") ? 1 : 2), autoDownload: true, ...(process.env.AGENT ? { generationMode: "agent" } : {}), ...(kind === "side" && !process.env.NOREF ? { referenceImages: [path.resolve("..", "cartoon2d", "cast", process.env.CHAR, "source.png")] } : {}), outputDir: outDir, folder: kind, generationMode: "rpc", delayMin: 2, delayMax: 4, refreshFrequency: 50 } }));
 const deadline = Date.now() + 10 * 60 * 1000;
 while (!done && Date.now() < deadline) await new Promise(r => setTimeout(r, 1000));
 fs.writeFileSync(path.join(outDir, `${kind}_results.json`), JSON.stringify(res, null, 1));

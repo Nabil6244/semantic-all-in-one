@@ -154,6 +154,8 @@ def load(story_path):
             names.add(ln["give"]["pic"])
     names |= games.pics(tl)
     names |= {ln["find"]["pic"] for ln in tl["lines"] if ln.get("find")}
+    names |= {ln["guess"]["pic"] for ln in tl["lines"] if ln.get("guess")}
+    names |= {ln["sort"]["pic"] for ln in tl["lines"] if ln.get("sort")}
     if (G["story"].get("goal") or {}).get("pic"):            # the goal counter's own picture (it may be a family name,
         names.add(G["story"]["goal"]["pic"])                 # e.g. "piglet" for piglet_red, piglet_blue, ...)
     G["pics"] = {}
@@ -393,7 +395,8 @@ def plan():
         if ln.get("title"):
             G["titles"].append({"t0": ln["start"], "t1": ln["start"] + 2.6, "text": ln["title"], "kind": "title"})
         if ln.get("endcard"):
-            G["titles"].append({"t0": ln["end"] + 0.3, "t1": total, "text": ln["endcard"], "kind": "end"})
+            ec = ln["endcard"] if isinstance(ln["endcard"], str) else G["story"].get("endcard_text", "Bye bye!\nSee you next time!")
+            G["titles"].append({"t0": ln["end"] + 0.3, "t1": total, "text": ec, "kind": "end"})
 
 
 def x_at(who, t):
@@ -1467,7 +1470,10 @@ def fit_hands(k, t0, t1, who, w, cx, cy):
 @lru_cache(maxsize=64)
 def card_img(text, size):
     colours = {"PINK": (255, 105, 180), "BLUE": (40, 120, 230), "RED": (230, 60, 60), "YELLOW": (250, 200, 20),
-               "GREEN": (60, 180, 80), "PURPLE": (150, 80, 210), "ORANGE": (255, 140, 30)}
+               "GREEN": (60, 180, 80), "PURPLE": (150, 80, 210), "ORANGE": (255, 140, 30),
+               "ROJO": (230, 60, 60), "ROJA": (230, 60, 60), "AZUL": (40, 120, 230), "AMARILLO": (250, 200, 20),
+               "AMARILLA": (250, 200, 20), "VERDE": (60, 180, 80), "MORADO": (150, 80, 210), "NARANJA": (255, 140, 30),
+               "ROSA": (255, 105, 180)}
     nums = [(255, 90, 90), (255, 165, 40), (60, 190, 90), (60, 150, 240), (170, 90, 230)]
     col = colours.get(text) or (nums[(int(text) - 1) % 5] if text.isdigit() else (255, 150, 40))
     font = ImageFont.truetype(FONT, int(size * (0.62 if text.isdigit() else 0.34)))
@@ -1619,7 +1625,7 @@ def draw_cards(frame, t, cam):
             k_ = max(i for i, s_ in enumerate(G["shots"]) if s_[0] <= t)            # this shot's part of the card's time
             s_end = G["shots"][k_ + 1][0] if k_ + 1 < len(G["shots"]) else G["tl"]["total"]
             ex = hand_boxes(max(t, cd["t0"]), min(cd["t1"], s_end))
-            for f_ in (1.0, 0.85, 0.7, 0.58, 0.5):
+            for f_ in (1.0, 0.85, 0.72):                  # never smaller than this: a tiny card reads as a placeholder
                 im_ = framed_pic(cd["pic"], int(CARD_H * f_)) if "pic" in cd else card_img(cd["text"], int(WORD_H * f_))
                 x_, y_, ok_ = card_spot(max(t, cd["t0"]), cam, im_.height, im_.width, tuple(taken), tuple(ex))
                 if ok_:
@@ -1898,6 +1904,8 @@ def title_text(text):
     """Title-card words on one clean line: never a word split with a hyphen ("Bath-\nroom!" -> "Bathroom!"); a long
     title breaks only between words."""
     import re
+    if "\u00a0" in text:                               # no-break spaces: the caller wants exactly one line
+        return text
     t = re.sub(r"-\s*\n\s*", "", text)
     t = re.sub(r"\s+", " ", t.replace("\n", " ")).strip()
     if len(t) > 16 and " " in t:                      # two balanced lines, split at the space nearest the middle
@@ -2424,16 +2432,24 @@ def compose(t, place_name):
             fx.screen_fx(frame, kind, t - s0, dur, seed)
     G["_title_boxes"] = [(OUT_W * 0.17, 0, OUT_W * 0.83, OUT_H * 0.36) for tt in G["titles"]
                          if tt["kind"] == "title" and tt["t0"] - 0.2 <= t <= tt["t1"]]
-    draw_cards(frame, t, cam)
-    draw_titles(frame, t)
-    draw_goal(frame, t)
+    gs = guess_stage(t) or sort_stage(t)
+    if gs is not None and gs[1] >= 0.999:
+        frame = gs[0]                                  # the guess stage is the whole picture
+    else:
+        draw_cards(frame, t, cam)
+        draw_titles(frame, t)
+        draw_goal(frame, t)
+        if gs is not None:                             # cross-fade into / out of the guess stage
+            frame = Image.blend(frame, gs[0], gs[1])
     for tu in gm.get("turn", []):
         if tu["t0"] <= t <= tu["t1"]:
-            b = badge("Your turn!", (60, 150, 240))
+            b = badge(G["story"].get("turn_text", "Your turn!"), (60, 150, 240))
             pop = smooth((t - tu["t0"]) / 0.25) * (1 + 0.05 * math.sin(2 * math.pi * 1.6 * t))
             bb = b.resize((max(1, int(b.width * pop)), max(1, int(b.height * pop))), Image.BICUBIC)
-            frame.alpha_composite(bb, (int(OUT_W / 2 - bb.width / 2), int(OUT_H * 0.06)))
-            story_fx.countdown(frame, t, tu["t0"], tu["t1"], OUT_W / 2, int(OUT_H * 0.06) + bb.height + 70)
+            # on a guess / sort stage the top holds the question ribbon: the badge goes to the left side instead
+            bx_, by_ = (OUT_W * 0.15, OUT_H * 0.3) if gs is not None else (OUT_W / 2, OUT_H * 0.06)
+            frame.alpha_composite(bb, (int(bx_ - bb.width / 2), int(by_)))
+            story_fx.countdown(frame, t, tu["t0"], tu["t1"], bx_, int(by_) + bb.height + 70)
     for s0, s1, sg in G.get("signs", []):               # "Sign: more" badge with an open hand, bottom left
         if s0 <= t <= s1:
             story_fx.sign_badge(frame, sg, smooth((t - s0) / 0.25) * (1 - smooth((t - s1 + 0.25) / 0.25)),
@@ -2480,6 +2496,301 @@ def hook_badge():
 
 
 @lru_cache(maxsize=8)
+# ------------------------------------------------------------------ guess the animal: mystery silhouette -> countdown -> reveal
+# A line with "guess": {"pic": "cow", "name": "Cow", "phase": "listen" | "count" | "reveal"} puts the whole screen on the
+# guess stage: the place's own backdrop (soft, lit from the middle), the animal as a dark silhouette in the centre that
+# wiggles while its real sound plays (sound rings and "?" marks), a 3-2-1 countdown badge over the "count" line, then a
+# white burst, the silhouette pops into the full-colour animal with sparkles and its name ribbon (the "reveal" line).
+@lru_cache(maxsize=8)
+def guess_backdrop(bg_id):
+    bg = G["_bg_by_id"][bg_id]
+    im = bg.convert("RGB").resize((OUT_W, OUT_H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(5))
+    im = Image.blend(im, Image.new("RGB", im.size, (255, 248, 230)), 0.22)
+    yy, xx = np.mgrid[0:OUT_H, 0:OUT_W]
+    r = np.hypot((xx - OUT_W / 2) / (OUT_W * 0.42), (yy - OUT_H * 0.47) / (OUT_H * 0.5))
+    light = np.clip(1.25 - 0.45 * r, 0.72, 1.18)[:, :, None]            # a soft spotlight on the middle
+    arr = np.clip(np.asarray(im, np.float32) * light, 0, 255).astype(np.uint8)
+    return Image.fromarray(arr).convert("RGBA")
+
+
+@lru_cache(maxsize=32)
+def guess_art(name, h):
+    """(colour, silhouette) of the animal at height h; the silhouette is the animal's own shape filled night blue, with
+    a thin light rim so it reads on any backdrop."""
+    pic = G["pics"][name]
+    bb = pic.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
+    pic = pic.crop(bb) if bb else pic
+    col = pic.resize((max(1, int(pic.width * h / pic.height)), h), Image.LANCZOS)
+    a = col.getchannel("A").point(lambda v: 255 if v > 110 else int(v * 2.2))   # the sticker's white outline stays out
+    a = a.filter(ImageFilter.MinFilter(9))                                 # (the white cut line round the sticker)
+    sil = Image.new("RGBA", col.size, (34, 28, 62, 0))
+    sil.putalpha(a)
+    rim = Image.new("RGBA", col.size, (255, 255, 255, 0))
+    rim.putalpha(a.filter(ImageFilter.MaxFilter(7)).point(lambda v: int(v * 0.55)))
+    out = Image.new("RGBA", (col.width + 40, col.height + 40), (0, 0, 0, 0))
+    out.alpha_composite(rim, (20, 20)); out.alpha_composite(sil, (20, 20))
+    pad = Image.new("RGBA", out.size, (0, 0, 0, 0)); pad.alpha_composite(col, (20, 20))
+    return pad, out
+
+
+@lru_cache(maxsize=16)
+def count_badge(n, size):
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([10, 18, size - 6, size - 2], fill=(60, 25, 10, 90))
+    d.ellipse([4, 4, size - 12, size - 12], fill=(255, 255, 255, 255), outline=LINE + (255,), width=6)
+    col = {3: (255, 90, 80), 2: (255, 165, 30), 1: (60, 185, 85)}[n]
+    d.ellipse([22, 22, size - 30, size - 30], fill=col + (255,))
+    font = ImageFont.truetype(FONT, int(size * 0.52))
+    c = ((size - 8) / 2, (size - 8) / 2 + size * 0.02)
+    d.text(c, str(n), font=font, anchor="mm", fill=(255, 255, 255, 255), stroke_width=int(size * 0.035), stroke_fill=LINE + (255,))
+    return im
+
+
+def guess_stage(t):
+    """The guess stage frame at t, or None. Consecutive lines with the same animal make one stage."""
+    gl = G.get("_guess")
+    if gl is None:
+        gl = G["_guess"] = []
+        prev = None
+        for ln in G["tl"]["lines"]:
+            g_ = ln.get("guess")
+            if not g_:
+                prev = None
+                continue
+            # back-to-back lines on the same animal are one stage, whatever the pause between them (the sound plays there)
+            if gl and prev == g_["pic"]:
+                gl[-1]["t1"] = ln["end"] + 0.35
+            else:
+                gl.append({"pic": g_["pic"], "name": g_.get("name", g_["pic"]), "t0": ln["start"] - 0.35,
+                           "t1": ln["end"] + 0.35, "count": None, "reveal": None, "listen": ln["start"]})
+            if g_.get("phase") == "count":
+                gl[-1]["count"] = (ln["start"], ln["end"])
+            if g_.get("phase") == "reveal":
+                gl[-1]["reveal"] = ln["start"]
+            prev = g_["pic"]
+    st = next((g for g in gl if g["t0"] <= t <= g["t1"]), None)
+    if st is None:
+        return None
+    bid = id(G["bg"])
+    G.setdefault("_bg_by_id", {})[bid] = G["bg"]
+    frame = guess_backdrop(bid).copy()
+    H = 560
+    col, sil = guess_art(st["pic"], H)
+    a = t - st["t0"]
+    rv = st["reveal"]
+    shown = rv is not None and t >= rv
+    # entrance: the mystery shape rises in; the whole stage fades out at its end
+    s = (0.6 + 0.4 * smooth(a / 0.35))
+    if shown:
+        q = (t - rv) / 0.45
+        s *= 1 + 0.16 * math.sin(math.pi * min(1, max(0, q)))                 # the reveal pop
+        wig = 0.0
+    else:
+        wig = 3.2 * math.sin(2 * math.pi * 1.3 * a)                          # a curious little wiggle
+        s *= 1 + 0.025 * math.sin(2 * math.pi * 0.9 * a)
+    cx, cy = OUT_W / 2, OUT_H * 0.53
+    def put(img, alpha=1.0):
+        im = img.resize((max(1, int(img.width * s)), max(1, int(img.height * s))), Image.BICUBIC).rotate(wig, Image.BICUBIC, expand=True)
+        if alpha < 1:
+            im.putalpha(im.getchannel("A").point(lambda v: int(v * alpha)))
+        frame.alpha_composite(im, (int(cx - im.width / 2), int(cy - im.height / 2)))
+    if shown and t - rv < 0.6:                                                # the white burst behind the animal
+        q = (t - rv) / 0.6
+        burst = Image.new("RGBA", frame.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(burst)
+        for i in range(16):
+            ang = 2 * math.pi * i / 16 + q * 0.6
+            r0, r1 = 120 + 300 * q, 380 + 700 * q
+            w_ = 0.09
+            pts = [(cx + r0 * math.cos(ang - w_), cy + r0 * math.sin(ang - w_)), (cx + r1 * math.cos(ang), cy + r1 * math.sin(ang)),
+                   (cx + r0 * math.cos(ang + w_), cy + r0 * math.sin(ang + w_))]
+            d.polygon(pts, fill=(255, 250, 200, int(200 * (1 - q))))
+        d.ellipse([cx - 380, cy - 380, cx + 380, cy + 380], fill=(255, 255, 255, int(170 * (1 - q))))
+        frame.alpha_composite(burst.filter(ImageFilter.GaussianBlur(6)))
+    if shown:
+        mix_ = smooth((t - rv) / 0.3)
+        if mix_ < 1:
+            put(sil, 1 - mix_)
+        put(col, mix_)
+        fx.sparkles(frame, (cx - H * 0.6, cy - H * 0.6, cx + H * 0.6, cy + H * 0.6), t, hash(st["pic"]) % 991)
+        nm = title_img(st["name"] + "!", "sub")
+        q = smooth((t - rv - 0.25) / 0.3)
+        if q > 0.01:
+            k = min(1.0, OUT_W * 0.5 / nm.width) * (0.6 + 0.4 * q + 0.08 * math.sin(math.pi * min(1, q)))
+            im = nm.resize((max(1, int(nm.width * k)), max(1, int(nm.height * k))), Image.BICUBIC)
+            im.putalpha(im.getchannel("A").point(lambda v: int(v * q)))
+            frame.alpha_composite(im, (int(cx - im.width / 2), int(OUT_H * 0.86 - im.height / 2)))
+    else:
+        put(sil)
+        # sound rings from the mystery animal, and bouncing question marks
+        d = ImageDraw.Draw(frame)
+        for side in (-1, 1):
+            for k_ in range(3):
+                ph = ((a * 0.9 + k_ / 3) % 1.0)
+                r = 60 + 150 * ph
+                x_ = cx + side * (H * 0.48 + 40)
+                al = int(230 * (1 - ph))
+                box = [x_ - r, cy - 70 - r, x_ + r, cy - 70 + r]
+                d.arc(box, -50 if side > 0 else 130, 50 if side > 0 else 230, fill=(255, 255, 255, al), width=12)
+        qf = ImageFont.truetype(FONT, 150)
+        for i, (qx, qy) in enumerate(((cx - 520, OUT_H * 0.22), (cx + 520, OUT_H * 0.2), (cx - 610, OUT_H * 0.7))):
+            bob = 22 * math.sin(2 * math.pi * 0.8 * a + i * 1.9)
+            col_ = TITLE_COLS[(i * 2) % len(TITLE_COLS)]
+            d.text((qx, qy + bob), "?", font=qf, anchor="mm", fill=col_ + (255,), stroke_width=9, stroke_fill=(255, 255, 255, 255))
+        top = title_img(G["story"].get("guess_ask", "Who's that animal?").replace(" ", "\u00a0"), "sub")   # one line
+        k = min(0.62, OUT_W * 0.52 / top.width)
+        im = top.resize((int(top.width * k), int(top.height * k)), Image.BICUBIC)
+        frame.alpha_composite(im, (int(cx - im.width / 2), int(OUT_H * 0.085 - im.height / 2 + 14)))
+        if st["count"] and st["count"][0] - 0.1 <= t <= st["count"][1] + 0.3:
+            c0, c1 = st["count"]
+            third = max(0.6, (c1 - c0) / 3)
+            n = 3 - min(2, int(max(0, t - c0) / third))
+            q = ((t - c0) % third) / 0.25
+            sz = 300
+            b = count_badge(n, sz)
+            k = 1 + 0.3 * (1 - smooth(min(1, q)))                              # each number lands with a pop
+            im = b.resize((int(sz * k), int(sz * k)), Image.BICUBIC)
+            frame.alpha_composite(im, (int(OUT_W * 0.79 - im.width / 2), int(OUT_H * 0.62 - im.height / 2)))
+    fade = min(smooth((t - st["t0"]) / 0.3), smooth((st["t1"] - t) / 0.3))
+    return frame, fade
+
+
+# ------------------------------------------------------------------ sort the colours: baskets + an object that flies in
+# A line with "sort": {"pic": "apple", "color": "red", "phase": "show" | "drop"} puts the screen on the sorting stage: the
+# place's soft backdrop, the colour baskets along the bottom (render json "sort_bins": [{"color": "red", "label": "ROJO",
+# "rgb": [230, 60, 60]}, ...]) holding everything sorted so far, the object big in the middle (bobbing, sparkle ring), and on
+# the "drop" line it hops up and flies in an arc into its basket, which bounces with sparkles.
+@lru_cache(maxsize=16)
+def bin_img(rgb, label, w, h):
+    rgb = tuple(rgb)
+    im = Image.new("RGBA", (w + 40, h + 60), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    dark = tuple(int(v * 0.62) for v in rgb)
+    light = tuple(min(255, int(v + (255 - v) * 0.45)) for v in rgb)
+    top, bot = 30, h + 30
+    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).ellipse([20, bot - 10, w + 20, bot + 24], fill=(40, 20, 5, 90))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(8)))
+    d.polygon([(20, top + 20), (w + 20, top + 20), (w - 4, bot), (44, bot)], fill=LINE + (255,))
+    d.polygon([(26, top + 22), (w + 14, top + 22), (w - 8, bot - 6), (48, bot - 6)], fill=rgb + (255,))
+    for k in range(1, 4):                              # basket weave stripes
+        y = top + 22 + k * (bot - top - 28) / 4
+        x_in = 26 + (22 * (y - top - 22) / (bot - top - 28))
+        d.line([(x_in + 4, y), (w + 14 - (x_in - 26) - 4, y)], fill=dark + (255,), width=6)
+    d.rounded_rectangle([8, top, w + 32, top + 34], radius=17, fill=light + (255,), outline=LINE + (255,), width=5)
+    font = ImageFont.truetype(FONT, int(h * 0.22))
+    d.text(((w + 40) / 2, top + 22 + (bot - top) * 0.52), label, font=font, anchor="mm", fill=(255, 255, 255, 255),
+           stroke_width=6, stroke_fill=dark + (255,))
+    return im
+
+
+def sort_stage(t):
+    """The sorting stage at t, or None: (frame, fade)."""
+    bins = G["story"].get("sort_bins") or []
+    sl = G.get("_sort")
+    if sl is None:
+        sl = G["_sort"] = []
+        prev = None
+        for ln in G["tl"]["lines"]:
+            s_ = ln.get("sort")
+            if not s_:
+                prev = None
+                continue
+            if sl and prev == s_["pic"]:
+                sl[-1]["t1"] = ln["end"] + 0.4
+            else:
+                sl.append({"pic": s_["pic"], "color": s_["color"], "t0": ln["start"] - 0.35, "t1": ln["end"] + 0.4,
+                           "drop": None, "bins": s_.get("bins")})
+            if s_.get("phase") == "drop":
+                sl[-1]["drop"] = ln["start"]
+            prev = s_["pic"]
+    st = next((g for g in sl if g["t0"] <= t <= g["t1"]), None)
+    if st is None or not bins:
+        return None
+    if st.get("bins"):                                  # this round's baskets only (e.g. red + yellow first)
+        bins = [b for b in bins if b["color"] in st["bins"]]
+    bid = id(G["bg"])
+    G.setdefault("_bg_by_id", {})[bid] = G["bg"]
+    frame = guess_backdrop(bid).copy()
+    n = len(bins)
+    bw = min(440, int(OUT_W * 0.84 / n) - 30)
+    bh = int(bw * 0.62)
+    xs = [OUT_W / 2 + (i - (n - 1) / 2) * (bw + 40) for i in range(n)]
+    by = OUT_H - 28 - bh                               # basket top
+    FLY, HOP = 0.75, 0.45
+    land = {}
+    for g in sl:                                        # what is in each basket at t
+        if g["drop"] is not None and t >= g["drop"] + HOP + FLY:
+            land.setdefault(g["color"], []).append(g)
+    a = t - st["t0"]
+    for i, b in enumerate(bins):
+        img = bin_img(tuple(b["rgb"]), b["label"], bw, bh)
+        bounce = 0.0
+        for g in land.get(b["color"], []):
+            q = t - (g["drop"] + HOP + FLY)
+            if q < 0.5:
+                bounce = max(bounce, math.sin(math.pi * q / 0.5) * (1 - q / 0.5))
+        sc = 1 + 0.1 * bounce
+        # the things sorted so far peek out of the top
+        items = land.get(b["color"], [])
+        for k, g in enumerate(items[-4:]):
+            pic = G["pics"][g["pic"]]
+            bb_ = pic.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
+            pic = pic.crop(bb_) if bb_ else pic
+            ph = int(bh * 0.78)
+            pim = pic.resize((max(1, int(pic.width * ph / pic.height)), ph), Image.LANCZOS)
+            m_ = min(4, len(items))
+            off = (k - (m_ - 1) / 2) * bw * (0.24 if m_ > 2 else 0.3)
+            frame.alpha_composite(pim, (int(xs[i] + off - pim.width / 2), int(by + 40 - ph * 0.72 - bounce * 20)))
+        im = img.resize((int(img.width * sc), int(img.height * sc)), Image.BICUBIC) if sc != 1 else img
+        frame.alpha_composite(im, (int(xs[i] - im.width / 2), int(by - 30 - (im.height - img.height))))
+        if bounce > 0.05:
+            fx.sparkles(frame, (xs[i] - bw / 2, by - 80, xs[i] + bw / 2, by + 40), t, i * 97 + int(t))
+    # the object
+    tgt = next((i for i, b in enumerate(bins) if b["color"] == st["color"]), 0)
+    H = 380
+    pic = G["pics"][st["pic"]]
+    bb = pic.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
+    pic = pic.crop(bb) if bb else pic
+    cx, cy = OUT_W / 2, OUT_H * 0.36
+    s_ = 0.55 + 0.45 * smooth(a / 0.35) + (0.12 * math.sin(math.pi * min(1, a / 0.35)) if a < 0.35 else 0)
+    x, y = cx, cy + 10 * math.sin(2 * math.pi * 0.7 * a)
+    rot = 4 * math.sin(2 * math.pi * 0.5 * a)
+    dr = st["drop"]
+    if dr is not None and t >= dr:
+        q = t - dr
+        if q < HOP:                                    # a happy hop first
+            y -= 60 * math.sin(math.pi * q / HOP)
+        else:
+            f = min(1.0, (q - HOP) / FLY)
+            e = f * f * (3 - 2 * f)
+            x = cx + (xs[tgt] - cx) * e
+            y = cy + ((by + 10) - cy) * e - 260 * math.sin(math.pi * f)
+            s_ *= 1 - 0.62 * e
+            rot = 360 * e
+            if f >= 1.0:
+                s_ = 0
+    if s_ > 0.02:
+        if dr is None or t < dr:                       # a soft glow ring behind it
+            ring = Image.new("RGBA", frame.size, (0, 0, 0, 0))
+            rr = H * 0.62
+            ImageDraw.Draw(ring).ellipse([x - rr, y - rr, x + rr, y + rr], fill=(255, 255, 240, 150))
+            frame.alpha_composite(ring.filter(ImageFilter.GaussianBlur(30)))
+            fx.sparkles(frame, (x - rr, y - rr, x + rr, y + rr), t, hash(st["pic"]) % 997)
+        h = max(1, int(H * s_))
+        im = pic.resize((max(1, int(pic.width * h / pic.height)), h), Image.LANCZOS).rotate(rot, Image.BICUBIC, expand=True)
+        frame.alpha_composite(im, (int(x - im.width / 2), int(y - im.height / 2)))
+    ask = G["story"].get("sort_ask")
+    if ask and (dr is None or t < dr + HOP):
+        top = title_img(ask.replace(" ", "\u00a0"), "sub")
+        k = min(0.6, OUT_W * 0.5 / top.width)
+        im = top.resize((int(top.width * k), int(top.height * k)), Image.BICUBIC)
+        frame.alpha_composite(im, (int(OUT_W / 2 - im.width / 2), int(OUT_H * 0.075 - im.height / 2 + 14)))
+    fade = min(smooth((t - st["t0"]) / 0.3), smooth((st["t1"] - t) / 0.3))
+    return frame, fade
+
+
 def badge(text, ink):
     font = ImageFont.truetype(FONT, 64)
     w = int(font.getlength(text)) + 90

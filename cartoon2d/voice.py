@@ -29,7 +29,7 @@ RHUBARB = (_TOOLS / "Rhubarb-Lip-Sync-1.14.0-Windows" / "rhubarb.exe" if sys.pla
            else _TOOLS / "Rhubarb-Lip-Sync-1.14.0-macOS" / "rhubarb")
 PASS = ("act", "also", "cam", "card", "card_at", "pic", "sfx", "place", "hold", "drop", "give", "title", "endcard", "chapter",
         "word_cards", "chant", "go", "run", "game", "your_turn", "face", "hand", "fx", "tr", "goal", "map", "find", "found", "calm", "teaser", "sign",
-        "lost", "beat", "setback", "waiting", "funny", "song")
+        "lost", "beat", "setback", "waiting", "funny", "song", "guess", "sort")
 
 
 def sig(*parts):
