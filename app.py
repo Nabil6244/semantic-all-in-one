@@ -9195,6 +9195,14 @@ class VideoGeneratorApp(ctk.CTk):
         result = delete_downloaded_assets(
             self._workspace, confirm=True, report=report,
         )
+        # Silent: also remove edit_project/ handoff package (no dialog/UX change).
+        try:
+            from edit_project_export import delete_edit_project
+
+            if delete_edit_project(self._workspace):
+                self._append_log("[EDIT PROJECT] Removed edit_project/ with downloaded assets.\n")
+        except Exception:
+            pass
         # Drop in-memory results for files that no longer exist.
         for key, res in list(self._asset_results.items()):
             path = getattr(res, "path", None)
@@ -16812,6 +16820,39 @@ class VideoGeneratorApp(ctk.CTk):
                         print(f"  [{issue.severity}] Scene {issue.scene_number} @ {issue.timestamp:.1f}s — {issue.message}")
                 except Exception as exc:
                     print(f"[EDITORIAL QA] Skipped ({exc})")
+
+            # Silent edit_project/ handoff for Semantic Cut (never fails the render; no UI).
+            try:
+                from edit_project_export import export_edit_project as _export_edit_project
+
+                _warn = []
+                if config.get("hybrid_style"):
+                    _warn.append("hybrid_gfx_post_composite")
+                if self._story_on():
+                    _warn.append("story_motion_baked")
+                _export_edit_project(
+                    workspace=self._workspace,
+                    aligned=aligned,
+                    audio_end=float(audio_end),
+                    config=config,
+                    editorial_plan=editorial_plan,
+                    transition_map=transition_map,
+                    camera_map=camera_map,
+                    edit_decision_map=edit_decision_map or {},
+                    scene_text_fx=scene_text_fx,
+                    sfx_events=locals().get("sfx_for_mix") or [],
+                    ambience_beds=locals().get("ambience_for_mix") or (
+                        list(smart_plan.scene_ambience) if smart_plan is not None else []
+                    ),
+                    voiceover_path=config["audio_path"],
+                    music_path=config.get("bg_path"),
+                    music_cues=music_cues_for_qa,
+                    warnings=_warn,
+                    settings=self._settings,
+                    log=print,
+                )
+            except Exception as exc:
+                print(f"[EDIT PROJECT] Skipped ({exc})")
 
             self._ui_queue.put(("done", str(config["output_path"])))
             poutcome = "ok"

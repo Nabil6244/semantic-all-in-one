@@ -97,6 +97,7 @@ class ProjectWorkspace:
         self.state_dir = self.root / "state"
         self.final_dir = self.root / "final"
         self.tmp_dir = self.root / "tmp"
+        self.edit_project_dir = self.root / "edit_project"
 
     @property
     def csv_path(self) -> Path:

@@ -318,6 +318,15 @@ def delete_downloaded_assets(
         except OSError:
             pass
 
+    # Silent: drop Semantic Cut handoff package with the same cleanup Yes
+    # (no dialog/UX change). Never fails the asset cleanup.
+    try:
+        from edit_project_export import delete_edit_project
+
+        delete_edit_project(workspace)
+    except Exception:
+        pass
+
     return DeleteDownloadedResult(
         deleted=deleted,
         failed=failed,
