@@ -52,13 +52,9 @@ def make(requests: Dict[str, str], out_dir: Path, log: Callable[[str], None] = p
         return done
     s = _settings()
     fs = dict(s.get("flow_settings") or {})
-    agent = bool(s.get("flow_agent_images"))
+    agent = bool(s.get("flow_agent_images", True))   # default on, every signed-in account
     fs["generationMode"] = "agent" if agent else ("ui" if s.get("flow_ui_mode", True) else "rpc")
     accounts = None
-    if agent:
-        prof = next((p for p in s.get("video_profiles") or [] if p.get("id") == s.get("default_video_profile_id")), None) or \
-            ((s.get("video_profiles") or [None])[0])
-        accounts = (prof or {}).get("account_ids") or None
     em = shared_or_new(log=log)
     em.ensure_running()
     fp = FlowProvider(em, media_kind="image", account_ids=accounts, flow_settings=fs)

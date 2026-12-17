@@ -26,15 +26,18 @@ from ch3 import Episode, MOLLY, NIA, POPPY, TOBI, ROSIE, FIZZ, PIP, DOT  # noqa:
 
 BG = "cartoon2d/art/bg/{}.png"
 SONGS = "toddler_find5/video03_potty/songs/"
+# the title promises "Potty Song, Brush Your Teeth & Wash Hands": the first potty scene and the first real song land in
+# the first 90 s (owner audit 2026-12-16: they came at 2:00 / 10:00 before). scene_guard checks it.
 ep = Episode("find5_ep03_potty", goal=("goldstar", 5), music="sunny", hero=TOBI, giver="find5_chart", host=MOLLY,
-             learn=["potty", "wash", "hands", "big kid", "brave"])
+             learn=["potty", "wash", "hands", "big kid", "brave"],
+             promise={"kind": "bathroom", "song": True, "within": 90})
 ep.place("bedroom", BG.format("find5e3_bedroom"), [MOLLY, TOBI, ROSIE, DOT, FIZZ])
 ep.place("bathroom", BG.format("find5e3_bathroom"), [MOLLY, TOBI, ROSIE, POPPY])
 ep.place("kitchen", BG.format("find5e3_kitchen"), [MOLLY, TOBI, NIA, DOT, FIZZ])
 ep.place("playroom", BG.format("find5e3_playroom"), [MOLLY, TOBI, ROSIE, PIP, DOT])
 ep.place("garden", BG.format("find5e3_garden"), [MOLLY, TOBI, NIA, FIZZ, PIP])
 ep.place("playground", BG.format("find5e3_playground"), [MOLLY, TOBI, ROSIE], rides={ROSIE: "swing"})
-ep.place("parkloo", BG.format("find5e3_parkloo"), [MOLLY, TOBI, DOT, FIZZ])
+ep.place("parkloo", BG.format("find5e3_parkbathroom"), [MOLLY, TOBI, DOT, FIZZ])
 ep.place("home", BG.format("find5e3_bedtime"), [MOLLY, TOBI, ROSIE, DOT, FIZZ], music="calm")
 say, ask, found = ep.say, ep.ask, ep.found
 KIDS = [TOBI, ROSIE]
@@ -57,48 +60,22 @@ def song(place, file, lyrics, bpm, act="dance", who=None, **k):
         your_turn=True, gap_after=0.8, **k)                 # singing along is the child's turn
 
 
-# 1 ---------------------------------------------------------------- cold open: the goal, the hero, the fear (bedroom)
+# 1 ---------------------------------------------------------------- cold open: the goal, the hero, the fear -> potty at once
 say(TOBI, "Wake up, wake up! It's my Big Kid Day!", act="jump", place="bedroom", cam="kids", sfx="whoosh",
     pic="goldstar", chapter="Big Kid Day")
 say(MOLLY, "Five gold stars are hiding at home and in the park. Let's find all five for Tobi's sticker chart!",
     act="open", cam="host", pic="find5_chart", goal=True)
-say(ROSIE, "Every star is for a big-kid habit! Like the potty, and washing hands!", act="point", cam="kids",
-    card="1 2 3 4 5")
-ep.want(TOBI, "I want to be a big kid! I want all five stars!", act="cheer")
-ep.want(TOBI, "But... the big toilet goes WHOOSH! It's so loud. I'm scared of it.", act="wobble",
+ep.want(TOBI, "I want to be a big kid! But... the big toilet goes WHOOSH! I'm scared of it.", act="wobble",
         face="surprised")
-say(MOLLY, "Lots of kids feel that way, Tobi. Being brave means trying, one little step at a time.", act="open",
-    cam="host", card="BRAVE")
-say([MOLLY, TOBI, ROSIE, DOT, FIZZ], "Big Kid Day! Let's go!", act="yay", also=everyone("bedroom", "yay"),
-    cam="group", title="Big Kid\nDay!", fx="confetti", sfx="success", gap_after=1.4)
-
-# 2 ---------------------------------------------------------------- hello song + names
-say(MOLLY, "Clap along with our hello song!", act="clap", also=everyone("bedroom", "clap"), cam="group",
-    your_turn=True, chapter="Hello song", gap_after=0.4)
-say([MOLLY, TOBI, ROSIE, DOT, FIZZ], "Hello, hello, rise and shine! Big kid habits, one at a time!", chant=True,
-    act="dance", also=everyone("bedroom", "dance"), cam="group")
-say(MOLLY, "Hi friends! I'm Ms Molly!", act="wave", cam="host", gap_after=0.4)
-say(TOBI, "I'm Tobi! Today I'm a big kid!", act="jump", cam="kids")
-say(ROSIE, "I'm Rosie! I'm Tobi's helper!", act="giggle", cam="kids")
-say(DOT, "I'm Dot! Big dinosaurs have big habits! Rawr!", act="stomp", cam="cu:dot", sfx="boing")
-say(FIZZ, "And I'm Fizz! My big-kid habit is... napping! Zzz.", act="giggle", cam="cu:fizz", funny=True)
-ask(MOLLY, "Are you a big kid too? Stand up tall and say: I'm a big kid!", act="hands_up", cam="host",
-    card="BIG KID", gap_after=1.6)
-say(ROSIE, "First, big kids get dressed! Socks, then shoes!", act="point", cam="kids", pic="hat")
-ask(MOLLY, "Let's pretend! Pull on your socks. Now stamp into your shoes! Stamp, stamp!", act="stomp",
-    also=everyone("bedroom", "stomp"), cam="group", card="SHOES", gap_after=1.6)
-say(FIZZ, "Ta-da! I'm dressed! Oops, my sock is on my ear!", act="giggle", cam="cu:fizz", funny=True, sfx="boing")
-say(DOT, "Fizz! Socks go on your feet, silly!", act="laugh", cam="cu:dot")
 say(TOBI, "Oh! I need to go potty! Where's the first star?", act="hands_up", cam="kids", sfx="pop")
 
 # 3 ---------------------------------------------------------------- stop 1: bathroom (little potty + wash hands song)
 ep.arrive("bathroom", "The bathroom! Little potty, big toilet, and a sink!", "Bath-\nroom!")
 ep.stuck(POPPY, "There's the first gold star! It's stuck right on the little potty!", pic="goldstar", act="point",
-         at="back")
+         at="potty")
 ep.tries(TOBI, "The big toilet is too loud. But I'll try the little potty. It doesn't whoosh!", act="squat")
-ask(MOLLY, "Where do wee wee and poo poo go? In the potty! Can you say potty?", act="point", cam="host",
-    pic="find5_potty", card="POTTY", gap_after=1.6)
-say(MOLLY, "Good trying, Tobi! Take your time. Sit, and wait.", act="open", cam="host", pic="find5_potty")
+ask(MOLLY, "Wee wee and poo poo go in the potty! Can you say potty?", act="point", cam="host",
+    pic="find5_potty", card="POTTY", gap_after=1.2)
 say(TOBI, "I did a wee wee in the potty! I did it!", act="yay", cam="kids", sfx="sparkle")
 say(ROSIE, "Wipe, flush the little potty, and then... wash our hands!", act="point", cam="kids",
     pic="find5_toiletroll")
@@ -116,12 +93,18 @@ found(TOBI, "Clean hands! And the first GOLD STAR!", pic="goldstar", fx="stars")
 say(MOLLY, "One gold star for using the potty and washing hands!", act="cheer", also=everyone("bathroom", "cheer"),
     cam="group", card="1", sfx="success")
 ep.waiting("One star on the sticker chart! Four to go!", act="point")
-say(NIA, "Breakfast time! And something shiny is on top of the fridge!", act="point", cam="group")
+say(ROSIE, "I'm Rosie! I'm Tobi's helper! Breakfast time!", act="giggle", cam="kids")
 
 # 4 ---------------------------------------------------------------- stop 2: kitchen (star on the fridge, healthy food)
 ep.arrive("kitchen", "The kitchen! Yummy breakfast time!", "Break-\nfast!")
+say(MOLLY, "Clap along with our hello song!", act="clap", also=everyone("kitchen", "clap"), cam="group",
+    your_turn=True, chapter="Hello song", gap_after=0.4)
+say([MOLLY, TOBI, NIA, DOT, FIZZ], "Hello, hello, rise and shine! Big kid habits, one at a time!", chant=True,
+    act="dance", also=everyone("kitchen", "dance"), cam="group")
+say(DOT, "I'm Dot! Big dinosaurs have big habits! Rawr!", act="stomp", cam="cu:dot", sfx="boing")
+say(FIZZ, "And I'm Fizz! My big-kid habit is... napping! Zzz.", act="giggle", cam="cu:fizz", funny=True)
 ep.stuck(NIA, "The second gold star is way up on top of the fridge! Nobody can reach it!", pic="goldstar",
-         act="point", at="back")
+         act="point", at="fridge_top")
 say(DOT, "I'm tall! But not tall enough. I need a big breakfast to grow big and strong!", act="hands_up",
     cam="cu:dot")
 say(MOLLY, "Healthy food makes strong bodies. An apple is red and crunchy!", act="point", cam="host", pic="apple",
@@ -130,7 +113,7 @@ ask(MOLLY, "Can you take a big pretend bite? Crunch, crunch!", act="open", cam="
     gap_after=1.8)
 say(NIA, "And a banana! Catch, Fizz!", act="point", cam="group",
     game={"type": "throw", "from": NIA, "to": FIZZ, "pic": "banana", "bounces": 1})
-say(FIZZ, "Got it! Yellow banana! Yum! Hello? Hello? Oh, it's not a phone.", act="catch", cam="cu:fizz", sfx="pop",
+say(FIZZ, "Got it! Yellow banana! Yum! Hello? Hello? Oh, it's not a phone.", act="phone", cam="cu:fizz", sfx="pop",
     funny=True)
 say(NIA, "Fizz! You peel a banana, you don't call it!", act="laugh", cam="group")
 ask(MOLLY, "And a glass of water. Glug, glug, glug! Can you pretend to drink?", act="open", cam="host",
@@ -200,12 +183,14 @@ say(TOBI, "Me first! Me first!", act="jump", cam="kids")
 say(MOLLY, "Big kids take turns. Rosie is on the swing now. Then it's your turn, Tobi.", act="open", cam="host",
     card="TURNS")
 say(ROSIE, "Wheee! Swinging high! Your turn soon, Tobi!", act="giggle",
-    game={"type": "swing", "who": ROSIE, "lines": 8}, cam="group")
+    game={"type": "swing", "who": ROSIE, "lines": 3}, cam="group")
 ask(MOLLY, "Let's count Rosie's swings while we wait! One, two, three, four, five!", act="count", cam="host",
     card="5", gap_after=1.6)
 ask(MOLLY, "Swing high! Swing low! Reach up high, then crouch down low!", act="hands_up", also={TOBI: "hands_up"},
     cam="group", card="HIGH", gap_after=1.8)
-say(ROSIE, "Your turn now, Tobi! Thank you for waiting!", act="point", cam="kids")
+say(ROSIE, "Your turn now, Tobi! Thank you for waiting!", act="point", cam="group", go={ROSIE: TOBI})
+say(TOBI, "My turn! Wheee! Higher, higher! I can reach the tree!", act="giggle", cam="group",
+    game={"type": "swing", "who": TOBI, "frame": ROSIE, "lines": 2})
 found(TOBI, "I swung up high and grabbed it! The fourth GOLD STAR!", pic="goldstar", fx="stars")
 say(MOLLY, "Four gold stars! For taking turns!", act="cheer", also=everyone("playground", "cheer"), cam="group",
     card="4", sfx="success")
@@ -213,8 +198,8 @@ say(TOBI, "Uh oh. I need the potty again. But we're at the park. There's no litt
     cam="kids", face="surprised")
 
 # 8 ---------------------------------------------------------------- stop 6: the park bathroom (the BIG toilet)
-ep.arrive("parkloo", "The park bathroom. Only a big toilet in here.", "Park\nBathroom!", act="walk")
-ep.stuck(DOT, "Look! The last gold star is on the big toilet!", pic="goldstar", act="point", at="back")
+ep.arrive("parkloo", "The park bathroom. A big toilet in here!", "Park\nBathroom!", act="walk")
+ep.stuck(DOT, "Look! The last gold star is on the big toilet!", pic="goldstar", act="point", at="toilet")
 ep.waiting("This is the very last star for the chart!", who=TOBI, cam="kids")
 say(TOBI, "But the big toilet goes WHOOSH! I'm scared.", act="wobble", cam="kids")
 say(MOLLY, "Remember the little potty, Tobi? You tried, and you did it. A big toilet works the same way.",
@@ -232,7 +217,7 @@ song("parkloo", "song_b_potty.mp3",
 say(TOBI, "I sat on the big toilet. I did it! Now... I'll press the flush. Cover my ears!", act="hands_up",
     cam="kids")
 ask(MOLLY, "Cover your ears with Tobi! Ready? Whoosh!", act="hands_up", also=everyone("parkloo", "hands_up"),
-    cam="group", card="WHOOSH", gap_after=1.6, sfx="whoosh")
+    cam="group", card="WHOOSH", gap_after=1.6, sfx="flush")
 found(TOBI, "Bye bye, wee wee! And there's the fifth GOLD STAR!", pic="goldstar", fx="stars")
 ep.payoff(TOBI, "I used the big toilet! I'm not scared of the whoosh anymore! I'm a big kid!", act="yay",
           also=everyone("parkloo", "yay"), sfx="success")

@@ -21,7 +21,8 @@
     "lina": -0.4,
     "nia": 1.5499999999999998,
     "poppy": -0.7,
-    "pip": 1.8499999999999999
+    "pip": 1.8499999999999999,
+    "bobo": -1.0
    }
   },
   "bathroom": {
@@ -36,7 +37,8 @@
     "nia": 1.5499999999999998,
     "fizz": -0.7,
     "pip": 1.8499999999999999,
-    "dot": -1.0
+    "dot": -1.0,
+    "bobo": 2.15
    }
   },
   "kitchen": {
@@ -51,7 +53,8 @@
     "lina": -0.4,
     "poppy": 1.5499999999999998,
     "rosie": -0.7,
-    "pip": 1.8499999999999999
+    "pip": 1.8499999999999999,
+    "bobo": -1.0
    }
   },
   "playroom": {
@@ -66,7 +69,8 @@
     "lina": -0.4,
     "nia": 1.5499999999999998,
     "poppy": -0.7,
-    "fizz": 1.8499999999999999
+    "fizz": 1.8499999999999999,
+    "bobo": -1.0
    }
   },
   "garden": {
@@ -81,7 +85,8 @@
     "lina": -0.4,
     "poppy": 1.5499999999999998,
     "rosie": -0.7,
-    "dot": 1.8499999999999999
+    "dot": 1.8499999999999999,
+    "bobo": -1.0
    }
   },
   "playground": {
@@ -96,11 +101,12 @@
     "poppy": -0.7,
     "fizz": 1.8499999999999999,
     "pip": -1.0,
-    "dot": 2.15
+    "dot": 2.15,
+    "bobo": -1.2999999999999998
    }
   },
   "parkloo": {
-   "background": "cartoon2d/art/bg/find5e3_parkloo.png",
+   "background": "cartoon2d/art/bg/find5e3_parkbathroom.png",
    "floor_y": 0.9,
    "spots": {
     "molly": 0.1681,
@@ -111,7 +117,8 @@
     "nia": 1.5499999999999998,
     "poppy": -0.7,
     "rosie": 1.8499999999999999,
-    "pip": -1.0
+    "pip": -1.0,
+    "bobo": 2.15
    }
   },
   "home": {
@@ -126,7 +133,8 @@
     "lina": -0.4,
     "nia": 1.5499999999999998,
     "poppy": -0.7,
-    "pip": 1.8499999999999999
+    "pip": 1.8499999999999999,
+    "bobo": -1.0
    }
   }
  },
@@ -186,6 +194,12 @@
    "height": 0.52,
    "tilt": 0.6,
    "hold_side": "sl"
+  },
+  "bobo": {
+   "dir": "cartoon2d/cast/bobo",
+   "height": 0.56,
+   "tilt": 0.5,
+   "hold_side": "sr"
   }
  },
  "music": {
@@ -213,5 +227,11 @@
  "collection": false,
  "rules": {
   "max_stay": 240
+ },
+ "strict_places": true,
+ "promise": {
+  "kind": "bathroom",
+  "song": true,
+  "within": 90
  }
 }

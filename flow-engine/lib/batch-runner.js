@@ -427,6 +427,16 @@ export async function runBatchSlice({
         emit("PROMPT_RESULT", { index: idx[k], prompt: part[k], status: "done", mediaIds: [v.mediaId], path: v.path,
           submitted: true, unordered: true, batch: idx });
       });
+      if (!res.videos.length && res.diag?.outcome === "out_of_credits") {
+        // Nothing was made or billed: this clip and every later one go to the next account (the orchestrator also remembers
+        // this account as empty, so later runs skip it) instead of failing here and being sent back to this account again.
+        for (let j = i0; j < prompts.length; j++) {
+          reassign.push({ index: promptIndices[j], prompt: prompts[j], promptKey: promptKeys?.[j] ?? null, reason: "quota" });
+        }
+        emit("BATCH_PROGRESS", { index: idx[0], total: totalAbsolute, status: "waiting",
+          message: "This Flow account has no credits left — handing its clips to another account…", completed, failed });
+        break;
+      }
       for (let k = res.videos.length; k < part.length; k++) {
         const noCredits = res.diag?.outcome === "out_of_credits";
         const refused = res.diag?.refused;
@@ -437,10 +447,9 @@ export async function runBatchSlice({
         const notSent = noCredits || Boolean(err && err.notSent);
         failPrompt(idx[k], part[k], why, { submitted: !notSent, needsAction: !notSent, batch: idx });
       }
-      if (res.diag?.outcome === "out_of_credits") {      // the rest of this account's clips would fail the same way
+      if (res.diag?.outcome === "out_of_credits") {      // the rest of this account's clips would fail the same way: next account
         for (let j = i0 + AGENT_VIDEO_MAX; j < prompts.length; j++) {
-          failPrompt(promptIndices[j], prompts[j], "This Flow account has no credits left; nothing was sent",
-            { submitted: false, needsAction: false, batch: idx });
+          reassign.push({ index: promptIndices[j], prompt: prompts[j], promptKey: promptKeys?.[j] ?? null, reason: "quota" });
         }
         break;
       }
@@ -638,7 +647,9 @@ export async function runBatchSlice({
         }
 
         if (activeErr instanceof QuotaError) {
-          if (rateAttempt < quotaRetries.length) {
+          // Out of credits / user quota does not come back in a minute or two: no waiting on this account, hand it on now.
+          const hardQuota = mediaKind === "video" || /QUOTA_REACHED|CREDIT/i.test(activeErr.message || "");
+          if (!hardQuota && rateAttempt < quotaRetries.length) {
             life.resetRecoveryBudget();
             await waitThenRefresh(quotaRetries[rateAttempt++], "Quota hit — retrying in");
             continue;

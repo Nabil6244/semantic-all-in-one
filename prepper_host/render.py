@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 FONTS = ROOT / "assets" / "fonts"
 SFX_DIR = ROOT / "assets" / "bundled-sfx"
 MUSIC_DIR = ROOT / "assets" / "music"
-SFX = {"whoosh": ("whoosh/whoosh_004.opus", -21.0), "tick": ("ui/ui_003.opus", -20.0), "pop": ("ui/ui_005.opus", -21.0),
+SFX = {"whoosh": ("whoosh/whoosh_01.opus", -21.0), "tick": ("ui/ui_003.opus", -20.0), "pop": ("ui/ui_005.opus", -21.0),
        "chapter": ("transition/transition_01.opus", -17.0), "end": ("impact/impact_005.opus", -20.0)}
 MUSIC_BED = "lost_frontier.opus"
 YELLOW, RED, GREEN, WHITE = (255, 214, 10), (235, 64, 52), (74, 222, 128), (255, 255, 255)
@@ -190,7 +190,7 @@ class Drawer:
         return self.host.get("set_image") or self.a.get("fallback")
 
     def host_frame(self, shot, size, crop, t_local):
-        """The host panel: a talking clip frame when there are clips, else his set picture with a slow push."""
+        """The host panel: a talking clip frame; past or without it the picture of the line (never a still of him)."""
         clip = shot.get("talk")
         if clip and os.path.isfile(clip):
             k = (shot["i"], size, crop)
@@ -201,6 +201,9 @@ class Drawer:
             fr = r.next()
             if fr is not None:
                 return fr
+        if shot.get("pic"):   # never a still of the host (owner): past his clip, the picture of what the line says
+            return kenburns(headroom(self.pic(shot["pic"]), size), size, shot.get("move", "push_in"),
+                            clamp(t_local / max(0.1, shot["t1"] - shot["t0"]))).convert("RGB")
         src = load(self.host_still())
         cx, cy, cw, ch = crop
         box = (int((cx - cw / 2) * src.width), int((cy - ch / 2) * src.height), int((cx + cw / 2) * src.width), int((cy + ch / 2) * src.height))

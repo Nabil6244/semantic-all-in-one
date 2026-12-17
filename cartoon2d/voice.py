@@ -165,7 +165,10 @@ def main():
             ln["_parts"].append(j)
             songs.append(j)
             continue
-        for w in whos:
+        # one clear lead voice for a line said / sung together: several Edge voices on one line never stay in sync and
+        # came out as a garbled echo (owner audit 2026-12-16, Hello Song / Yummy Song). Everyone on the line mouths the
+        # lead's clip; "layer_voices": true in the script brings the old stacked voices back.
+        for w in (whos if script.get("layer_voices") else whos[:1]):
             v = voices[w]
             key = sig(ln["text"], v)
             j = {"text": ln["text"], "v": v, "mp3": cache / f"{key}.mp3", "wav": cache / f"{key}_{FX_TAG}.wav", "key": key, "who": w}
@@ -210,8 +213,9 @@ def main():
                 "wavs": [str(j["wav"]) for j in ln["_parts"]],
                 "cues_by": {j["who"]: [{"t0": round(t + c["start"], 3), "t1": round(t + c["end"], 3), "shape": c["value"]} for c in j["cues"]]
                             for j in ln["_parts"]}}
-        if ln.get("song"):                           # everyone on a sung line mouths the same song
+        if ln.get("song") or len(ln["_parts"]) == 1:    # everyone on a sung / lead-voiced line mouths the same clip
             item["cues_by"] = {w: item["cues_by"][ln["_whos"][0]] for w in ln["_whos"]}
+        item["lead_voice"] = len(ln["_parts"]) == 1
         for k in PASS:
             if k in ln:
                 item[k] = ln[k]
@@ -236,7 +240,8 @@ def main():
             n = min(x.shape[1], N - i0)
             mix[:, i0:i0 + n] += x[:, :n] * g
     write_wav(str(out / "dialogue.wav"), mix[:, :int(total * SR)])
-    (out / "chapters.txt").write_text("\n".join(f"{int(c // 60)}:{int(c % 60):02d} {name}" for c, name in chapters) + "\n")
+    import chapters as chap
+    (out / "chapters.txt").write_text(chap.text(chap.from_timeline({"lines": timeline, "total": total})))
     print("TOTAL", round(total, 2), "s =", f"{int(total // 60)}:{int(total % 60):02d}", "lines", len(timeline))
 
 

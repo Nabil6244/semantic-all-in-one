@@ -52,15 +52,20 @@ ASK_GAP = 2.2
 
 class Episode:
     def __init__(self, name, goal, music="sunny", host=LINA, kids=(TOBI, ROSIE), learn=(), teaser=None, hero=None,
-                 giver=None):
+                 giver=None, promise=None):
+        """promise = what the title promises, kept early (scene_guard): {"kind": "bathroom", "song": True, "within": 90}
+        = the first bathroom scene and the first real song start inside the first 90 s."""
         self.name, self.goal, self.music, self.host, self.kids = name, goal, music, host, list(kids)
+        self.promise = promise
         self.hero, self.giver = hero, giver
         self.lines, self.places, self.learn = [], {}, list(learn)
 
     # ---------------------------------------------------------------- places
-    def place(self, name, background, who, rides=None, floor_y=0.9, music=None):
+    def place(self, name, background, who, rides=None, floor_y=0.9, music=None, set=None):   # noqa: A002
+        """set = set dressing drawn in the place behind the characters: [{"pic", "x", "y", "size"}] (x, y = bottom centre
+        as world fractions, size = height share of the world), e.g. the big toilet of a park bathroom."""
         self.places[name] = {"background": background, "floor_y": floor_y, "who": list(who), "rides": dict(rides or {}),
-                             "music": music or self.music}
+                             "music": music or self.music, "set": [dict(sp) for sp in set or []]}
 
     def spots(self, name):
         """World x (0..1) for everyone: the people here spread out with room for their rides; the rest off stage."""
@@ -134,7 +139,9 @@ class Episode:
         place = self._place_now()
         spot = spot or self.free_spot(place)
         f = {"pic": pic or self.goal[0], "x": spot[0], "y": spot[1], "size": size}
-        if at == "back":
+        if isinstance(at, str) and at != "back":       # a landmark: an anchor of the background, or a set prop's top
+            f.update(self.anchor(place, at), anchor=at, size=min(size, self.BACK_SIZE))
+        elif at == "back":
             f.update(y=self.BACK_Y, size=min(size, self.BACK_SIZE))
         elif isinstance(at, tuple):
             kind, rider = at
@@ -146,6 +153,19 @@ class Episode:
         k.setdefault("act", "point")
         k.setdefault("cam", "group")
         self.say(who, text, find=f, **k)
+
+    def anchor(self, place, name):
+        """{x, y} of a landmark in a place: the background's anchor (art/bg/tags.json, e.g. "fridge_top"), or the top of
+        a set prop (its pic name, e.g. "find5_bigtoilet")."""
+        import scene_guard
+        pl = self.places[place]
+        for sp in pl["set"]:
+            if sp["pic"] == name:
+                return {"x": sp["x"], "y": round(sp["y"] - sp["size"] * sp.get("top", 0.55), 4)}
+        an = scene_guard.bg_info(pl["background"]).get("anchors", {})
+        if name not in an:
+            raise SystemExit(f"stuck at '{name}': no such anchor in {pl['background']} (art/bg/tags.json) or set prop")
+        return {"x": an[name][0], "y": an[name][1]}
 
     def want(self, who, text, **k):
         k.setdefault("cam", "kids")
@@ -186,7 +206,8 @@ class Episode:
         render = {
             "timeline": f"cartoon2d/build/{self.name}/audio/timeline.json", "build": f"cartoon2d/build/{self.name}",
             "name": self.name, "host": self.host, "kids": self.kids, "start_place": first,
-            "places": {n: {"background": p["background"], "floor_y": p["floor_y"], "spots": self.spots(n)}
+            "places": {n: {"background": p["background"], "floor_y": p["floor_y"], "spots": self.spots(n),
+                           **({"set": p["set"]} if p["set"] else {})}
                        for n, p in self.places.items()},
             "cast": {w: {"dir": f"cartoon2d/cast/{w}", "height": v[0], "tilt": v[1], "hold_side": v[2],
                          **({"hop": 0.1, "listen": 3.0} if w == self.host else {})} for w, v in CAST.items()},
@@ -196,6 +217,8 @@ class Episode:
             "hero": self.hero, "giver": self.giver,
             "collection": False,                                    # the goal counter replaces the old top-right strip
             "rules": {"max_stay": 240},
+            "strict_places": True,                                  # scene_guard: backgrounds, set props, anchors, riders
+            **({"promise": self.promise} if self.promise else {}),
         }
         rp = out_dir / f"{self.name}_render.json"
         rp.write_text(json.dumps(render, indent=1))

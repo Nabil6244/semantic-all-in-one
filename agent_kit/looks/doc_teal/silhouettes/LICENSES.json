@@ -286,5 +286,455 @@
   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
   "source": "https://www.phylopic.org/images/62398ac0-f0c3-48f8-8455-53512a05fbc4",
   "contributor": "Steven Traver"
+ },
+ "tyranno_0.svg": {
+  "species": "tyrannosaurus rex",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/0c393043-8916-49b7-95df-5216285e7d17",
+  "contributor": "artrociraptor"
+ },
+ "tyranno_1.svg": {
+  "species": "tyrannosaurus rex",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/2f3643d3-5645-4476-95c4-04352fca4ff6",
+  "contributor": "Emily Willoughby"
+ },
+ "tyranno_2.svg": {
+  "species": "tyrannosaurus rex",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/48506c2c-9bc0-4c2e-aeb3-fcbae3cffbf7",
+  "contributor": "Ivan Iofrida"
+ },
+ "tyranno_3.svg": {
+  "species": "tyrannosaurus rex",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/5f7b3420-1156-400e-a91e-c8ae997f9bff",
+  "contributor": "Matt Dempsey"
+ },
+ "trike_0.svg": {
+  "species": "triceratops",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/0388ee19-b40e-46fd-92f5-8ef6b9075590",
+  "contributor": "Jagged Fang Designs"
+ },
+ "trike_1.svg": {
+  "species": "triceratops",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/075de9e2-1b71-49d3-8d22-9eb2a78248e4",
+  "contributor": ""
+ },
+ "trike_2.svg": {
+  "species": "triceratops",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/1ef8f3a2-6c8b-400e-ab01-cc26ed9d1a4d",
+  "contributor": "Jagged Fang Designs"
+ },
+ "trike_3.svg": {
+  "species": "triceratops",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/48f55012-d1a8-4083-a46e-9a3633e81c88",
+  "contributor": "Ivan Iofrida"
+ },
+ "hadro_0.svg": {
+  "species": "edmontosaurus",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/48b6dd4b-b86d-4484-a1ff-a48f786e790f",
+  "contributor": "Pete Buchholz"
+ },
+ "hadro_2.svg": {
+  "species": "edmontosaurus",
+  "license": "https://creativecommons.org/licenses/by/3.0/",
+  "source": "https://www.phylopic.org/images/72be89b9-3f2b-4dc3-b485-e74a5f8b1fbc",
+  "contributor": "Matt Dempsey"
+ },
+ "hadro_3.svg": {
+  "species": "edmontosaurus",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/77d954c4-88d2-4a38-818d-eb5fd7a88846",
+  "contributor": "Pete Buchholz"
+ },
+ "giraffe_0.svg": {
+  "species": "giraffa camelopardalis",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/b35f867d-26e8-4c48-806e-0f07f18b1844",
+  "contributor": "Bernard Dupont (photograph) and T. Michael Keesey (tracing)"
+ },
+ "giraffe_1.svg": {
+  "species": "giraffa camelopardalis",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/1c943022-99b4-47dc-b87c-af3fd705d78f",
+  "contributor": "David M. Brown, Rick A. Brenneman, Klaus-Peter Koepfli, John P. Pollinger, Borja Mil\u00e1, Nicholas J. Georgiadis, Edward E. Louis Jr., Gregory F. Grether, David K. Jacobs & Robert K. Wayne"
+ },
+ "giraffe_2.svg": {
+  "species": "giraffa camelopardalis",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/352ec1a8-25a9-423c-aca8-e25cc8ac1b54",
+  "contributor": "David M. Brown, Rick A. Brenneman, Klaus-Peter Koepfli, John P. Pollinger, Borja Mil\u00e1, Nicholas J. Georgiadis, Edward E. Louis Jr., Gregory F. Grether, David K. Jacobs & Robert K. Wayne"
+ },
+ "giraffe_3.svg": {
+  "species": "giraffa camelopardalis",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/c99130ca-4b17-43f1-b4d4-5ba2c0dddaa0",
+  "contributor": "David M. Brown, Rick A. Brenneman, Klaus-Peter Koepfli, John P. Pollinger, Borja Mil\u00e1, Nicholas J. Georgiadis, Edward E. Louis Jr., Gregory F. Grether, David K. Jacobs & Robert K. Wayne"
+ },
+ "heron_0.svg": {
+  "species": "ardea herodias",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/ef8228ef-8738-4110-927c-3ab6b9c03b0e",
+  "contributor": "Andy Wilson"
+ },
+ "pelican_0.svg": {
+  "species": "pelecanus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/2a168f51-4016-4a32-ba72-64a53bee31ca",
+  "contributor": "Ferran Sayol"
+ },
+ "pelican_1.svg": {
+  "species": "pelecanus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/37373c17-86fb-40e1-99bb-52e0338b7e88",
+  "contributor": "Oscar G. Miranda"
+ },
+ "pelican_2.svg": {
+  "species": "pelecanus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/8dd8d933-d5b4-4e9b-b673-cfaccc3bad43",
+  "contributor": "Andy Wilson"
+ },
+ "pelican_3.svg": {
+  "species": "pelecanus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/9f201851-2c4f-412c-a759-e911dfd2f8ee",
+  "contributor": "Kurtis Wothe"
+ },
+ "ostrich_0.svg": {
+  "species": "struthio camelus",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/14ddbf4d-7749-4153-bbe1-8d0c6ffdf142",
+  "contributor": "Matt Martyniuk (vectorized by T. Michael Keesey)"
+ },
+ "ostrich_2.svg": {
+  "species": "struthio camelus",
+  "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "source": "https://www.phylopic.org/images/31789d9c-30e0-4f40-8c21-6f76cd5d339b",
+  "contributor": "Marie Attard"
+ },
+ "ostrich_3.svg": {
+  "species": "struthio camelus",
+  "license": "https://creativecommons.org/licenses/by/3.0/",
+  "source": "https://www.phylopic.org/images/90ffa1db-414f-4f7e-8beb-9c54d1eb4cb9",
+  "contributor": "Darren Naish (vectorize by T. Michael Keesey)"
+ },
+ "terrorbird_0.svg": {
+  "species": "phorusrhacidae",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/4138d1ef-052c-4e7f-bf50-f23a3daa6233",
+  "contributor": "Thomas W. LaBarge"
+ },
+ "terrorbird_2.svg": {
+  "species": "phorusrhacidae",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/4745210a-93f6-4bec-af63-e84820e9ea5b",
+  "contributor": "FunkMonk"
+ },
+ "terrorbird_3.svg": {
+  "species": "phorusrhacidae",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/9d50b9b2-c6b2-43e3-82b8-fe59dd91ad83",
+  "contributor": "Thomas W. LaBarge"
+ },
+ "albatross_0.svg": {
+  "species": "diomedea exulans",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/d1e7e88d-20fb-4d4c-8a3e-b3417c392291",
+  "contributor": "Alexandre Vong"
+ },
+ "vulture_0.svg": {
+  "species": "gyps",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/04134cf7-0c90-4e89-a6be-e923d56694c0",
+  "contributor": "Kaija Gahm"
+ },
+ "vulture_1.svg": {
+  "species": "gyps",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/2d4e178e-dae1-4646-9794-cba015e10ffc",
+  "contributor": ""
+ },
+ "vulture_2.svg": {
+  "species": "gyps",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/408de0e6-b555-44fa-83a2-8fcb53d3047f",
+  "contributor": "Kaija Gahm"
+ },
+ "vulture_3.svg": {
+  "species": "gyps",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/40ab4987-48f7-4f8b-930c-f39d32ffcdfb",
+  "contributor": "Matthew Speight"
+ },
+ "skimmer_0.svg": {
+  "species": "rynchops niger",
+  "license": "https://creativecommons.org/licenses/by/3.0/",
+  "source": "https://www.phylopic.org/images/50c241ad-9f51-46a6-87f4-80ab5a7e8ca0",
+  "contributor": "Daniel Nu\u00f1ez-Leon"
+ },
+ "skimmer_1.svg": {
+  "species": "rynchops niger",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/81d4c73f-7bdc-4359-97de-c80c936635e3",
+  "contributor": "Edwin Price"
+ },
+ "skimmer_2.svg": {
+  "species": "rynchops niger",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/a46a7eba-43cf-47ba-803c-df0523324eed",
+  "contributor": "Cristian Gutierrez-Ibanez"
+ },
+ "skimmer_3.svg": {
+  "species": "rynchops niger",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/045ba4e8-a72b-4ae5-a3b1-11bb22c69533",
+  "contributor": "Edwin Price"
+ },
+ "pteranodon_0.svg": {
+  "species": "pteranodon",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/0433aae5-9d7b-4a19-9de3-767c38ed9412",
+  "contributor": "Scott Hartman"
+ },
+ "pteranodon_1.svg": {
+  "species": "pteranodon",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/071babce-127c-4e5d-8472-62e17ad1e7e1",
+  "contributor": "Matt Dempsey"
+ },
+ "pteranodon_2.svg": {
+  "species": "pteranodon",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/0b4b95c2-615a-45df-adaa-a63fbd039eb2",
+  "contributor": ""
+ },
+ "pteranodon_3.svg": {
+  "species": "pteranodon",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/5660912b-e734-45ba-be0d-4b196026bd87",
+  "contributor": "Matt Dempsey"
+ },
+ "raptor_0.svg": {
+  "species": "dromaeosauridae",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/4e1bed5f-86f2-49c6-a9f6-a7814d65ef69",
+  "contributor": "Scott Hartman (modified by T. Michael Keesey)"
+ },
+ "raptor_1.svg": {
+  "species": "dromaeosauridae",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/82c4e50e-1d27-4f10-972f-0c8d23482ce6",
+  "contributor": "Emily Willoughby"
+ },
+ "raptor_2.svg": {
+  "species": "dromaeosauridae",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/f9e142f8-a58b-43d7-b241-26a6f755e5b6",
+  "contributor": "Emily Willoughby"
+ },
+ "raptor_3.svg": {
+  "species": "dromaeosauridae",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/22e65f52-2e0c-47b2-b4c9-03bdbac84584",
+  "contributor": "Becky Barnes"
+ },
+ "duck_0.svg": {
+  "species": "anas platyrhynchos",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/1c044a03-f1ba-49fd-857e-f10aa8778e30",
+  "contributor": "Andy Wilson"
+ },
+ "duck_2.svg": {
+  "species": "anas platyrhynchos",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/97f833ff-fcd8-4113-8948-721c75372462",
+  "contributor": "Andy Wilson"
+ },
+ "duck_3.svg": {
+  "species": "anas platyrhynchos",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/d20848dc-7587-4a4e-8abd-3cc69c7a0f23",
+  "contributor": "Sharon Wegner-Larsen"
+ },
+ "flamingo_0.svg": {
+  "species": "phoenicopterus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/13c0e1b9-e3b2-461d-ba61-1ff8b9daee39",
+  "contributor": ""
+ },
+ "flamingo_1.svg": {
+  "species": "phoenicopterus",
+  "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "source": "https://www.phylopic.org/images/28473411-c079-4654-bbb7-34a5615bb414",
+  "contributor": ""
+ },
+ "flamingo_2.svg": {
+  "species": "phoenicopterus",
+  "license": "https://creativecommons.org/licenses/by/3.0/",
+  "source": "https://www.phylopic.org/images/749b9110-4fb3-43c8-aaea-086f1c203c3a",
+  "contributor": "Lee Harding (photo), John E. McCormack, Michael G. Harvey, Brant C. Faircloth, Nicholas G. Crawford, Travis C. Glenn, Robb T. Brumfield & T. Michael Keesey"
+ },
+ "flamingo_3.svg": {
+  "species": "phoenicopterus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/a1244226-f2c2-41dc-b113-f1c6545958ce",
+  "contributor": "Ferran Sayol"
+ },
+ "condor_0.svg": {
+  "species": "gymnogyps californianus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/4d8c62f3-f57e-45e7-85e2-8cb9265e62d8",
+  "contributor": "Andy Wilson"
+ },
+ "condor_1.svg": {
+  "species": "gymnogyps californianus",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/9c4c0d1e-d984-493b-addc-b8bb52e365cd",
+  "contributor": "Gabriela Palomo-Munoz"
+ },
+ "condor_2.svg": {
+  "species": "gymnogyps californianus",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/e5218b0c-97d9-4739-9ccb-7606b92a8035",
+  "contributor": "Gabriela Palomo-Munoz"
+ },
+ "condor_3.svg": {
+  "species": "gymnogyps californianus",
+  "license": "https://creativecommons.org/licenses/by/3.0/",
+  "source": "https://www.phylopic.org/images/73528af2-c4ca-4bc4-81ca-d22126220fa9",
+  "contributor": "Stacy Spensley (Modified)"
+ },
+ "ankylo_0.svg": {
+  "species": "ankylosaurus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/27b3da7c-e651-485a-97cd-b3bf8eebcd26",
+  "contributor": "Marie Aim\u00e9e ALLARD"
+ },
+ "ankylo_1.svg": {
+  "species": "ankylosaurus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/8a8a2525-e97d-4505-8085-7958f8d36137",
+  "contributor": ""
+ },
+ "hatzeg_0.svg": {
+  "species": "azhdarchidae",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/6dd3a0b6-8c58-4205-9f10-45b6686c4cd0",
+  "contributor": "jack liddle"
+ },
+ "hatzeg_1.svg": {
+  "species": "azhdarchidae",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/03939655-87ad-4924-bb1a-21ef48317b2b",
+  "contributor": "jack liddle"
+ },
+ "hatzeg_2.svg": {
+  "species": "azhdarchidae",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/1ae974b0-0e75-4767-aa7f-7f1da39cbe47",
+  "contributor": "jack liddle"
+ },
+ "hatzeg_3.svg": {
+  "species": "azhdarchidae",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/366c7d1a-8935-4040-a070-266b90663c97",
+  "contributor": "jack liddle"
+ },
+ "frog_0.svg": {
+  "species": "anura",
+  "license": "https://creativecommons.org/licenses/by/3.0/",
+  "source": "https://www.phylopic.org/images/01a21193-6599-463c-a5f0-75b6fe03189d",
+  "contributor": "Auckland Museum and T. Michael Keesey"
+ },
+ "frog_1.svg": {
+  "species": "anura",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/c387bde8-a9de-4101-928b-e99f2a7a33e5",
+  "contributor": "Jose Carlos Arenas-Monroy"
+ },
+ "frog_2.svg": {
+  "species": "anura",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/081b3539-a72e-40b3-9102-0e546fadf545",
+  "contributor": "Nobu Tamura and T. Michael Keesey"
+ },
+ "frog_3.svg": {
+  "species": "anura",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/9e1615e2-4fc8-4967-8a3a-baff830fef51",
+  "contributor": "Luca Leicht"
+ },
+ "bat_0.svg": {
+  "species": "chiroptera",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/0d386ce5-28e2-407c-b985-c1aac350bd1a",
+  "contributor": "Margot Michaud"
+ },
+ "bat_1.svg": {
+  "species": "chiroptera",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/78213f34-703a-4730-87c9-fdc933a3e00b",
+  "contributor": ""
+ },
+ "bat_2.svg": {
+  "species": "chiroptera",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/bcc27c65-924f-4149-bd39-585a1f8b5fb4",
+  "contributor": "Margot Michaud"
+ },
+ "bat_3.svg": {
+  "species": "chiroptera",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/bfe2f90b-136c-4199-9552-9f85287df468",
+  "contributor": "Lucas Dam\u00e1sio"
+ },
+ "seal_0.svg": {
+  "species": "phocidae",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/07e34020-bef6-4539-b537-558ca4b60a5d",
+  "contributor": "Margot Michaud"
+ },
+ "seal_1.svg": {
+  "species": "phocidae",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/10d73995-c697-405e-8ffd-fc9900d3a3cb",
+  "contributor": "An Ignorant Atheist"
+ },
+ "seal_2.svg": {
+  "species": "phocidae",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/5a79b072-fee4-46c4-bf13-a74c9c54e857",
+  "contributor": ""
+ },
+ "seal_3.svg": {
+  "species": "phocidae",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/64c27f60-ffbf-4ee8-ae1e-726042c477ff",
+  "contributor": "Jakovche"
+ },
+ "lizard_1.svg": {
+  "species": "varanus",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/57072d9f-85ac-4b7b-aaf6-00a1c1aedbf0",
+  "contributor": "Christina Zdenek"
+ },
+ "lizard_2.svg": {
+  "species": "varanus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/7841b1e3-1bbe-4c13-b4ab-3dbd207bfee8",
+  "contributor": ""
+ },
+ "lizard_3.svg": {
+  "species": "varanus",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/c5d6db0e-d21e-4d4b-b582-d5d1ddb50d7c",
+  "contributor": "Kai Caspar"
  }
 }

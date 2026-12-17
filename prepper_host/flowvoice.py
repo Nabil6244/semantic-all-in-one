@@ -112,7 +112,17 @@ def split_rows(rows, spec, one_clip=True):
 
 def clip_key(meta, line):
     v = meta.get("voice") or ""
-    return "say_" + director.key_of(f"{meta['name']}|{v}|{line}" if v else f"{meta['name']}|{line}")
+    asis = "|asis" if meta.get("background_as_is") else ""      # clips from before the as-is rule are made again
+    return "say_" + director.key_of((f"{meta['name']}|{v}|{line}" if v else f"{meta['name']}|{line}") + asis)
+
+
+def place_words(meta):
+    """Where the host is, for a clip prompt: his set, or (his own uploaded picture) exactly the picture's background."""
+    if meta.get("background_as_is") or not meta.get("set"):
+        return (", exactly as in the picture: the same face, hair, clothes and the same background behind "
+                + ("her" if meta.get("who") == "woman" else "him") + ", nothing in the room changed")
+    return (f" {meta['set']}, exactly the room in the reference picture: the same wall, shelves, objects, colours and light, "
+            "nothing in the room changed, added or removed")
 
 
 def flow_voice(meta):
@@ -126,7 +136,7 @@ def clip_prompt(meta, line):
     who = meta.get("who") or "man"                       # "woman" for a female host (host.json)
     he = "She" if who == "woman" else "He"
     return (f"Photorealistic video, 5 seconds long, static medium shot on a tripod. The {who} from the reference pictures "
-            f"{meta.get('set') or ''}. {he} looks straight into the camera and, starting at once, says clearly at a natural "
+            f"{place_words(meta).strip()}. {he} looks straight into the camera and, starting at once, says clearly at a natural "
             f"presenter pace, finishing within the 5 seconds: \"{line}\" "
             f"Then {he.lower()} stops talking and stays quiet. "
             + (f"{he} speaks in the attached voice, {meta['voice']}"
@@ -276,9 +286,44 @@ def line_window(clip, line, length):
     if not lb:
         return 0.0, length
     a, b, floor, ceil = lb
-    lo = max(floor + 0.02, a - 0.08) if floor > 0 else 0.0
+    lo = max(floor + 0.02, a - 0.14) if floor > 0 else 0.0      # Whisper often starts a word late: 0.08 s clipped its first sound
     hi = min(length, max(b + 0.04, ceil - 0.03)) if ceil is not None else length
     return (lo, hi) if hi - lo > 0.3 else (0.0, length)
+
+
+def clip_fault(clip, line, words=None, length=None):
+    """Why a host clip must not be used for its line, or "" when it is fine (owner, 2026-12-17, Survival: "words are cutting
+    sometime, sometime repeating with Flow"). Bad: Flow stopped before his last words ("cut"); he is still talking when the
+    clip ends ("cut"); his line cannot be found in what he says ("other words"); he says (part of) the line again ("repeat").
+    "" when it cannot tell (no Whisper): the clip is then used as before."""
+    try:
+        words = heard(clip) if words is None else words
+    except Exception:  # noqa: BLE001
+        return ""
+    want = [_tokn(w) for w in str(line).split() if _tokn(w)]
+    if not words or len(want) < 3:
+        return ""
+    toks = [w[0] for w in words]
+
+    def near(t):
+        return any(t == x or (len(t) > 3 and difflib.SequenceMatcher(None, t, x).ratio() >= 0.75) for x in toks)
+    if not any(near(t) for t in want[-2:]):
+        return "cut"
+    if length is None:
+        try:
+            length = len(_read(clip)) / SR
+        except Exception:  # noqa: BLE001
+            length = 0.0
+    m = match_line(words, line)
+    if m is None:
+        return "other words"
+    a, b, _floor, _ceil = m
+    if length and b >= length - 0.08 and words[-1][0] != want[-1] and not near(want[-1]):
+        return "cut"
+    inside = [w for w in words if w[1] >= a - 0.05 and w[2] <= b + 0.05]
+    if len(inside) > len(want) + max(3, len(want) // 3):      # far more words than the line inside its own window: said twice
+        return "repeat"
+    return ""
 
 
 # ------------------------------------------------------------------ the same voice for the other lines
@@ -560,24 +605,56 @@ def voiceover_sample(path):
     return dest
 
 
+def line_spans(rows, words):
+    """[(i0, i1) or None]: for each row, the indexes of its own first and last word in the recording, found by matching the
+    whole script against what was heard (difflib), not by counting words. Counting drifted where the recording says a number
+    or contraction differently, so a line next to a host clip began inside the line before it (owner 2026-12-17, food_test
+    01:28: "Case closed" played twice) and the line after it lost its first sound."""
+    script, owner = [], []
+    for k, r in enumerate(rows):
+        for x in str(r["line"]).split():
+            t = _tokn(x)
+            if t:
+                script.append(t)
+                owner.append(k)
+    heard_t = [_tokn(w["word"]) for w in words]
+    got = [None] * len(rows)
+    sm = difflib.SequenceMatcher(None, script, heard_t, autojunk=False)
+    for a, b, size in sm.get_matching_blocks():
+        for d in range(size):
+            k = owner[a + d]
+            i = b + d
+            got[k] = (i, i) if got[k] is None else (min(got[k][0], i), max(got[k][1], i))
+    return got
+
+
 def voiceover_pieces(rows, vo):
-    """{line: wav}: each row's own stretch of the owner's voiceover file (by its word times), so build() puts the real
-    recording under every line that has no host clip."""
+    """{line: wav}: each row's own stretch of the owner's voiceover file, from just before its first word to just after its
+    last, never reaching into the lines before or after it, so build() puts the real recording under every line that has
+    no host clip and nothing is heard twice next to a clip."""
     from prepper_host import director
-    spans = director.align(rows, vo["words"], vo["duration"])
+    words = vo["words"]
+    spans = director.align(rows, words, vo["duration"])
+    own = line_spans(rows, words)
     y = _read(vo["path"])
     tag = _file_tag(vo["path"])
     out = {}
-    words = vo["words"]
-    for r, sp in zip(rows, spans):
+    for k, (r, sp) in enumerate(zip(rows, spans)):
         if r["line"] in out:
             continue
-        t1 = sp["t1"]       # the line ends at its own last word, never in the next line's words (a host clip repeats them)
+        t0, t1 = sp["t0"], sp["t1"]
         if sp["w1"] > sp["w0"] and sp["w1"] <= len(words):
             t1 = min(t1, words[sp["w1"] - 1]["end"] + 0.15)
-        w = CACHE / f"vofile2_{tag}_{hashlib.sha1(r['line'].encode()).hexdigest()[:12]}.wav"
+        if own[k] is not None:
+            i0, i1 = own[k]
+            prev_end = next((words[own[j][1]]["end"] for j in range(k - 1, -1, -1) if own[j] is not None), 0.0)
+            next_start = next((words[own[j][0]]["start"] for j in range(k + 1, len(rows)) if own[j] is not None), vo["duration"])
+            # a little lead-in (Whisper often starts a word late) but never into the previous line's last word
+            t0 = max(prev_end + 0.02, words[i0]["start"] - 0.12, 0.0)
+            t1 = min(next_start - 0.02, words[i1]["end"] + 0.15)
+        w = CACHE / f"vofile3_{tag}_{hashlib.sha1(r['line'].encode()).hexdigest()[:12]}.wav"
         if not (w.is_file() and w.stat().st_size > 1000):
-            seg = y[int(sp["t0"] * SR): int(t1 * SR)]
+            seg = y[int(t0 * SR): int(t1 * SR)]
             if len(seg) < SR // 10:
                 continue
             _write(seg, w)
@@ -620,7 +697,7 @@ def build(rows, clips, edge_voice, log=print, cloned=None, tight=False, spare=No
     jump the same amount there (a jump cut) and his lips stay in sync.
     whole (Hybrid host): a clip is already cut to its window, so its sound is used whole, never trimmed again."""
     sig = hashlib.sha1(json.dumps([[r["line"], clips.get(k, ""), str((cloned or {}).get(r["line"], ""))] for k, r in enumerate(rows)]
-                                  + [edge_voice] + (["whole"] if whole else []) + (["tight", sorted((k, sorted(v)) for k, v in (spare or {}).items())] if tight else [])
+                                  + [edge_voice, "edges2"] + (["whole"] if whole else []) + (["tight", sorted((k, sorted(v)) for k, v in (spare or {}).items())] if tight else [])
                                   ).encode()).hexdigest()[:16]
     out = CACHE / f"flowvoice_{sig}.wav"
     CACHE.mkdir(parents=True, exist_ok=True)
@@ -639,7 +716,7 @@ def build(rows, clips, edge_voice, log=print, cloned=None, tight=False, spare=No
                     lo, hi = line_window(clip, r["line"], len(y) / SR)
                     # his last word keeps its soft ending: tight mode's 0.04 s tail cut the final consonant off
                     # (owner, 2026-12-14: "host's words are cut"); Edge pieces stay tight
-                    a, b = speech_span(y[int(lo * SR): int(hi * SR)], tail=0.18, head=0.04) if tight else span(y[int(lo * SR): int(hi * SR)])
+                    a, b = speech_span(y[int(lo * SR): int(hi * SR)], tail=0.18, head=0.04) if tight else speech_span(y[int(lo * SR): int(hi * SR)], tail=0.2, head=0.08)
                     a, b = a + lo, min(len(y) / SR, b + lo)
                 seg = _level(y[int(a * SR): int(b * SR)])
                 if tight:   # only real dead air: shorter pauses inside a clip stay (each cut is a jump cut on screen)

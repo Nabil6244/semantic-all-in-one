@@ -42,6 +42,8 @@ HOST_TAIL_S = 0.3   # the piece ends this long after his last word (owner, 2026-
 # Flow makes the host clip itself 5 s long: Omni 1.2 Flash has a Length slider (Veo is always 8 s). 5 s at 720p = 15 credits
 # (Veo 8 s was 10); the owner chose it for its quality (2026-12-04).
 HOST_FLOW_CLIP = {"seconds": 5, "model": "Omni 1.2 Flash"}
+# His own picture, background and all (owner 2026-12-16): without a setting, Flow is told to keep the picture's background.
+HOST_FLOW_CLIP_AS_IS = {**HOST_FLOW_CLIP, "keepBackground": True}
 # One clip per appearance (owner, 2026-12-03): two Flow clips joined back to back jump (his pose and hands change at
 # the join). Whatever is left of a longer host line is read by the narrator voice over the map / footage.
 CLIPS_PER_APPEARANCE = 1
@@ -214,16 +216,24 @@ def strip_host_rows(text: str) -> str:
     return buf.getvalue()
 
 
-def _is_said(sentence: str, said) -> bool:
-    """The sentence is one of the host's CSV lines (its words appear in one of them, in order; the first 8 are enough)."""
-    sw = _norm(sentence)[:8]
+def _said_index(sentence: str, said) -> Optional[int]:
+    """Which of the host's CSV lines this sentence is (None: not his). The sentence's first 8 words inside a line, or a line
+    (4+ words) that opens the sentence: a host row written as part of a longer sentence still gives him that sentence."""
+    sw_all = _norm(sentence)
+    sw = sw_all[:8]
     if not sw:
-        return False
-    for line in said:
+        return None
+    for n, line in enumerate(said):
         hw = _norm(line)
         if any(hw[i:i + len(sw)] == sw for i in range(len(hw) - len(sw) + 1)):
-            return True
-    return False
+            return n
+        if len(hw) >= 4 and sw_all[:len(hw[:8])] == hw[:8]:
+            return n
+    return None
+
+
+def _is_said(sentence: str, said) -> bool:
+    return _said_index(sentence, said) is not None
 
 
 def _split_script(script: str, starts=()):
@@ -267,8 +277,15 @@ def script_from_beat_csv(text: str) -> str:
     import io
     out = []
     for r in csv.DictReader(io.StringIO(str(text or "").lstrip("\ufeff"))):
-        if (r.get("row") or "").strip().lower() == "beat" and (r.get("text") or "").strip():
-            out.append(r["text"].strip())
+        kind, t = (r.get("row") or "").strip().lower(), (r.get("text") or "").strip()
+        if kind == "beat" and t:
+            out.append(t)
+        elif kind == "host" and t:
+            # a host line the beats do not already say is spoken where its row stands (else the host never says it)
+            hw = _norm(t)
+            have = _norm(" ".join(out[-3:]))
+            if hw and not any(have[i:i + len(hw)] == hw for i in range(len(have) - len(hw) + 1)):
+                out.append(t)
     return " ".join(out)
 
 
@@ -344,9 +361,13 @@ def _said_rows(sents, said) -> List[Dict[str, Any]]:
             rows.append({"line": " ".join(rest), "say": False, "group": None})
         run.clear()
 
+    prev_n = None
     for s, chapter in sents:
-        his = _is_said(s, said)
-        if his and (not prev or chapter):
+        n = _said_index(s, said)
+        his = n is not None
+        # a new host row is a new appearance, even right after another one (owner 2026-12-16: three host rows in the CSV
+        # came out as one host scene when two of them sat next to each other)
+        if his and (not prev or chapter or n != prev_n):
             flush()
             group += 1
         if his:
@@ -354,7 +375,7 @@ def _said_rows(sents, said) -> List[Dict[str, Any]]:
         else:
             flush()
             rows.append({"line": s, "say": False, "group": None})
-        prev = his
+        prev, prev_n = his, n
     flush()
     return rows
 
@@ -459,7 +480,7 @@ def make_voice(script: str, setup, out_wav, *, log: Callable[[str], None] = prin
                 if meta.get("setting") and not set_ref:
                     log("[HYBRID] Host: no set picture yet; his clips use his own picture's background this time")
                 fs.clips(todo, refs=[set_ref] if set_ref else refs(setup), cancel=cancel, voice=fv.flow_voice(meta),
-                         clip=HOST_FLOW_CLIP)
+                         clip=HOST_FLOW_CLIP if set_ref else HOST_FLOW_CLIP_AS_IS)
         except Exception as e:  # noqa: BLE001 - a missing clip leaves its line to the narrator voice, without the host
             log(f"[HYBRID] Host: Flow trouble ({type(e).__name__}: {e}); lines without a clip are read without the host")
     clips = {k: flow.have(clip_key(meta, r["line"]), "mp4") for k, r in enumerate(rows) if r["say"]}

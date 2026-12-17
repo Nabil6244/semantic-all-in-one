@@ -28,8 +28,10 @@ STYLE = "Prepper Host"
 TAG = "[PREPPER HOST]"
 VOICES = {"Andrew (US)": "en-US-AndrewNeural", "Brian (US)": "en-US-BrianNeural", "Guy (US)": "en-US-GuyNeural",
           "Christopher (US)": "en-US-ChristopherNeural", "Eric (US)": "en-US-EricNeural"}
-TALKING = {"Host picture with a slow push (free)": False, "Talking clips from Flow (uses video credits, made once)": True,
-           "Flow voice: he speaks his own lines, lips match (one Flow clip per host line)": "flow"}
+# No "host picture" choice (owner, said many times): a still of the host looks fake. He is on screen only in his own talking
+# clips; a host moment with no clip shows a picture of what the line says (prepper_host.runner.no_host_stills).
+TALKING = {"Flow voice: he speaks his own lines, lips match (one Flow clip per host line)": "flow",
+           "Talking clips from Flow (uses video credits, made once)": True}
 SOUND = {"Voice + effects": "fx", "Voice only (like the reference)": "voice", "Voice + effects + soft music": "music"}
 RESOLUTIONS = {"1080p final": False, "720p fast preview": True}
 HOSTS = {"Dale (rancher, olive jacket)": "dale"}
@@ -471,7 +473,7 @@ def on_generate(app: Any) -> None:
 
     def job():
         r = rn.plan(csv_path=p["csv"] or None, script=p["script"] or None, voice_file=p["voice"] or None,
-                    edge_voice=VOICES.get(p["edge"]), host=HOSTS.get(p["host"], "dale"), talking=TALKING.get(p["talk"], False),
+                    edge_voice=VOICES.get(p["edge"]), host=HOSTS.get(p["host"], "dale"), talking=TALKING.get(p["talk"], "flow"),
                     preview=RESOLUTIONS.get(p["res"], False), sound=SOUND.get(p["sound"], "fx"), log=_log(app),
                     cancel=app._ph_cancel.is_set, my_voice=p.get("myvoice"))
         rn.save(r["spec"], plan_path)

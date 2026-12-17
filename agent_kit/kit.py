@@ -1101,7 +1101,7 @@ def i_last(s: dict, scenes: list) -> bool:
     return s is not scenes[-1]
 
 
-def _mix_rules(scenes: list, total: float, look: str) -> list:
+def _mix_rules(scenes: list, total: float, look: str, wild: bool = False) -> list:
     """Mixing and repetition: footage never in long runs (a clip, then graphics, then a clip), the same graphic
     template never twice in a row or overused, the same clip file never shown twice within a minute, few text-only
     screens. city_lens pace: 3-6 s per picture (2-3 s filler cuts were rejected as too fast and meaningless)."""
@@ -1113,8 +1113,8 @@ def _mix_rules(scenes: list, total: float, look: str) -> list:
         nm, a = s.get("name", f"#{i + 1}"), float(s["start"])
         run = run + 1 if is_clip(s) else 0
         grun = 0 if is_clip(s) else grun + 1
-        if run == 3:
-            probs.append(f"{nm}: 3 footage scenes in a row; mix them: at most 2 clips, then a graphic (no 'stock block, graphics block' pattern)")
+        if run == (5 if wild else 3):   # a wildlife film may follow one behaviour over a few shots
+            probs.append(f"{nm}: {run} footage scenes in a row; mix them: at most {run - 1} clips, then a graphic (no 'stock block, graphics block' pattern)")
         if look == "city_lens" and grun == 6:
             probs.append(f"{nm}: 6 graphics in a row with no footage; put a clip of that city between them")
         if i and not is_clip(s) and tp(s) and tp(s) == tp(scenes[i - 1]):
@@ -1308,6 +1308,68 @@ def _geo_brief_rules(P: Path, scenes: list, words: list, total: float, look: str
     return probs
 
 
+_TEXT_KEYS = {"text", "title", "label", "sub", "caption", "big", "hl", "kick", "quote"}
+
+
+def _scene_texts(P: Path, s: dict) -> tuple:
+    """The on-screen strings of a scene's page (from the JSON params in scenes/<name>.html or _over.html) and whether it
+    draws a stand-in person icon."""
+    texts, icon_person = [], False
+    for f in (P / "scenes" / f"{s.get('name')}.html", P / "scenes" / f"{s.get('name')}_over.html"):
+        if not f.exists():
+            continue
+        src = f.read_text(encoding="utf-8", errors="ignore")
+        icon_person |= bool(re.search(r'"icon"\s*:\s*"person"', src))
+        for k, v in re.findall(r'"(\w+)"\s*:\s*"((?:[^"\\]|\\.)*)"', src):
+            if k in _TEXT_KEYS and len(v.split()) >= 4:
+                texts.append(v)
+    return texts, icon_person
+
+
+def _copy_run(text: str, spoken: list) -> int:
+    """Longest run of words in `text` that the narrator says in the same order."""
+    t = [w for w in (_norm(x) for x in text.split()) if w]
+    best = 0
+    for i in range(len(t)):
+        for j in range(len(spoken)):
+            k = 0
+            while i + k < len(t) and j + k < len(spoken) and t[i + k] == spoken[j + k]:
+                k += 1
+            best = max(best, k)
+    return best
+
+
+def _wildlife_rules(P: Path, scenes: list, words: list, total: float) -> list:
+    """plan.genre == "wildlife" (the owner's documentary rules, 2026-12-15): the best visual per line instead of a fixed
+    graphics share. Real people as real photos (never a person icon), on-screen text that never repeats the narration,
+    and enough real pictures (footage, or photo stills inside graphics) that the film is not all drawings."""
+    probs, real = [], 0.0
+    for s in scenes:
+        a, b, name = float(s["start"]), float(s["end"]), s.get("name")
+        spoken = [_norm(w["w"]) for w in words if a - 0.05 <= w["s"] < b]
+        texts, icon_person = _scene_texts(P, s)
+        if icon_person:
+            probs.append(f"{name}: a person icon stands in for a real person; use a real, licensed photo of them (Wikimedia "
+                         "Commons, an official or press page, or one the owner supplies), a different one each time they return")
+        for t in texts:
+            ws = [w for w in t.split() if w[:1].isalpha() and w.lower() not in _SMALL]
+            if ws and sum(w[0].isupper() for w in ws) >= 0.8 * len(ws) and not t.isupper():
+                continue                                  # a proper name or title (a journal, a person): showing it is fine
+            n, run = len(t.split()), _copy_run(t, spoken)
+            if run >= 5 or (n >= 4 and run >= 0.8 * n):
+                probs.append(f"{name}: on-screen text '{t[:60]}' repeats the narration; show the takeaway in 2-5 words "
+                             "(a keyword, a comparison or an analogy), not the sentence")
+        src = "".join(f.read_text(encoding="utf-8", errors="ignore") for f in
+                      (P / "scenes" / f"{name}.html",) if f.exists())
+        if s.get("kind") in ("footage", "photo") or re.search(r'"(image|photo)"\s*:\s*"[^"]+\.(jpe?g|png|webp)"', src, re.I):
+            real += b - a
+    if total > 60 and real / total < 0.25:
+        probs.append(f"real pictures: {real / total:.0%} of the runtime is real footage or photos; a wildlife film wants about "
+                     "25 %+ (behaviour, hunting, habitat and features as real footage of THAT action; animation only for "
+                     "what a camera cannot see; charts for numbers)")
+    return probs
+
+
 def check_plan(project: str) -> str:
     """Check <project>/plan.json against the voice before any scene is made: timing (gaps, overlaps, coverage, scene
     lengths), graphics share, bare footage, hooks on spoken words, and names/places/numbers that are said but not shown.
@@ -1329,6 +1391,7 @@ def check_plan(project: str) -> str:
         return "no scenes in plan.json"
     if abs(float(scenes[0]["start"])) > 0.05:
         probs.append(f"timing: the first scene starts at {scenes[0]['start']}, not 0")
+    wild = str(plan.get("genre", "")).strip().lower() == "wildlife"   # the owner's wildlife-documentary rules
     total = graphics = 0.0
     for i, s in enumerate(scenes):
         name, a, b = s.get("name", f"#{i + 1}"), float(s["start"]), float(s["end"])
@@ -1342,7 +1405,7 @@ def check_plan(project: str) -> str:
             probs.append(f"{name}: {'gap' if gap > 0 else 'overlap'} of {abs(gap):.2f}s before {scenes[i + 1].get('name')}")
         if d < 1.5:
             probs.append(f"{name}: {d:.2f}s is too short to read; merge it with a neighbour")
-        if d > (8.0 if kind == "graphic" else 6.0):
+        if d > (8.0 if kind == "graphic" else 10.0 if wild else 6.0):
             probs.append(f"{name}: {d:.2f}s is too long for one {kind} scene; split it or add new events every 2-3 s")
         if kind in ("footage", "photo") and not s.get("overlay") and d > 2.5:
             probs.append(f"{name}: bare {kind} for {d:.2f}s; add an overlay (label, number, pin, caption)")
@@ -1382,14 +1445,16 @@ def check_plan(project: str) -> str:
             probs.append(f"footage: {len(clips)} footage/photo scenes, {fshare:.0%} of the runtime; city_lens wants at least {need} "
                          "(one every ~20 s) and 25-40 % of the runtime: drone, street and archive footage of THAT city (search with "
                          "its name), each with a place tag or number on it")
-    probs += _mix_rules(scenes, total, str(plan.get("look", "")).strip())
+    probs += _mix_rules(scenes, total, str(plan.get("look", "")).strip(), wild)
     if str(plan.get("look", "")).strip() in DRAW_PER_LINE:
         probs += _geo_brief_rules(P, scenes, words, total, str(plan.get("look", "")).strip())
     if str(plan.get("look", "")).strip() == "small_print":
         probs += _cold_open_rules(P, plan, scenes, words, total)
     probs += _visual_rules(P, scenes, words)
     share = graphics / total if total else 0
-    if share < 0.7:
+    if wild:
+        probs += _wildlife_rules(P, scenes, words, total)
+    elif share < 0.7:
         probs.append(f"graphics: {share:.0%} of the runtime is graphics (half credit for footage with an overlay); aim for 70 %+")
     for i in range(1, len(scenes)):
         if scenes[i].get("type") and scenes[i].get("type") == scenes[i - 1].get("type"):

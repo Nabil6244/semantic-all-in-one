@@ -515,9 +515,127 @@ def a_parade(cast, dur, args):
     return [{"t": 0.2, "sfx": "horn"}, {"t": dur * 0.5, "sfx": "horn"}]
 
 
-ACTIONS = {"dig": a_dig, "mix": a_mix, "siren": a_siren, "parade": a_parade, "idle": a_idle, "race": a_race, "jump": a_jump, "flat": a_flat, "hide": a_hide, "drive_in": a_drive_in, "spot": a_spot, "stuck": a_stuck, "tow": a_tow,
+def a_balls(cast, dur, args):
+    """Counting balls (reference "Belajar menghitung bola"): balls of one colour drop from the sky one by one and
+    stack into a tower beside the hero, each landing on its count time; then the tower tumbles and the balls roll.
+    args: who, colour, n (5), times (landing seconds, default one a second from 1.2), x (tower x), y, r (0.42),
+    tumble (seconds after the last landing, default 1.8; null keeps the tower)."""
+    rng = random.Random(7)
+    n = args.get("n", 5)
+    times = args.get("times") or [1.2 + i for i in range(n)]
+    r = args.get("r", 0.42)
+    tx, ty = args.get("x", 1.6), args.get("y", 0.4)
+    rgb = COL[args.get("colour", "red")]
+    v = cast.get(args.get("who")) if args.get("who") else None
+    ev = []
+    balls = []
+    for i in range(n):
+        b = toy.ball(rgb, (tx, ty, 9.0), r=r, name=f"ball{i}")
+        zi = r + i * 2 * r * 0.97
+        t1 = times[i]
+        t0 = max(0.0, t1 - 0.42)
+        k_scale(b, 0, 0)
+        k_scale(b, max(0.0, t0 - 0.01), 0)
+        k_scale(b, t0, 1)
+        k_loc(b, t0, (tx, ty, zi + 6.5))
+        k_loc(b, t1, (tx, ty, zi))
+        k_loc(b, (t0 + t1) / 2, (tx, ty, zi + 6.5 * 0.75))  # falls like a dropped ball: slow at the top, fast below
+        k_loc(b, t1 + 0.12, (tx, ty, zi + 0.14))            # a little bounce on the one below
+        k_loc(b, t1 + 0.26, (tx, ty, zi))
+        k_scale(b, t1, (1.12, 1.12, 0.84))                 # squash on landing
+        k_scale(b, t1 + 0.14, (0.96, 0.96, 1.06))
+        k_scale(b, t1 + 0.26, 1)
+        k_rot(b, t0, (0, 0, rng.uniform(0, 6.28)))
+        k_rot(b, t1, (rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6), rng.uniform(0, 6.28)))
+        ev.append({"t": round(t1, 2), "sfx": "boing" if i % 2 == 0 else "pop"})
+        balls.append((b, zi))
+        if v is not None:
+            hop(v.root, t1 + 0.05, 0.16, base=pos(v)[2])
+    if v is not None:                                     # the hero watches the tower grow, then the viewer
+        look(v, 0, -6, -16)
+        look(v, max(0.2, times[0] - 0.6), -14, 25 if tx > pos(v)[0] else -25)
+        look(v, times[-1] + 0.7, -6, -16)
+    for o in cast.values():
+        if o is not v:
+            look(o, max(0.2, times[0] - 0.4), -12, 25 if tx > pos(o)[0] else -25)
+    tum = args.get("tumble", 1.8)
+    if tum is not None and times[-1] + tum + 1.2 < dur:
+        tt = times[-1] + tum
+        k_loc_hold = [(b, (tx, ty, zi)) for b, zi in balls]
+        for i, (b, home_) in enumerate(k_loc_hold):
+            k_loc(b, tt, home_)
+            a = rng.uniform(-2.6, 0.6) if i % 2 else rng.uniform(-0.6, 2.6)
+            fx, fy = tx + a * 1.4, ty + rng.uniform(-2.2, 0.4)
+            mid = ((home_[0] + fx) / 2, (home_[1] + fy) / 2, home_[2] + 0.9)
+            d = 0.35 + i * 0.06
+            k_loc(b, tt + d * 0.5, mid)
+            k_loc(b, tt + d, (fx, fy, r))
+            k_loc(b, tt + d + 0.25, (fx + (fx - tx) * 0.15, fy, r + 0.35))
+            k_loc(b, tt + d + 0.5, (fx + (fx - tx) * 0.25, fy, r))
+            k_rot(b, tt, tuple(b.rotation_euler))
+            k_rot(b, tt + d + 0.5, (rng.uniform(-4, 4), rng.uniform(-4, 4), rng.uniform(-3, 3)))
+        ev += [{"t": round(tt, 2), "sfx": "whoosh"}, {"t": round(tt + 0.5, 2), "sfx": "boing"}]
+        if v is not None:
+            hop(v.root, tt + 0.5, 0.25, base=pos(v)[2])
+    return ev
+
+
+def a_bus(cast, dur, args):
+    """Roda di Bus (Wheels on the Bus) verse shots, timed to the sung words. args: who (a bus), part, beats (seconds).
+    part "wheels": the bus rolls across, hopping on each beat; "wipers": two wipers swing on each beat;
+    "horn": a squash-and-bounce honk on each beat; "door": the side door slides open and shut, beat by beat."""
+    v = cast[args["who"]]
+    part, beats = args.get("part", "wheels"), args.get("beats") or []
+    p0 = home(v)
+    up = v.parts.get("up", v.root)
+    front, z0 = 1.15, 1.0
+    ev = []
+    look(v, 0, -6, -16)
+    if part == "wheels":
+        place(v, 0, x=p0[0] - 5.0)
+        drive_to(v, 0, dur - 0.4, p0[0] + 5.0)
+        for b in beats:
+            hop(v.root, b, 0.12, base=p0[2])
+    elif part == "wipers":
+        black = toy.plastic("wiper_black", (0.03, 0.03, 0.035), rough=0.4)
+        arms = []
+        for sy in (-0.22, 0.22):
+            piv = kit.empty("wiper_pivot", (front + 0.1, sy, z0), up)
+            kit.box("wiper", (0, 0, 0.21), (0.03, 0.035, 0.42), black, 0.012, piv)
+            arms.append(piv)
+        for k, b in enumerate(beats):
+            a = math.radians(55 if k % 2 == 0 else -55)
+            for piv in arms:
+                k_rot(piv, max(0.0, b - 0.18), tuple(piv.rotation_euler))
+                k_rot(piv, b + 0.05, (a, 0, 0))
+        for piv in arms:
+            k_rot(piv, (beats[-1] + 0.5) if beats else 0.2, (0, 0, 0))
+        ev += [{"t": round(b, 2), "sfx": "whoosh"} for b in beats[::3]]
+    elif part == "horn":
+        for b in beats:
+            for t, sc in ((b - 0.06, (1, 1, 1)), (b + 0.06, (1.06, 1.06, 0.9)), (b + 0.2, (0.97, 0.97, 1.05)), (b + 0.32, (1, 1, 1))):
+                k_scale(v.root, t, sc)
+            hop(v.root, b, 0.18, base=p0[2])
+        ev += [{"t": round(b, 2), "sfx": "horn"} for b in beats]
+    elif part == "door":
+        dark = toy.plastic("doorway", (0.02, 0.02, 0.03), rough=0.8)
+        kit.box("doorway", (0.72, -0.548, 0.95), (0.36, 0.01, 0.72), dark, 0.0, up)
+        door = kit.box("bus_door", (0.72, -0.56, 0.95), (0.36, 0.02, 0.72), v.body_mats[0], 0.02, up)
+        kit.box("door_glass", (0.0, -0.012, 0.12), (0.26, 0.006, 0.3), kit.mat("door_win", (0.5, 0.78, 0.96), rough=0.05, coat=1.0), 0.0, door)
+        for k, b in enumerate(beats):
+            x = 0.72 - (0.38 if k % 2 == 0 else 0.0)
+            k_loc(door, max(0.0, b - 0.15), tuple(door.location))
+            k_loc(door, b + 0.1, (x, -0.56, 0.95))
+        ev += [{"t": round(b, 2), "sfx": "pop"} for b in beats]
+    for o in cast.values():
+        if o is not v:
+            look(o, 0.3, -4, 25 if pos(o)[0] < p0[0] else -25)
+    return ev
+
+
+ACTIONS = {"bus": a_bus, "balls": a_balls, "dig": a_dig, "mix": a_mix, "siren": a_siren, "parade": a_parade, "idle": a_idle, "race": a_race, "jump": a_jump, "flat": a_flat, "hide": a_hide, "drive_in": a_drive_in, "spot": a_spot, "stuck": a_stuck, "tow": a_tow,
            "wash": a_wash, "dance": a_dance}
-MIN_DUR = {"dig": 5.5, "mix": 6.0, "siren": 3.5, "parade": 7.0, "idle": 2.0, "drive_in": 3.2, "spot": 3.0, "stuck": 4.5, "tow": 6.0, "wash": 5.5, "dance": 4.0,
+MIN_DUR = {"bus": 4.0, "balls": 7.0, "dig": 5.5, "mix": 6.0, "siren": 3.5, "parade": 7.0, "idle": 2.0, "drive_in": 3.2, "spot": 3.0, "stuck": 4.5, "tow": 6.0, "wash": 5.5, "dance": 4.0,
            "race": 6.0, "jump": 5.0, "flat": 6.5, "hide": 6.0}
 
 

@@ -35,7 +35,7 @@ CARDS = ("rank", "map", "price", "facts", "ppsf", "board", "street", "listing", 
          "grid", "end")
 DGREEN, YELLOW = (18, 64, 44), (255, 214, 10)
 # effects: none of the banned sounds (whoosh_010, impact_08, transition_02, impact 009/015/021/026)
-SFX = {"whoosh": ("whoosh/whoosh_004.opus", -21.0), "swish": ("whoosh/whoosh_002.opus", -23.0),
+SFX = {"whoosh": ("whoosh/whoosh_01.opus", -21.0), "swish": ("whoosh/whoosh_002.opus", -23.0),
        "tick": ("ui/ui_003.opus", -21.0), "pop": ("ui/ui_005.opus", -21.0), "slam": ("impact/impact_012.opus", -19.0),
        "cash": ("ui/ui_confirm_01.opus", -20.0), "pin": ("ui/ui_ping_01.opus", -21.0), "riser": ("riser/riser_001.opus", -25.0),
        "chapter": ("whoosh/whoosh_005.opus", -20.0), "end": ("impact/impact_005.opus", -21.0)}

@@ -448,6 +448,17 @@ class Runner:
             app._hybrid_browse_file()
             self.press_done()
             return
+        if (self.job.get("project") and self.job.get("csv") and self.job["style"] not in ("hybrid", "hometown-countdown")
+                and not getattr(self, "csv_reloaded", False) and hasattr(app, "_import_claude_csv_path")
+                and action not in IMPORT_ACTIONS):
+            # Same for the CSV styles (PK, Normal, ...): a project reopened with a changed --csv must read it before Generate, else the
+            # saved plan's old rows are fetched again (2026-12-16: three re-written Dubai vs Karachi rows came back as the old sources).
+            # Scenes already fetched keep their files; only rows without a ready file are fetched.
+            self.csv_reloaded = True
+            self.say("load the CSV", Path(self.job["csv"]).name)
+            app._import_claude_csv_path(Path(self.job["csv"]), source_label="uploaded")
+            self.press_done()
+            return
         if getattr(self, "disk_full", False):   # pressing again only fails again (the 2026-11-24 night lost 1 h 20 min to three such presses)
             self.fail(f"the disk is full ({_free_gb(self.ws.final_dir):.1f} GB free); free some space, then open the project and press Render")
             return

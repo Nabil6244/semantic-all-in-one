@@ -91,10 +91,8 @@ def _saved_mode():
         s = _settings()
     except Exception:  # noqa: BLE001
         return None, None
-    if s.get("flow_agent_images"):
-        prof = next((p for p in s.get("video_profiles") or [] if p.get("id") == s.get("default_video_profile_id")), None) or \
-            ((s.get("video_profiles") or [None])[0])
-        return "agent", (prof or {}).get("account_ids") or None
+    if s.get("flow_agent_images", True):   # default on, every signed-in account
+        return "agent", None
     return ("ui" if s.get("flow_ui_mode", True) else "rpc"), None
 
 

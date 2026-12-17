@@ -480,9 +480,9 @@ def playground(colours=None, floor=(0.62, 0.21, 0.02), slides=True, size=(34, 20
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = 0.5                   # horizon
-    ramp.color_ramp.elements[0].color = (0.30, 0.68, 1.0, 1)
+    ramp.color_ramp.elements[0].color = (0.10, 0.40, 1.0, 1)     # clear toy-blue, not pale cyan (owner 2026-12-17: "not vibrant")
     ramp.color_ramp.elements[1].position = 0.75
-    ramp.color_ramp.elements[1].color = (0.03, 0.30, 1.0, 1)
+    ramp.color_ramp.elements[1].color = (0.02, 0.20, 1.0, 1)
     nt.links.new(tc.outputs["Generated"], sep.inputs[0])
     nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
     nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])

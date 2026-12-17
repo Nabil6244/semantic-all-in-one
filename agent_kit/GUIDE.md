@@ -58,6 +58,24 @@ kind: graphic | footage | photo. `shows`: every concrete thing the scene puts on
   jumping", "camel walking desert"), at least 2 s. When it talks about the sea, life, nature, a coast or a river in
   general, prefer footage WITH animals in it (fish, dolphins, birds, turtles, herds) over empty landscapes.
 
+## Wildlife films (`"genre": "wildlife"` in plan.json: every animal/nature documentary)
+The owner's documentary rules replace the 70 % graphics rule below. `check_plan` enforces the starred ones.
+- **The best visual for each line, never a fixed share.** Behaviour, hunting, fighting, movement, habitat and visible
+  features: real footage of THAT action (a hunt line gets hunting footage, never a random clip of the animal). Inside the
+  body and processes a camera cannot see: animation. Numbers, sizes, speeds: charts and comparisons. Abstract ideas:
+  motion graphics. No footage: a photo. *At least ~25 % of the runtime is real footage or photos. Clips may run 10 s and
+  up to 4 in a row.
+- ***Real people are real photos**, recognisable, licensed (Wikimedia Commons, official or press pages, or files the
+  owner supplies), a different photo each time the person returns. Never a person icon or an AI portrait.
+- ***On-screen text never repeats the narration.** 2–5 word takeaways, keywords, comparisons: "Nature's Living Supercar",
+  "A Biological Hydraulic Press".
+- **Analogies** where they fit naturally (supercar, hydraulic press, invisibility cloak, military ambush), as a text
+  takeaway, a side-by-side or a visual metaphor.
+- **Variety**: footage, photos, close-ups, animation, charts, keywords, comparisons; no long static stills; polished,
+  not flashy.
+- **Licences**: BBC/NatGeo/Discovery clips, YouTube rips and random image-search results are not free to reuse; use them
+  only when the owner supplies licensed files.
+
 ## Keep them watching (follow every rule)
 - **Graphics first: at least 70 % of the runtime is graphics.** Footage and photos are never shown bare for more than
   2.5 s: put a label, a number, a map pin, a quote or a caption on them with `overlay_html`.

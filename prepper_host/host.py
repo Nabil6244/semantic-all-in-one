@@ -73,7 +73,20 @@ def load(name="dale"):
     meta["dir"] = str(d)
     meta["portrait"] = str(d / "portrait.png") if (d / "portrait.png").is_file() else None
     meta["set_image"] = str(d / "set.png") if (d / "set.png").is_file() else None
-    meta["pack_time"] = max([Path(p).stat().st_mtime for p in (meta["portrait"], meta["set_image"]) if p] or [0])
+    stamp = None
+    if meta.get("uploaded") and meta["portrait"]:
+        # The owner's own picture is used as it is (2026-12-16: "it lifts the host and changes his background"): no Flow-made
+        # set picture, no set text. His picture is the set; clips and host pictures made before this rule are made again.
+        meta["set"] = ""
+        meta["set_image"] = meta["portrait"]
+        meta["background_as_is"] = True
+        stamp = d / ".background_as_is"
+        try:
+            if not stamp.is_file():
+                stamp.write_text("1", encoding="utf-8")
+        except OSError:
+            stamp = None
+    meta["pack_time"] = max([Path(p).stat().st_mtime for p in (meta["portrait"], meta["set_image"], stamp) if p] or [0])
     meta["talk_clips"] = [str(p) for p in sorted(d.glob("talk_*.mp4")) if fresh(p, meta)]
     return meta
 
@@ -141,17 +154,28 @@ def import_picture(src, name, who="man", look="", set_text=None, voice=None):
     meta = {"name": title, "who": noun, "tagline": "",
             "look": look.strip() or (f"{title}, the {noun} in the reference picture: the same face, hair, skin tone, age and "
                                      f"clothes as in that picture"),
-            "set": set_text or DALE["set"], "voice": voice or ("Aoede" if woman else "Algenib"),
+            "set": set_text or "", "voice": voice or ("Aoede" if woman else "Algenib"),
             "voice_performance": f"calm, warm, plain-spoken {noun}, unhurried, a little dry humour",
             "uploaded": True}
     (d / "host.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     return key
 
 
+def clip_refs(meta):
+    """References for a talking clip. A host with a set picture: that picture alone (it shows his face, clothes and room);
+    sent beside the portrait (plain backdrop) Flow painted a new room for every clip (Food Files 2026-12-14, owner again
+    2026-12-17). An uploaded host: his own picture, as it is."""
+    if meta.get("set_image") and not meta.get("background_as_is"):
+        return refs({k: v for k, v in meta.items() if k != "portrait"})
+    return refs(meta)
+
+
 def refs(meta):
     """Reference pictures for a picture/video that shows the host (unique file names: Flow's picker finds them by name)."""
     out = []
     for key, fname in (("portrait", "portrait.png"), ("set_image", "set.png")):
+        if key == "set_image" and meta.get("background_as_is"):
+            continue                       # the set IS his picture: one reference, his own background
         if meta.get(key):
             src = Path(meta[key])
             home = HOSTS / meta["name"].lower()

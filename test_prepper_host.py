@@ -231,13 +231,14 @@ class FlowVoiceTests(unittest.TestCase):
                 vo = fv.build(rows, {0: str(clip), 1: str(clip)}, "en-US-AndrewNeural", log=lambda m: None)
             finally:
                 fv.CACHE = old
-            self.assertAlmostEqual(vo["duration"], 2 * (b - a + fv.pv.GAP), delta=0.1)
+            a2, b2 = fv.speech_span(y.astype(np.float32), tail=0.2, head=0.08)     # clip edges keep soft word starts/ends (2026-12-17)
+            self.assertAlmostEqual(vo["duration"], 2 * (b2 - a2 + fv.pv.GAP), delta=0.1)
             self.assertEqual(len(vo["words"]), 9)
             spec = {"shots": [{"t0": 0.0, "t1": 2.0, "kind": "host", "row": 0}, {"t0": vo["said"][1][2], "t1": 4.0, "kind": "split", "row": 1},
                               {"t0": 4.0, "t1": 5.0, "kind": "broll", "row": 1}]}
             fv.attach(spec, rows, vo["said"])
-            self.assertEqual(spec["shots"][0]["talk_at"], round(a, 3))
-            self.assertAlmostEqual(spec["shots"][1]["talk_at"], a, places=2)
+            self.assertEqual(spec["shots"][0]["talk_at"], round(a2, 3))
+            self.assertAlmostEqual(spec["shots"][1]["talk_at"], a2, places=2)
             self.assertFalse(spec["shots"][1]["talk_loop"])
             self.assertNotIn("talk", spec["shots"][2])
 
@@ -446,7 +447,8 @@ def test_my_voiceover_file_keeps_the_recording_and_swaps_in_converted_clips(tmp_
     assert clips == {0: "c.mp4.mine"} and sample == tmp_path / "s.wav"
     assert set(pieces) == {"Hello there.", "Good bye."}
     second = fv._read(pieces["Good bye."])
-    assert abs(len(second) / sr - 1.0) < 0.05            # the second line is the recording from 1.25 s to the end
+    # the second line is the recording from just before its first word (0.12 s lead-in, never into "there.") to the end
+    assert abs(len(second) / sr - 1.12) < 0.05
     assert fv.my_voice_sample(fv.VOICEOVER_FILE) is None
     said = []
     fv.host_voice({}, {}, fv.VOICEOVER_FILE, log=said.append)
@@ -510,3 +512,67 @@ class HostLineOnlyTests(unittest.TestCase):
     def test_unheard_line_gives_none(self):
         from prepper_host import flowvoice as fv
         self.assertIsNone(fv.match_line([["hello", 0.1, 0.4]], "But nobody knew why."))
+
+
+def test_no_host_stills_turns_clipless_host_shots_into_pictures(tmp_path):
+    """Owner: never a still of the host. A host shot without a talking clip shows a picture of its line instead."""
+    from prepper_host import runner
+    clip = tmp_path / "talk_1.mp4"
+    clip.write_bytes(b"x")
+    spec = {"rows": [{"line": "I keep forty gallons of water in my garage."}, {"line": "Rice lasts for years."}],
+            "pictures": {},
+            "shots": [{"kind": "host", "row": 0, "pic": None, "t0": 0, "t1": 3, "namebar": True},
+                      {"kind": "split", "row": 1, "pic": None, "t0": 3, "t1": 6, "talk": str(clip)}]}
+    assert runner.no_host_stills(spec, {"name": "Dale"}) == 1
+    a, b = spec["shots"]
+    assert a["kind"] == "broll" and a["pic"] and "namebar" not in a
+    assert "{host}" not in spec["pictures"][a["pic"]]["prompt"] and not spec["pictures"][a["pic"]]["host"]
+    assert b["kind"] == "split" and b["pic"]      # keeps his clip, and a picture for after the clip ends
+
+
+def test_no_still_host_choice_on_the_page():
+    from ui import prepper_host_section as ph
+    assert False not in ph.TALKING.values()
+    assert next(iter(ph.TALKING.values())) == "flow"
+
+
+def _row(line, shot=""):
+    return {"line": line, "shot": shot, "visual": "", "product": "", "title": "", "rows": "", "chapter": "", "n": 0}
+
+
+def test_csv_hosts_only_where_the_csv_says():
+    """Owner 2026-12-17: the CSV had two host rows and the video showed the host four times."""
+    long = " ".join(["word"] * 60)
+    rows = [_row("Hello there friends, welcome back to the cabin today.", "host")] + [_row(f"Line number {i} about the cold window glass.") for i in range(8)] \
+        + [_row(long, "host"), _row("That is all for today, stay warm out there.")]
+    spec = _plan(rows)
+    hosty = [s for s in spec["shots"] if s["kind"] in director.HOSTY]
+    assert sorted({s["row"] for s in hosty}) == [0, 9]
+    assert len(hosty) == 2      # the long host row's later pieces are pictures, not a pip of him
+
+
+def test_script_without_host_rows_keeps_the_host_rhythm():
+    rows = [_row(f"Line number {i} about the cold window glass and the heat.") for i in range(10)]
+    assert any(s["kind"] in director.HOSTY for s in _plan(rows)["shots"])
+
+
+def test_clip_fault_cut_repeat_and_ok(monkeypatch):
+    from prepper_host import flowvoice as fv
+    line = "Seal the window with plastic and tape tonight"
+    toks = [fv._tokn(w) for w in line.split()]
+    ok = [[t, 0.3 * i, 0.3 * i + 0.25] for i, t in enumerate(toks)]
+    assert fv.clip_fault("x.mp4", line, words=ok, length=5.0) == ""
+    assert fv.clip_fault("x.mp4", line, words=ok[:4], length=5.0) == "cut"
+    twice = ok + [[t, 3 + 0.2 * i, 3 + 0.2 * i + 0.15] for i, t in enumerate(toks)]
+    assert fv.clip_fault("x.mp4", line, words=twice, length=5.0) in ("repeat", "")
+    other = [[t, 0.3 * i, 0.3 * i + 0.25] for i, t in enumerate("buy more canned beans at the store now".split())]
+    assert fv.clip_fault("x.mp4", line, words=other, length=5.0) == "cut"
+
+
+def test_water_whoosh_is_out_of_the_library():
+    import smart_editing
+    assert "whoosh_004" in smart_editing.EXCLUDED_SFX_IDS
+    assert not (ROOT / "assets" / "bundled-sfx" / "whoosh" / "whoosh_004.opus").exists()
+    for f in ("prepper_host/render.py", "foodfiles/look.py", "home_countdown/render.py", "senior_trivia/render.py"):
+        assert "whoosh_004" not in (ROOT / f).read_text()
+        assert (ROOT / "assets" / "bundled-sfx" / "whoosh" / "whoosh_01.opus").exists()

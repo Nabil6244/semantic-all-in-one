@@ -37,7 +37,7 @@ def font_path(name):
 
 
 # sound cue -> (bundled-sfx file, dB)
-SFX = {"whoosh": ("whoosh/whoosh_004.opus", -21.0), "pop": ("ui/ui_005.opus", -21.0), "tick": ("ui/ui_003.opus", -21.0),
+SFX = {"whoosh": ("whoosh/whoosh_01.opus", -21.0), "pop": ("ui/ui_005.opus", -21.0), "tick": ("ui/ui_003.opus", -21.0),
        "stamp": ("impact/impact_005.opus", -15.0), "sting": ("transition/transition_01.opus", -16.0),
        "number": ("impact/impact_005.opus", -18.0), "end": ("impact/impact_005.opus", -20.0)}
 MUSIC_BED = "lost_frontier.opus"

@@ -147,6 +147,43 @@ def _runner():
         return None
 
 
+DEFAULT_BRAND = "FOOD FILES"
+
+
+def _host_key(app: Any) -> str:
+    return HOSTS.get(app._ff_host_var.get(), "theo")
+
+
+def _show_keep_background(app: Any) -> None:
+    """The switch follows the picked host: on/off from his host.json; greyed out for a built-in host (his studio is fixed)."""
+    box = getattr(app, "_ff_keepbg_box", None)
+    if box is None:
+        return
+    try:
+        from foodfiles import host as _h
+        key = _host_key(app)
+        uploaded = bool(json.loads((_h.pack_dir(key) / "host.json").read_text(encoding="utf-8")).get("uploaded"))
+        app._ff_keepbg_var.set(_h.keeps_background(key) if uploaded else False)
+        box.configure(state="normal" if uploaded else "disabled")
+    except Exception:  # noqa: BLE001
+        box.configure(state="disabled")
+
+
+def _set_keep_background(app: Any) -> None:
+    """On: his own picture, background and all. Off: Flow paints a studio set behind him (made once, then reused)."""
+    from foodfiles import host as _h
+    if _h.set_keep_background(_host_key(app), bool(app._ff_keepbg_var.get())):
+        app._append_log(f"{TAG} host background: " + ("his own picture's background" if app._ff_keepbg_var.get()
+                                                     else "a studio set made by Flow") + " (Generate again to use it)\n")
+        _changed(app)
+
+
+def brand_of(app: Any) -> str:
+    """The title card's bottom line from the page; empty = the default."""
+    v = getattr(app, "_ff_brand_var", None)
+    return " ".join(str(v.get() if v is not None else "").split()) or DEFAULT_BRAND
+
+
 def _label(parent, text, row, col=0):
     ctk.CTkLabel(parent, text=text, font=ctk.CTkFont(size=12), text_color=T.MUTED).grid(row=row, column=col, padx=(0, 8), sticky="w")
 
@@ -162,6 +199,7 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     app._ff_sound_var = ctk.StringVar(value=next(iter(SOUND)))
     app._ff_res_var = ctk.StringVar(value=next(iter(RESOLUTIONS)))
     app._ff_myvoice_var = ctk.StringVar(value="Flow voice")   # or a saved cloned voice: the host clips are changed into it
+    app._ff_brand_var = ctk.StringVar(value=DEFAULT_BRAND)    # the title card's bottom line (owner 2026-12-17: editable)
     app._ff_status_var = ctk.StringVar(value="")
     app._ff_cancel = threading.Event()
     app._ff_running = getattr(app, "_ff_running", False)
@@ -212,6 +250,15 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     app._ff_myvoice_menu = ctk.CTkOptionMenu(out, values=my_voice_choices(), variable=app._ff_myvoice_var, width=260)
     app._ff_myvoice_menu.grid(row=4, column=1, pady=(8, 0), sticky="w")
     app._ff_myvoice_menu.bind("<Enter>", lambda _e: app._ff_myvoice_menu.configure(values=my_voice_choices()))
+    app._ff_keepbg_var = ctk.BooleanVar(value=True)
+    app._ff_keepbg_box = ctk.CTkCheckBox(out, text="Keep my picture's background (uploaded host)", variable=app._ff_keepbg_var,
+                                         command=lambda: _set_keep_background(app), font=ctk.CTkFont(size=12))
+    app._ff_keepbg_box.grid(row=6, column=1, columnspan=3, pady=(8, 0), sticky="w")
+    app._ff_host_var.trace_add("write", lambda *_a: _show_keep_background(app))
+    _show_keep_background(app)
+    _label(out, "Title card text", 5)
+    ctk.CTkEntry(out, textvariable=app._ff_brand_var, width=260,
+                 placeholder_text=DEFAULT_BRAND).grid(row=5, column=1, pady=(8, 0), sticky="w")
     ctk.CTkLabel(body, text="Theo keeps the same face in every clip: Flow gets his reference pictures each time (made by Flow on "
                             "the first Generate). Flow voice uses one Flow video per host line (about 10 credits each); clips and "
                             "pictures are kept for later videos, and a missing one gets a stand-in so the video never stops.",
@@ -237,6 +284,8 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     for v in (app._ff_csv_var, app._ff_script_var, app._ff_voice_var, app._ff_edge_var, app._ff_host_var, app._ff_talk_var,
               app._ff_sound_var, app._ff_res_var, app._ff_myvoice_var):
         v.trace_add("write", lambda *_a: _changed(app))
+    # the title card text only changes the picture at Render: saved, but no new Generate needed
+    app._ff_brand_var.trace_add("write", lambda *_a: None if getattr(app, "_ff_restoring", False) else _save(app))
 
 
 # ------------------------------------------------------------------ picks
@@ -251,7 +300,8 @@ def _fsig(path: str):
 def _picks(app: Any) -> dict:
     return {"csv": app._ff_csv_var.get().strip(), "script": app._ff_script_var.get().strip(), "voice": app._ff_voice_var.get().strip(),
             "edge": app._ff_edge_var.get(), "host": app._ff_host_var.get(), "talk": app._ff_talk_var.get(),
-            "sound": app._ff_sound_var.get(), "res": app._ff_res_var.get(), "myvoice": app._ff_myvoice_var.get()}
+            "sound": app._ff_sound_var.get(), "res": app._ff_res_var.get(), "myvoice": app._ff_myvoice_var.get(),
+            "brand": brand_of(app)}
 
 
 def _sig(app: Any) -> list:
@@ -312,7 +362,8 @@ def _restore(app: Any) -> None:
         p = d.get("picks") or {}
         for var, k, allowed in ((app._ff_csv_var, "csv", None), (app._ff_script_var, "script", None), (app._ff_voice_var, "voice", None),
                                 (app._ff_edge_var, "edge", VOICES), (app._ff_host_var, "host", HOSTS), (app._ff_talk_var, "talk", TALKING),
-                                (app._ff_sound_var, "sound", SOUND), (app._ff_res_var, "res", RESOLUTIONS), (app._ff_myvoice_var, "myvoice", None)):
+                                (app._ff_sound_var, "sound", SOUND), (app._ff_res_var, "res", RESOLUTIONS), (app._ff_myvoice_var, "myvoice", None),
+                                (app._ff_brand_var, "brand", None)):
             v = p.get(k)
             if v is not None and (allowed is None or v in allowed):
                 var.set(v)
@@ -508,7 +559,7 @@ def on_generate(app: Any) -> None:
         r = rn.plan(csv_path=p["csv"] or None, script=p["script"] or None, voice_file=p["voice"] or None,
                     edge_voice=VOICES.get(p["edge"]), host=HOSTS.get(p["host"], "theo"), talking=TALKING.get(p["talk"], False),
                     preview=RESOLUTIONS.get(p["res"], False), sound=SOUND.get(p["sound"], "music"), log=_log(app),
-                    cancel=app._ff_cancel.is_set, my_voice=p.get("myvoice"))
+                    cancel=app._ff_cancel.is_set, my_voice=p.get("myvoice"), brand=p.get("brand"))
         rn.save(r["spec"], plan_path)
         return r
 
@@ -560,11 +611,13 @@ def on_render(app: Any) -> None:
     import visual_bridge
 
     vb_dir, vb_rows = visual_bridge.folder(VB_OWNER, ws), visual_bridge.rows(app, VB_OWNER)   # read on the main thread
+    brand = brand_of(app)
 
     def job():
         spec = rn.load(planned["plan"])
         if hasattr(rn, "refresh_assets"):
             spec = rn.refresh_assets(spec)
+        spec["brand"] = brand        # the title card's bottom line as the page says now, without a new Generate
         n = visual_bridge.apply_spec(vb_dir, vb_rows, spec) if vb_rows else 0
         if n:
             _log(app)(f"{TAG} {n} picture(s) from the Visuals tab")

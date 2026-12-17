@@ -74,7 +74,13 @@ def auto_visual(line):
     return f"{who}A real-life scene that shows: {l}. American home, garage, store or ranch setting"
 
 
-def pick_shot(r, history, k):
+def csv_hosts(rows):
+    """True when the CSV itself puts the host on screen (a host / split / pip row): then the host appears ONLY on those rows
+    (owner, 2026-12-17: "CSV says two host, app generating 4"); the app never adds host moments of its own."""
+    return any(r.get("shot") in HOSTY for r in rows)
+
+
+def pick_shot(r, history, k, hosts_from_csv=False):
     if r["shot"]:
         return r["shot"]
     if r["product"]:
@@ -84,6 +90,8 @@ def pick_shot(r, history, k):
         if len(items) == 1 and items[0]["value"]:
             return "big"
         return "data" if any(it["value"] for it in items) else "checklist"
+    if hosts_from_csv:      # the CSV placed the host: every other row is a picture
+        return "broll"
     if k < 2:
         return "host"
     if not any(s in HOSTY for s in history[-3:]):
@@ -127,8 +135,9 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
         return k
 
     move_i = 0
+    from_csv = csv_hosts(rows)
     for k, (r, sp) in enumerate(zip(rows, spans)):
-        kind = pick_shot(r, history, k)
+        kind = pick_shot(r, history, k, from_csv)
         if kind == "chapter":            # a chapter row: bumper over a b-roll of its line
             chapters.append({"t": sp["t0"], "text": r["title"] or r["line"][:40]})
             kind = "broll"
@@ -145,7 +154,10 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
         bounds = [t0 + (t1 - t0) * i / n for i in range(n + 1)]
         for i in range(n):
             a, b = bounds[i], bounds[i + 1]
-            sk = kind if i == 0 else ("pip" if kind in ("broll", "host") and i % 2 else ("broll" if kind != "broll" else "split"))
+            if from_csv:      # a long row's later pieces are pictures of the line, never an extra host moment
+                sk = kind if i == 0 else "broll"
+            else:
+                sk = kind if i == 0 else ("pip" if kind in ("broll", "host") and i % 2 else ("broll" if kind != "broll" else "split"))
             if sk in ("split", "pip", "broll") and main is None:
                 main = pic_for(auto_visual(r["line"]))
             pic = main

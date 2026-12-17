@@ -80,7 +80,7 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
         if r.get("say"):
             mr = m_of(r)
             k = fv.clip_key(_host.clip_meta(mr), r["line"])
-            jobs[k] = fv.clip_prompt(mr, r["line"]) + (" " + _host.SET_LOCK if mr.get("set_image") else "")
+            jobs[k] = fv.clip_prompt(mr, r["line"]) + (" " + _host.SET_LOCK if mr.get("set_image") and not mr.get("background_as_is") else "")
             job_host[k] = mr
     stale = [k for k in jobs if flow.have(k, "mp4") and not _host.fresh(flow.have(k, "mp4"), job_host[k])]
     if stale:
@@ -100,7 +100,8 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
                     mh = job_host[next(iter(group))]
                     if len(metas) > 1:
                         log(f"food files: {len(group)} clip(s) for host {name}")
-                    fs.clips(group, refs=_host.clip_refs(mh), cancel=cancel, voice=fv.flow_voice(mh), clip=fv.ONE_CLIP)   # one 5 s Omni clip per line
+                    fs.clips(group, refs=_host.clip_refs(mh), cancel=cancel, voice=fv.flow_voice(mh),
+                             clip=fv.ONE_CLIP if not mh.get("background_as_is") else {**fv.ONE_CLIP, "keepBackground": True})   # one 5 s Omni clip per line
         except Exception as e:  # noqa: BLE001 - a missing clip leaves its line on the Edge voice
             log(f"food files: Flow trouble ({type(e).__name__}: {e}); those lines keep the Edge voice")
     clips = {k: flow.have(fv.clip_key(_host.clip_meta(m_of(r)), r["line"]), "mp4") for k, r in enumerate(rows2) if r.get("say")}
@@ -120,7 +121,7 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     else:     # Flow's voice, or the owner's cloned voice: only the main host's clips (another host keeps his own voice)
         others = {k: v for k, v in clips.items() if m_of(rows2[k])["name"] != meta["name"]}
         mine, sample = fv.host_voice(meta, {k: v for k, v in clips.items() if k not in others}, my_voice, log=log, cancel=cancel)
-        clips = dict(others, **mine)
+        clips = {**others, **mine}
     if sample and file_vo is None and os.environ.get("FOOD_FILES_NO_CLONE") == "1":
         log("food files: voice clone off (FOOD_FILES_NO_CLONE=1); every line without a clip uses the Edge voice")
     elif sample and file_vo is None:
@@ -134,7 +135,7 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     for _pass in range(3):
         vo = fv.build(rows2, clips, edge_voice, log=log, cloned=cloned, tight=True, spare=spare)
         spec = director.direct(rows2, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "",
-                               brand=meta.get("brand") or "FOOD FILES")
+                               brand=spec.get("brand") or meta.get("brand") or "FOOD FILES")
         fv.attach(spec, rows2, vo["said"])
         bad = sliver_cuts(spec, vo.get("cuts") or {})
         if not bad:
@@ -149,7 +150,8 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
 
 
 def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="theo", talking=False, preview=False,
-         sound="music", use_flow=True, title=None, log=print, cancel=None, clip_budget=15, wall_pct=10.0, my_voice=None):
+         sound="music", use_flow=True, title=None, log=print, cancel=None, clip_budget=15, wall_pct=10.0, my_voice=None,
+         brand=None):
     problems, rows, thumb_row, text = [], None, None, ""
     if script:
         sp = Path(str(script))
@@ -197,7 +199,7 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
 
     vo = _voice(csvplan.script_of(rows), voice_file, edge_voice, log)
     spec = director.direct(rows, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "",
-                           brand=meta.get("brand") or "FOOD FILES")
+                           brand=brand or meta.get("brand") or "FOOD FILES")
     if talking in ("flow", "budget"):
         from prepper_host import flowvoice as fv
         if voice_file and my_voice == fv.VOICEOVER_FILE:     # the owner's own voiceover stays; his clips change into it
@@ -263,11 +265,12 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
                     fs.pictures(plain, refs=None, cancel=cancel)
                 if want_loops:
                     jobs = {f"ff_talk_{meta['name'].lower()}_{i}": (
-                        f"Photorealistic video, static medium shot on a tripod. The {meta.get('who') or 'man'} from the reference pictures {meta['set']}. "
+                        f"Photorealistic video, static medium shot on a tripod. The {meta.get('who') or 'man'} from the reference pictures {_host.place(meta)}. "
                         f"{'She' if meta.get('who') == 'woman' else 'He'} looks straight into the camera and talks with lively natural hand gestures. He says: \"{line}\" "
                         "No music, quiet room tone. No text, no subtitles, no logos.")
                         for i, line in enumerate(TALK_LINES[len(clips):3], len(clips) + 1)}
-                    made = fs.clips(jobs, refs=_host.refs(meta), cancel=cancel)
+                    made = fs.clips(jobs, refs=_host.clip_refs(meta), cancel=cancel,
+                                    clip={"keepBackground": True} if meta.get("background_as_is") else None)
                     for i, (_k, pth) in enumerate(sorted(made.items()), 1):
                         dst = Path(meta["dir"]) / f"talk_{len(clips) + i}.mp4"
                         if not dst.exists():
@@ -828,6 +831,7 @@ def main(argv=None):
     ap.add_argument("--clips", type=int, help="Flow voice with at most this many clips, most of them at the start")
     ap.add_argument("--no-flow", action="store_true")
     ap.add_argument("--plan-only", action="store_true")
+    ap.add_argument("--brand", help="the title card's bottom line (default FOOD FILES)")
     ap.add_argument("--sound", default="music", choices=("voice", "fx", "music"))
     ap.add_argument("--out")
     ap.add_argument("--wall", type=float, default=10.0, help="Wall Moments share of the film in %% (0 = off)")
@@ -837,7 +841,7 @@ def main(argv=None):
     r = plan(csv_path=str(src) if is_csv else None, script=None if is_csv else str(src), voice_file=a.voice, edge_voice=a.edge,
              host=a.host, talking=("budget" if a.clips else "flow") if (a.flow_voice or a.clips) else ("stills" if a.stills else a.talking),
              clip_budget=a.clips or 15, preview=a.preview, sound=a.sound,
-             use_flow=not a.no_flow, wall_pct=a.wall)
+             use_flow=not a.no_flow, wall_pct=a.wall, brand=a.brand)
     print(json.dumps({k: v for k, v in r.items() if k != "spec"}))
     out = a.out or str(OUT / f"{re.sub(r'[^A-Za-z0-9]+', '_', src.stem)}.mp4")
     save(r["spec"], Path(out).with_suffix(".plan.json"))

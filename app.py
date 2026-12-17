@@ -12466,8 +12466,9 @@ class VideoGeneratorApp(ctk.CTk):
         save_settings(self._settings)
 
     def _flow_agent_images_on(self) -> bool:
-        """The app-wide "Fast Flow images (agent mode)" switch (Settings → Flow), saved in settings.json."""
-        return bool(self._settings.get("flow_agent_images"))
+        """The app-wide "Fast Flow images (agent mode)" switch (Settings → Flow), saved in settings.json.
+        Default ON: a missing key means True, so every new install batches images through Flow's agent."""
+        return bool(self._settings.get("flow_agent_images", True))
 
     def _flow_ui_mode_on(self) -> bool:
         """The app-wide "Flow UI mode" switch (Settings → Flow). Default ON: missing key means True.
@@ -12483,13 +12484,10 @@ class VideoGeneratorApp(ctk.CTk):
         return "ui" if self._flow_ui_mode_on() else "rpc"
 
     def _image_flow_run_settings(self) -> tuple[dict, list[str] | None]:
-        """Settings + accounts for Flow image runs. Agent mode batches on the Video Profile's accounts;
-        otherwise UI mode (default) or RPC on all signed-in accounts."""
+        """Settings + accounts for Flow image runs: agent (default), UI or RPC mode, always on every
+        signed-in account (None) so no account sits idle. The Video Profile's checkboxes only pick video accounts."""
         mode = self._flow_generation_mode(for_image=True)
-        settings = {**self._current_image_flow_settings(), "generationMode": mode}
-        if mode == "agent":
-            return settings, self._video_account_ids()
-        return settings, None
+        return {**self._current_image_flow_settings(), "generationMode": mode}, None
 
     # ---------- video profiles ----------
     # A Video Profile bundles the account/browser pool + model/dimension/duration
@@ -15195,7 +15193,7 @@ class VideoGeneratorApp(ctk.CTk):
         ctk.CTkLabel(
             body,
             text="Pastes up to 24 scene prompts into Flow's Agent panel in one go (UI Agent), much faster than one at a "
-                 "time. Uses the accounts checked in the default Video Profile. Scenes the agent can't make use single "
+                 "time. On by default and uses every signed-in Flow account. Scenes the agent can't make use single "
                  "Generate (Flow UI mode). Applies to every project and is remembered. "
                  "When both are on, agent wins for images; videos still use UI mode.",
             font=ctk.CTkFont(size=11), text_color=_MUTED, wraplength=410, justify="left",

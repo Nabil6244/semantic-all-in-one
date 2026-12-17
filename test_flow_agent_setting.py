@@ -37,15 +37,21 @@ class TestFlowAgentSetting(unittest.TestCase):
                 setattr(fake, name, types.MethodType(getattr(App, name), fake))
         return fake
 
-    def test_ui_mode_on_by_default(self):
+    def test_agent_on_by_default_on_all_accounts(self):
         fake = self._fake({})
         self.assertTrue(fake._flow_ui_mode_on())
+        self.assertTrue(fake._flow_agent_images_on())
         settings, accounts = fake._image_flow_run_settings()
+        self.assertEqual(settings["generationMode"], "agent")
+        self.assertIsNone(accounts)
+
+    def test_agent_off_uses_ui_mode(self):
+        settings, accounts = self._fake({"flow_agent_images": False})._image_flow_run_settings()
         self.assertEqual(settings["generationMode"], "ui")
         self.assertIsNone(accounts)
 
     def test_ui_mode_off_uses_rpc(self):
-        settings, accounts = self._fake({"flow_ui_mode": False})._image_flow_run_settings()
+        settings, accounts = self._fake({"flow_agent_images": False, "flow_ui_mode": False})._image_flow_run_settings()
         self.assertEqual(settings["generationMode"], "rpc")
         self.assertIsNone(accounts)
 
@@ -53,7 +59,7 @@ class TestFlowAgentSetting(unittest.TestCase):
         fake = self._fake({"flow_agent_images": True, "flow_ui_mode": True})
         settings, accounts = fake._image_flow_run_settings()
         self.assertEqual(settings["generationMode"], "agent")
-        self.assertEqual(accounts, ["acct-1", "acct-2"])
+        self.assertIsNone(accounts)   # every signed-in account, not only the Video Profile's
 
     def test_video_uses_ui_by_default_never_agent(self):
         fake = self._fake({

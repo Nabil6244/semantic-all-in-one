@@ -57,11 +57,20 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     if missing and use_flow and not (cancel and cancel()):
         try:
             with flow.Session(log=log) as fs:
-                fs.clips(missing, refs=_host.refs(meta), cancel=cancel, voice=fv.flow_voice(meta), clip=fv.ONE_CLIP)   # one 5 s Omni clip per line
+                fs.clips(missing, refs=_host.clip_refs(meta), cancel=cancel, voice=fv.flow_voice(meta),
+                         clip=fv.ONE_CLIP if not meta.get("background_as_is") else {**fv.ONE_CLIP, "keepBackground": True})   # one 5 s Omni clip per line
         except Exception as e:  # noqa: BLE001 - a missing clip leaves its line on the Edge voice
             log(f"prepper host: Flow trouble ({type(e).__name__}: {e}); those lines keep the Edge voice")
     clips = {k: flow.have(fv.clip_key(meta, r["line"]), "mp4") for k, r in enumerate(rows2) if r.get("say")}
     clips = {k: v for k, v in clips.items() if v and _host.fresh(v, meta)}     # never a clip with an older face
+    faults = {k: fv.clip_fault(v, rows2[k]["line"]) for k, v in clips.items()}
+    faults = {k: f for k, f in faults.items() if f}
+    if faults:   # owner, 2026-12-17: cut or repeated words in host clips; the line is read whole in his voice over a picture
+        log(f"prepper host: {len(faults)} host clip(s) not used ("
+            + ", ".join(f"{n} {why}" for why, n in sorted({w: list(faults.values()).count(w) for w in faults.values()}.items()))
+            + "); those lines are read whole in his voice over a picture")
+        for k in faults:
+            clips.pop(k, None)
     left = sum(1 for r in rows2 if r.get("say")) - len(clips)
     if left:
         log(f"prepper host: {left} host line(s) on the Edge voice (no Flow clip yet; Generate again to retry)")
@@ -171,11 +180,12 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="dal
                     jobs = {}
                     he = "She" if meta.get("who") == "woman" else "He"
                     for i, line in enumerate(TALK_LINES[len(clips):3], len(clips) + 1):
-                        jobs[f"talk_{meta['name'].lower()}_{i}"] = (
-                            f"Photorealistic video, static medium shot on a tripod. The {meta.get('who') or 'man'} from the reference pictures {meta['set']}. "
+                        jobs[f"talk_{meta['name'].lower()}_{i}" + ("_asis" if meta.get("background_as_is") else "")] = (
+                            f"Photorealistic video, static medium shot on a tripod. The {meta.get('who') or 'man'} from the reference pictures{__import__('prepper_host.flowvoice', fromlist=['x']).place_words(meta)}. "
                             f"{he} looks straight into the camera and talks calmly with small natural hand gestures. {he} says: \"{line}\" "
                             "No music, quiet room tone. No text, no subtitles, no logos.")
-                    made = fs.clips(jobs, refs=_host.refs(meta), cancel=cancel)
+                    made = fs.clips(jobs, refs=_host.clip_refs(meta), cancel=cancel,
+                                    clip={"keepBackground": True} if meta.get("background_as_is") else None)
                     for i, (k, pth) in enumerate(sorted(made.items()), 1):
                         dst = Path(meta["dir"]) / f"talk_{len(clips) + i}.mp4"
                         if not dst.exists():
@@ -186,12 +196,25 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="dal
     have = {k: flow.have(k) for k in spec["pictures"] if flow.have(k)
             and not (spec["pictures"][k].get("host") and not _host.fresh(flow.have(k), meta))}
     left = [k for k in spec["pictures"] if k not in have]
-    if talking and clips:
+    if talking and clips and talking != "flow":   # Flow voice: a host line without its own clip shows a picture, never another line's clip
         rnd = random.Random(7)
         for s in spec["shots"]:
             if s["kind"] in ("host", "split", "pip") and not s.get("talk"):   # Flow-voiced shots keep their own clip
                 s["talk"] = clips[rnd.randrange(len(clips))]
                 s["talk_at"] = round(rnd.uniform(0, 1.0), 2)   # Flow agent clips are ~4 s
+    gone = no_host_stills(spec, meta)
+    if gone:
+        log(f"prepper host: {gone} host shot(s) had no talking clip: they show a picture of the line instead (never a still of him)")
+        new = {k: p["prompt"] for k, p in spec["pictures"].items() if not flow.have(k)}
+        if new and use_flow and not (cancel and cancel()):
+            try:
+                with flow.Session(log=log) as fs:
+                    fs.pictures(new, refs=None, cancel=cancel)
+            except Exception as e:  # noqa: BLE001 - the video never stops for Flow
+                log(f"prepper host: Flow trouble ({type(e).__name__}: {e}); stand-ins are used for what is missing")
+        have = {k: flow.have(k) for k in spec["pictures"] if flow.have(k)
+                and not (spec["pictures"][k].get("host") and not _host.fresh(flow.have(k), meta))}
+        left = [k for k in spec["pictures"] if k not in have]
     spec["assets"] = {"pictures": have, "fallback": meta.get("set_image") or meta["portrait"]}
     for p in problems:
         log(f"  CSV: {p}")
@@ -202,6 +225,35 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="dal
         kinds[s["kind"]] = kinds.get(s["kind"], 0) + 1
     return {"spec": spec, "title": title or "", "seconds": spec["duration"], "shots": len(spec["shots"]), "kinds": kinds,
             "pictures": len(have), "missing": len(left), "problems": problems, "talking": bool(talking and clips)}
+
+
+def no_host_stills(spec, meta=None):
+    """Owner (said many times): never a still picture of the host, it looks fake. He is on screen only in his own talking
+    clips. A host / split / pip shot with no clip becomes a b-roll of what its line says (a picture without him), and every
+    host shot keeps such a picture so the renderer never falls back to his set picture when a clip runs out."""
+    rows = spec.get("rows") or []
+    pics = spec.setdefault("pictures", {})
+    n = 0
+    for s in spec["shots"]:
+        if s["kind"] not in ("host", "split", "pip"):
+            continue
+        k = s.get("row")
+        r = rows[k] if k is not None and k < len(rows) else None
+        if not s.get("pic") or (pics.get(s["pic"]) or {}).get("host"):
+            if r is None and not s.get("pic"):
+                continue
+            if r is not None:
+                prompt = f"{director.auto_visual(r['line']).replace('{host} ', '')}. No people's faces, no host. {director.LOOK}."
+                key = director.key_of(f"{(meta or {}).get('name', '')}|{prompt}")
+                pics.setdefault(key, {"prompt": prompt, "host": False})
+                s["pic"] = key
+        clip = s.get("talk")
+        if not (clip and Path(clip).is_file()):
+            s["kind"] = "broll"
+            s.pop("talk", None)
+            s.pop("namebar", None)
+            n += 1
+    return n
 
 
 def save(spec, path):

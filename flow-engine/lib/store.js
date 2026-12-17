@@ -107,3 +107,26 @@ export function addVideoLoad(id, n) {
   data.accounts[idx].updatedAt = Date.now();
   writeRaw(data);
 }
+
+/**
+ * Accounts that ran out of Flow credits / quota. Kept in the accounts JSON so the NEXT run skips them too: without it every
+ * new Generate (Hybrid Map sends many) gave the empty account its slice again and it sat retrying for an hour or two
+ * instead of the work going to the next account. `kind` is "video" (credits) or "image" (picture quota).
+ */
+export const NO_CREDIT_REST_MS = 12 * 60 * 60 * 1000;
+
+export function markOutOfCredits(id, kind, ms = NO_CREDIT_REST_MS) {
+  if (!id) return;
+  const data = readRaw();
+  const idx = data.accounts.findIndex((a) => a.id === id);
+  if (idx < 0) return;
+  const k = kind === "video" ? "video" : "image";
+  data.accounts[idx].outOfCredits = { ...(data.accounts[idx].outOfCredits || {}), [k]: Date.now() + ms };
+  data.accounts[idx].updatedAt = Date.now();
+  writeRaw(data);
+}
+
+export function isOutOfCredits(account, kind, now = Date.now()) {
+  const k = kind === "video" ? "video" : "image";
+  return Number(account?.outOfCredits?.[k] || 0) > now;
+}
