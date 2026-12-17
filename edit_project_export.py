@@ -610,15 +610,9 @@ def _export_unguarded(
             for fx in fx_list or []:
                 if not isinstance(fx, dict):
                     continue
-                local_start = float(fx.get("local_start") or fx.get("start") or 0.0)
-                local_end = float(fx.get("local_end") or fx.get("end") or (local_start + 1.0))
-                # Prefer absolute if provided as start/end on timeline
-                if "start" in fx and "local_start" not in fx:
-                    abs_start = float(fx["start"])
-                    abs_end = float(fx.get("end") or abs_start + 1.0)
-                else:
-                    abs_start = scene_start + local_start
-                    abs_end = scene_start + local_end
+                abs_start, abs_end = _smart_text_abs_range(fx, scene_start)
+                if abs_end <= abs_start:
+                    continue
                 effect = str(fx.get("effect") or "fade")
                 clips.append(
                     _clip(
@@ -630,7 +624,7 @@ def _export_unguarded(
                         animation_in={"preset": effect, "duration": 0.25},
                         text={
                             "content": str(fx.get("text") or ""),
-                            "style_id": "",
+                            "style_id": str(fx.get("style_id") or ""),
                             "effect": effect,
                             "intensity": fx.get("intensity"),
                         },
@@ -742,6 +736,41 @@ def _export_unguarded(
         f"({len(media_records)} media, {len(clips)} clips, {audio_end:.1f}s)."
     )
     return True
+
+
+def _smart_text_abs_range(fx: dict, scene_start: float) -> tuple[float, float]:
+    """Resolve smart-text start/end on the project timeline.
+
+    ``scene_text_effects`` stamps both absolute ``start``/``end`` and scene-local
+    ``local_start``/``local_end``. Prefer absolute when valid. Never treat
+    ``local_start == 0.0`` as missing (``or`` would wrongly fall back to absolute
+    start and invert/double-offset times).
+    """
+    if "start" in fx and "end" in fx:
+        try:
+            a = float(fx["start"])
+            b = float(fx["end"])
+            if b > a:
+                return a, b
+        except (TypeError, ValueError):
+            pass
+
+    ls_raw = fx.get("local_start", None)
+    le_raw = fx.get("local_end", None)
+    if ls_raw is not None and le_raw is not None:
+        try:
+            a = float(scene_start) + float(ls_raw)
+            b = float(scene_start) + float(le_raw)
+            if b > a:
+                return a, b
+        except (TypeError, ValueError):
+            pass
+
+    try:
+        a = float(scene_start) + float(ls_raw if ls_raw is not None else 0.0)
+    except (TypeError, ValueError):
+        a = float(scene_start)
+    return a, a + 0.3
 
 
 def _clip(
