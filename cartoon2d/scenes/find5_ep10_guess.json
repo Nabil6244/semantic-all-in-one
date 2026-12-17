@@ -1,0 +1,1909 @@
+{
+ "voices": {
+  "lina": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+0Hz"
+  },
+  "molly": {
+   "voice": "en-US-AvaNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
+  "nia": {
+   "voice": "en-US-AnaNeural",
+   "rate": "-2%",
+   "pitch": "-6Hz"
+  },
+  "poppy": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+2%",
+   "pitch": "+4Hz"
+  },
+  "tobi": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+8%",
+   "pitch": "-16Hz"
+  },
+  "rosie": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+6%",
+   "pitch": "+10Hz"
+  },
+  "fizz": {
+   "voice": "en-US-GuyNeural",
+   "rate": "+4%",
+   "pitch": "+18Hz"
+  },
+  "pip": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+10%",
+   "pitch": "-24Hz"
+  },
+  "dot": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-6%",
+   "pitch": "+8Hz"
+  },
+  "bobo": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-4%",
+   "pitch": "+14Hz"
+  }
+ },
+ "bpm": 104,
+ "lead_in": 0.6,
+ "gap": 0.45,
+ "tail": 22.0,
+ "lines": [
+  {
+   "who": "molly",
+   "text": "Hi friends! Let's play Guess the Animal!",
+   "act": "wave",
+   "place": "farm",
+   "cam": "host",
+   "goal": true,
+   "title": "Guess the\nAnimal!",
+   "sfx": "success",
+   "chapter": "Guess the Animal!",
+   "gap_after": 0.6
+  },
+  {
+   "who": "molly",
+   "text": "Shhh! Listen! Who's that?",
+   "cam": "host",
+   "guess": {
+    "pic": "cow",
+    "name": "Cow",
+    "sound": "cow",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Cow"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "cow",
+    "name": "Cow",
+    "sound": "cow",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "cow",
+    "name": "Cow",
+    "sound": "cow",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a cow! Cow... cow!",
+   "cam": "host",
+   "guess": {
+    "pic": "cow",
+    "name": "Cow",
+    "sound": "cow",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "rosie",
+   "text": "The cow says moo!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "MOO"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say moo?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Swish your tail like a cow! Swish, swish!",
+   "act": "wobble",
+   "also": {
+    "tobi": "wobble",
+    "rosie": "wobble",
+    "nia": "wobble"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "molly",
+   "text": "Yay! One star! Twelve animals are hiding today. Six on the farm, and six at the zoo!",
+   "act": "open",
+   "cam": "host",
+   "card": "12",
+   "chapter": "Hello song"
+  },
+  {
+   "who": "tobi",
+   "text": "I'm Tobi! I love loud animals!",
+   "act": "jump",
+   "cam": "kids"
+  },
+  {
+   "who": "rosie",
+   "text": "I'm Rosie! I love fluffy animals!",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "nia",
+   "text": "And I'm Nia! Let's listen with our big ears!",
+   "act": "touch_head",
+   "cam": "kids"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Who's that animal, who can it be? Listen to the sound and guess with me! Three, two, one, now look and see! Who's that animal? Yippee!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "nia": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8
+  },
+  {
+   "who": "molly",
+   "text": "Shhh... listen!",
+   "cam": "host",
+   "guess": {
+    "pic": "pig",
+    "name": "Pig",
+    "sound": "pig",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Pig"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "pig",
+    "name": "Pig",
+    "sound": "pig",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "pig",
+    "name": "Pig",
+    "sound": "pig",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a pig! Pig... pig!",
+   "cam": "host",
+   "guess": {
+    "pic": "pig",
+    "name": "Pig",
+    "sound": "pig",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "tobi",
+   "text": "The pig says oink oink!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "OINK OINK"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say oink oink?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Roll in the mud like a pig! Roll, roll, roll!",
+   "act": "tumble",
+   "also": {
+    "tobi": "tumble",
+    "rosie": "tumble",
+    "nia": "tumble"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "nia",
+   "text": "Pigs love mud! Squishy, squishy!",
+   "act": "laugh",
+   "cam": "kids",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "Shhh... listen!",
+   "cam": "host",
+   "guess": {
+    "pic": "sheep",
+    "name": "Sheep",
+    "sound": "sheep",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Sheep"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "sheep",
+    "name": "Sheep",
+    "sound": "sheep",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "sheep",
+    "name": "Sheep",
+    "sound": "sheep",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a sheep! Sheep... sheep!",
+   "cam": "host",
+   "guess": {
+    "pic": "sheep",
+    "name": "Sheep",
+    "sound": "sheep",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "rosie",
+   "text": "The sheep says baa!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "BAA"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say baa?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Bounce like a fluffy sheep! Boing, boing!",
+   "act": "bounce",
+   "also": {
+    "tobi": "bounce",
+    "rosie": "bounce",
+    "nia": "bounce"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "molly",
+   "text": "Shhh... listen!",
+   "cam": "host",
+   "guess": {
+    "pic": "horse",
+    "name": "Horse",
+    "sound": "horse",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Horse"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "horse",
+    "name": "Horse",
+    "sound": "horse",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "horse",
+    "name": "Horse",
+    "sound": "horse",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a horse! Horse... horse!",
+   "cam": "host",
+   "guess": {
+    "pic": "horse",
+    "name": "Horse",
+    "sound": "horse",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "nia",
+   "text": "The horse says neigh!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "NEIGH"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say neigh?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Gallop like a horse! Clip, clop, clip, clop!",
+   "act": "march",
+   "also": {
+    "tobi": "march",
+    "rosie": "march",
+    "nia": "march"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "molly",
+   "text": "Shhh... listen!",
+   "cam": "host",
+   "guess": {
+    "pic": "duck",
+    "name": "Duck",
+    "sound": "duck",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Duck"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "duck",
+    "name": "Duck",
+    "sound": "duck",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "duck",
+    "name": "Duck",
+    "sound": "duck",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a duck! Duck... duck!",
+   "cam": "host",
+   "guess": {
+    "pic": "duck",
+    "name": "Duck",
+    "sound": "duck",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "tobi",
+   "text": "The duck says quack!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "QUACK"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say quack?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Flap your wings like a duck! Flap, flap, flap!",
+   "act": "hands_up",
+   "also": {
+    "tobi": "hands_up",
+    "rosie": "hands_up",
+    "nia": "hands_up"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "molly",
+   "text": "Shhh... listen!",
+   "cam": "host",
+   "guess": {
+    "pic": "chicken",
+    "name": "Rooster",
+    "sound": "chicken",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Rooster"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "chicken",
+    "name": "Rooster",
+    "sound": "chicken",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "chicken",
+    "name": "Rooster",
+    "sound": "chicken",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a rooster! Rooster... rooster!",
+   "cam": "host",
+   "guess": {
+    "pic": "chicken",
+    "name": "Rooster",
+    "sound": "chicken",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "rosie",
+   "text": "The rooster says cock-a-doodle-doo!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "COCK-A-DOODLE-DOO"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say cock-a-doodle-doo?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Stand up tall and crow like a rooster! Cock-a-doodle-doo!",
+   "act": "yay",
+   "also": {
+    "tobi": "yay",
+    "rosie": "yay",
+    "nia": "yay"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "molly",
+   "text": "Six farm animals! Six stars! Great listening!",
+   "act": "clap",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "nia": "cheer"
+   },
+   "cam": "group",
+   "fx": "confetti",
+   "sfx": "success"
+  },
+  {
+   "who": "molly",
+   "text": "Animal Freeze Dance! Dance when the music plays, and freeze when it stops!",
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "nia": "dance",
+    "fizz": "dance"
+   },
+   "place": "barn",
+   "cam": "group",
+   "title": "Freeze\nDance!",
+   "sfx": "whoosh",
+   "chapter": "Animal Freeze Dance",
+   "gap_after": 0.5
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Wiggle like a piggy, wiggle, wiggle, wiggle!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "nia": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8
+  },
+  {
+   "who": "molly",
+   "text": "Freeze! Be a statue!",
+   "act": "freeze",
+   "also": {
+    "tobi": "freeze",
+    "rosie": "freeze",
+    "nia": "freeze",
+    "fizz": "freeze"
+   },
+   "cam": "group",
+   "sfx": "boing",
+   "gap_after": 1.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Hop like a bunny, hop, hop, hop!",
+   "chant": true,
+   "act": "bunny",
+   "also": {
+    "tobi": "bunny",
+    "rosie": "bunny",
+    "nia": "bunny",
+    "fizz": "bunny"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8
+  },
+  {
+   "who": "molly",
+   "text": "Freeze! Don't move!",
+   "act": "freeze",
+   "also": {
+    "tobi": "freeze",
+    "rosie": "freeze",
+    "nia": "freeze",
+    "fizz": "freeze"
+   },
+   "cam": "group",
+   "sfx": "boing",
+   "gap_after": 1.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Stomp like an elephant, stomp, stomp, stomp!",
+   "chant": true,
+   "act": "stomp",
+   "also": {
+    "tobi": "stomp",
+    "rosie": "stomp",
+    "nia": "stomp",
+    "fizz": "stomp"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8
+  },
+  {
+   "who": "molly",
+   "text": "Freeze! Hold it, hold it!",
+   "act": "freeze",
+   "also": {
+    "tobi": "freeze",
+    "rosie": "freeze",
+    "nia": "freeze",
+    "fizz": "freeze"
+   },
+   "cam": "group",
+   "sfx": "boing",
+   "gap_after": 1.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Flap like a duck, flap, flap, flap!",
+   "chant": true,
+   "act": "hands_up",
+   "also": {
+    "tobi": "hands_up",
+    "rosie": "hands_up",
+    "nia": "hands_up",
+    "fizz": "hands_up"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8
+  },
+  {
+   "who": "molly",
+   "text": "Freeze! Wow!",
+   "act": "freeze",
+   "also": {
+    "tobi": "freeze",
+    "rosie": "freeze",
+    "nia": "freeze",
+    "fizz": "freeze"
+   },
+   "cam": "group",
+   "sfx": "drumroll",
+   "gap_after": 1.2
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Hee hee! That was fun!",
+   "act": "laugh",
+   "cam": "kids",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "Now let's go to the zoo! Six more animals are hiding there!",
+   "act": "run",
+   "also": {
+    "tobi": "run",
+    "rosie": "run",
+    "nia": "run",
+    "fizz": "run"
+   },
+   "place": "zoo",
+   "cam": "group",
+   "title": "Zoo\nAnimals!",
+   "sfx": "whoosh",
+   "chapter": "Zoo animals",
+   "gap_after": 0.6
+  },
+  {
+   "who": "molly",
+   "text": "Shhh... listen!",
+   "cam": "host",
+   "guess": {
+    "pic": "zoobaby_lion",
+    "name": "Lion",
+    "sound": "lion",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Lion"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "zoobaby_lion",
+    "name": "Lion",
+    "sound": "lion",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "zoobaby_lion",
+    "name": "Lion",
+    "sound": "lion",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a lion! Lion... lion!",
+   "cam": "host",
+   "guess": {
+    "pic": "zoobaby_lion",
+    "name": "Lion",
+    "sound": "lion",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "tobi",
+   "text": "The lion says roar!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "ROAR"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say roar?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Show your claws and roar like a lion! Roar!",
+   "act": "hands_up",
+   "also": {
+    "tobi": "hands_up",
+    "rosie": "hands_up",
+    "nia": "hands_up",
+    "fizz": "hands_up"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "rosie",
+   "text": "Ooh, that was loud! But I'm brave!",
+   "act": "wobble",
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "Shhh... listen!",
+   "cam": "host",
+   "guess": {
+    "pic": "elephant",
+    "name": "Elephant",
+    "sound": "elephant",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Elephant"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "elephant",
+    "name": "Elephant",
+    "sound": "elephant",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "elephant",
+    "name": "Elephant",
+    "sound": "elephant",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a elephant! Elephant... elephant!",
+   "cam": "host",
+   "guess": {
+    "pic": "elephant",
+    "name": "Elephant",
+    "sound": "elephant",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "nia",
+   "text": "The elephant says a big trumpet!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "A BIG TRUMPET"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say a big trumpet?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Stomp like an elephant! Stomp, stomp, stomp!",
+   "act": "stomp",
+   "also": {
+    "tobi": "stomp",
+    "rosie": "stomp",
+    "nia": "stomp",
+    "fizz": "stomp"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "molly",
+   "text": "Shhh... listen!",
+   "cam": "host",
+   "guess": {
+    "pic": "monkey",
+    "name": "Monkey",
+    "sound": "monkey",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Monkey"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "monkey",
+    "name": "Monkey",
+    "sound": "monkey",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "monkey",
+    "name": "Monkey",
+    "sound": "monkey",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a monkey! Monkey... monkey!",
+   "cam": "host",
+   "guess": {
+    "pic": "monkey",
+    "name": "Monkey",
+    "sound": "monkey",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "fizz",
+   "text": "The monkey says ooh ooh aah aah!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "OOH OOH AAH AAH"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say ooh ooh aah aah?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Jump like a monkey! Ooh ooh aah aah!",
+   "act": "jump",
+   "also": {
+    "tobi": "jump",
+    "rosie": "jump",
+    "nia": "jump",
+    "fizz": "jump"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "molly",
+   "text": "Let's walk to the penguin pool! More animals are hiding here!",
+   "act": "walk",
+   "also": {
+    "tobi": "walk",
+    "rosie": "walk",
+    "nia": "walk",
+    "fizz": "walk"
+   },
+   "place": "zoo2",
+   "cam": "group",
+   "title": "Penguin\nPool!",
+   "sfx": "whoosh",
+   "gap_after": 0.6
+  },
+  {
+   "who": "molly",
+   "text": "Shhh... listen!",
+   "cam": "host",
+   "guess": {
+    "pic": "zoobaby_penguin",
+    "name": "Penguin",
+    "sound": "penguin",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Penguin"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "zoobaby_penguin",
+    "name": "Penguin",
+    "sound": "penguin",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "zoobaby_penguin",
+    "name": "Penguin",
+    "sound": "penguin",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a penguin! Penguin... penguin!",
+   "cam": "host",
+   "guess": {
+    "pic": "zoobaby_penguin",
+    "name": "Penguin",
+    "sound": "penguin",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "rosie",
+   "text": "The penguin says squawk!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "SQUAWK"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say squawk?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Waddle like a penguin! Waddle, waddle!",
+   "act": "wobble",
+   "also": {
+    "tobi": "wobble",
+    "rosie": "wobble",
+    "nia": "wobble",
+    "fizz": "wobble"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "molly",
+   "text": "Shhh... listen!",
+   "cam": "host",
+   "guess": {
+    "pic": "frog",
+    "name": "Frog",
+    "sound": "frog",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Frog"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "frog",
+    "name": "Frog",
+    "sound": "frog",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "frog",
+    "name": "Frog",
+    "sound": "frog",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a frog! Frog... frog!",
+   "cam": "host",
+   "guess": {
+    "pic": "frog",
+    "name": "Frog",
+    "sound": "frog",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "tobi",
+   "text": "The frog says ribbit!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "RIBBIT"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say ribbit?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Hop like a frog! Ribbit, ribbit!",
+   "act": "frog",
+   "also": {
+    "tobi": "frog",
+    "rosie": "frog",
+    "nia": "frog",
+    "fizz": "frog"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "molly",
+   "text": "Shhh... listen!",
+   "cam": "host",
+   "guess": {
+    "pic": "bird",
+    "name": "Bird",
+    "sound": "bird",
+    "phase": "listen"
+   },
+   "gap_after": 4.4,
+   "chapter": "Guess: Bird"
+  },
+  {
+   "who": "molly",
+   "text": "Who's that animal? Can you guess?",
+   "cam": "host",
+   "guess": {
+    "pic": "bird",
+    "name": "Bird",
+    "sound": "bird",
+    "phase": "listen",
+    "play": false
+   },
+   "your_turn": true,
+   "gap_after": 2.2
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Three... two... one!",
+   "cam": "group",
+   "guess": {
+    "pic": "bird",
+    "name": "Bird",
+    "sound": "bird",
+    "phase": "count"
+   },
+   "gap_after": 0.1
+  },
+  {
+   "who": "molly",
+   "text": "It's a bird! Bird... bird!",
+   "cam": "host",
+   "guess": {
+    "pic": "bird",
+    "name": "Bird",
+    "sound": "bird",
+    "phase": "reveal"
+   },
+   "found": "goldstar",
+   "gap_after": 0.9
+  },
+  {
+   "who": "nia",
+   "text": "The bird says tweet tweet!",
+   "act": "cheer",
+   "cam": "kids",
+   "card": "TWEET TWEET"
+  },
+  {
+   "who": "molly",
+   "text": "Can you say tweet tweet?",
+   "act": "point",
+   "cam": "host",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Flap your wings and fly like a bird! Tweet, tweet!",
+   "act": "hands_up",
+   "also": {
+    "tobi": "hands_up",
+    "rosie": "hands_up",
+    "nia": "hands_up",
+    "fizz": "hands_up"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 1.6
+  },
+  {
+   "who": "molly",
+   "text": "Twelve animals! Twelve stars! You guessed them all!",
+   "act": "yay",
+   "also": {
+    "tobi": "yay",
+    "rosie": "yay",
+    "nia": "yay",
+    "fizz": "yay"
+   },
+   "cam": "group",
+   "fx": "confetti",
+   "sfx": "success",
+   "beat": "payoff"
+  },
+  {
+   "who": "molly",
+   "text": "Lightning round! Super fast! Ready?",
+   "act": "point",
+   "cam": "host",
+   "title": "Lightning\nRound!",
+   "sfx": "whoosh",
+   "chapter": "Lightning round",
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "cow",
+    "name": "Cow",
+    "sound": "cow",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Cow! Moo!",
+   "cam": "group",
+   "guess": {
+    "pic": "cow",
+    "name": "Cow",
+    "sound": "cow",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "pig",
+    "name": "Pig",
+    "sound": "pig",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Pig! Oink!",
+   "cam": "group",
+   "guess": {
+    "pic": "pig",
+    "name": "Pig",
+    "sound": "pig",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "sheep",
+    "name": "Sheep",
+    "sound": "sheep",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Sheep! Baa!",
+   "cam": "group",
+   "guess": {
+    "pic": "sheep",
+    "name": "Sheep",
+    "sound": "sheep",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "horse",
+    "name": "Horse",
+    "sound": "horse",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Horse! Neigh!",
+   "cam": "group",
+   "guess": {
+    "pic": "horse",
+    "name": "Horse",
+    "sound": "horse",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "duck",
+    "name": "Duck",
+    "sound": "duck",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Duck! Quack!",
+   "cam": "group",
+   "guess": {
+    "pic": "duck",
+    "name": "Duck",
+    "sound": "duck",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "chicken",
+    "name": "Rooster",
+    "sound": "chicken",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Rooster! Cock-a-doodle-doo!",
+   "cam": "group",
+   "guess": {
+    "pic": "chicken",
+    "name": "Rooster",
+    "sound": "chicken",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "zoobaby_lion",
+    "name": "Lion",
+    "sound": "lion",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Lion! Roar!",
+   "cam": "group",
+   "guess": {
+    "pic": "zoobaby_lion",
+    "name": "Lion",
+    "sound": "lion",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "elephant",
+    "name": "Elephant",
+    "sound": "elephant",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Elephant! Toot!",
+   "cam": "group",
+   "guess": {
+    "pic": "elephant",
+    "name": "Elephant",
+    "sound": "elephant",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "monkey",
+    "name": "Monkey",
+    "sound": "monkey",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Monkey! Ooh ooh!",
+   "cam": "group",
+   "guess": {
+    "pic": "monkey",
+    "name": "Monkey",
+    "sound": "monkey",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "zoobaby_penguin",
+    "name": "Penguin",
+    "sound": "penguin",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Penguin! Squawk!",
+   "cam": "group",
+   "guess": {
+    "pic": "zoobaby_penguin",
+    "name": "Penguin",
+    "sound": "penguin",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "frog",
+    "name": "Frog",
+    "sound": "frog",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Frog! Ribbit!",
+   "cam": "group",
+   "guess": {
+    "pic": "frog",
+    "name": "Frog",
+    "sound": "frog",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "Who's this?",
+   "cam": "host",
+   "guess": {
+    "pic": "bird",
+    "name": "Bird",
+    "sound": "bird",
+    "phase": "listen"
+   },
+   "gap_after": 4.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Bird! Tweet!",
+   "cam": "group",
+   "guess": {
+    "pic": "bird",
+    "name": "Bird",
+    "sound": "bird",
+    "phase": "reveal"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "What a fun day! Which animal was your favourite?",
+   "act": "open",
+   "place": "sunset",
+   "cam": "host",
+   "calm": true,
+   "your_turn": true,
+   "gap_after": 2.2,
+   "chapter": "Goodbye song"
+  },
+  {
+   "who": "rosie",
+   "text": "The fluffy sheep!",
+   "act": "giggle",
+   "cam": "kids",
+   "calm": true
+  },
+  {
+   "who": "tobi",
+   "text": "The big loud lion! Roar!",
+   "act": "hands_up",
+   "cam": "kids",
+   "calm": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Goodbye cow and goodbye pig, goodbye lion, big, big, big! Moo and roar and quack, quack, quack, see you soon, we'll all come back!",
+   "chant": true,
+   "act": "wave",
+   "also": {
+    "tobi": "wave",
+    "rosie": "wave",
+    "nia": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "calm": true
+  },
+  {
+   "who": "molly",
+   "text": "Bye bye, friends! See you next time!",
+   "act": "wave",
+   "also": {
+    "tobi": "wave",
+    "rosie": "wave",
+    "nia": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "endcard": "Bye bye!\nSee you next time!",
+   "calm": true
+  }
+ ],
+ "learn": [
+  "cow",
+  "pig",
+  "sheep",
+  "horse",
+  "duck",
+  "rooster",
+  "lion",
+  "elephant",
+  "monkey",
+  "penguin",
+  "frog",
+  "bird",
+  "moo",
+  "oink",
+  "baa",
+  "neigh",
+  "quack",
+  "roar"
+ ]
+}

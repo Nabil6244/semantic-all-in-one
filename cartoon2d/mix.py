@@ -125,6 +125,32 @@ for ln in tl["lines"]:
         duck.append({"t0": ln["start"] - 0.3, "t1": ln["end"] + 0.3, "duck_db": -40})
     elif ln.get("chant"):
         duck.append({"t0": ln["start"], "t1": ln["end"], "duck_db": -4})
+ANIMALS = ROOT / "cartoon2d" / "art" / "sounds" / "animals"
+for ln in tl["lines"]:                                   # guess the animal: its real sound, 3-2-1 ticks, the reveal chime
+    g_ = ln.get("guess")
+    if not g_:
+        continue
+    if g_.get("phase") == "listen" and g_.get("play", True):     # the sound plays in the pause after "listen!"
+        f_ = ANIMALS / f"{g_.get('sound', g_['pic'])}.wav"
+        if not f_.is_file():
+            raise SystemExit(f"guess: no animal sound {f_}")
+        sfx.append({"t": ln["end"] + float(g_.get("sound_at", 0.25)), "file": str(f_), "name": f_.stem, "gain_db": 0})
+    elif g_.get("phase") == "count":
+        third = max(0.6, (ln["end"] - ln["start"]) / 3)
+        for i, nm in enumerate(("ding_3", "ding_5", "ding_8")):
+            sfx.append({"t": ln["start"] + i * third, "name": nm, "gain_db": -6})
+    elif g_.get("phase") == "reveal":
+        sfx.append({"t": ln["start"] - 0.02, "name": "burst", "gain_db": -6})
+        sfx.append({"t": ln["start"] + 0.05, "name": "chime", "gain_db": -3})
+        sfx.append({"t": ln["start"] + 0.3, "name": "sparkle", "gain_db": -6})
+for ln in tl["lines"]:                                   # sort the colours: pop in, a hop, the swoosh, the basket chime
+    s_ = ln.get("sort")
+    if not s_:
+        continue
+    if s_.get("phase") == "drop":
+        sfx.append({"t": ln["start"] + 0.05, "name": "boing", "gain_db": -9})
+        sfx.append({"t": ln["start"] + 1.2, "name": "chime", "gain_db": -4})
+        sfx.append({"t": ln["start"] + 1.25, "name": "sparkle", "gain_db": -7})
 if st.get("cue_sfx", True):
     sfx += cue_sfx(tl)
 sfx += games.sfx(tl)
@@ -176,15 +202,17 @@ else:                                                 # no teaser: the chapters 
 if "--mux" in sys.argv:
     name = st.get("name", build.name)
     out = build / f"{name}.mp4"
-    # two-pass linear loudness: one gain for the whole film (single-pass loudnorm rides the level up and down = pumping)
-    # a soft peak limiter first: the lifted voice has rare peaks over 0 dBFS, and with them linear loudnorm cannot reach
-    # -14 inside TP -1.5 and silently falls back to its dynamic mode (the level pumps). Same chain in both passes.
-    pre = "alimiter=limit=0.5:attack=5:release=60:level=disabled,"
-    meas = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(final), "-af", pre + "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
+    # master: a gentle slow compressor (3:1 above -22 dBFS, soft knee, 8 ms attack) evens the Edge voice's peaks, one
+    # plain gain for the whole film brings it to -15 LUFS, and a look-ahead limiter at -1 dBFS catches the few peaks
+    # left (about 1 dB on a typical one). The old chain -- a -6 dB limiter before loudnorm -- squashed every syllable by
+    # ~10 dB and loudnorm then fell back to its dynamic mode: the voice crackled and broke up between words.
+    comp = "acompressor=threshold=0.08:ratio=3:attack=8:release=200:knee=8"
+    meas = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(final), "-af", comp + ",loudnorm=I=-15:TP=-1.5:print_format=json",
                            "-f", "null", "-"], capture_output=True, text=True).stderr
     m = json.loads(meas[meas.rindex("{"):meas.rindex("}") + 1])
-    ln = pre + (f"loudnorm=I=-14:TP=-1.5:LRA=11:linear=true:measured_I={m['input_i']}:measured_TP={m['input_tp']}"
-          f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}")
+    gain = -15.0 - float(m["input_i"])
+    ln = f"{comp},volume={gain:.2f}dB,alimiter=limit=0.794:attack=5:release=100:level=disabled"
+    print("MASTER", json.dumps({"input_lufs": m["input_i"], "input_tp": m["input_tp"], "gain_db": round(gain, 2)}))
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(build / "video_silent.mp4"), "-i", str(final),
                     "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", ln, "-ar", "48000",
                     "-c:a", "aac", "-b:a", "256k", "-shortest", str(out)], check=True)

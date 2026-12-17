@@ -81,10 +81,14 @@ def mix(job):
         rep["music"] = {"bed": m.get("bed") or [sg["bed"] for sg in segs], "gap_db": m.get("gap_db", -12), "duck_db": duck}
     fx = np.zeros_like(out)
     for e in job.get("sfx") or []:
-        s = man["sfx"].get(e["name"])
-        if not s:
-            continue
-        y = L.read_audio(os.path.join(L.LIB, s["file"]))         # short sounds: level by peak (loudness meters gate them out)
+        if e.get("file"):                                         # a sound file of its own (e.g. a real animal recording)
+            y = L.read_audio(e["file"])
+            s = {"peak_db": float(20 * np.log10(np.abs(y).max() + 1e-9))}
+        else:
+            s = man["sfx"].get(e["name"])
+            if not s:
+                continue
+            y = L.read_audio(os.path.join(L.LIB, s["file"]))     # short sounds: level by peak (loudness meters gate them out)
         gdb = (vlufs + 14.0) + SFX_PEAK + float(e.get("gain_db", 0)) - s["peak_db"]
         i0 = int(round(float(e["t"]) * SR)); n = max(0, min(y.shape[1], N - i0))
         if n > 0 and i0 >= 0:
@@ -93,7 +97,11 @@ def mix(job):
     # master to the target loudness with one overall gain (the music gaps lower the gated average a little)
     tgt = job.get("target_lufs", -14.0)
     if tgt is not None and (m or rep["sfx"]):
-        g = 10 ** (float(np.clip(float(tgt) - L.lufs(out), -3, 3)) / 20); voice, mus, fx = voice * g, mus * g, fx * g; out = voice + mus + fx
+        gdb = float(np.clip(float(tgt) - L.lufs(out), -3, 3))
+        # never lift the voice's own peaks past -1 dBFS: the guard below can only lower music and effects, so a voice
+        # pushed over it stayed clipped (crackle) and the music was cut to nothing around each peak (gaps between words)
+        gdb = min(gdb, -1.0 - 20 * float(np.log10(np.abs(voice).max() + 1e-12)))
+        g = 10 ** (gdb / 20); voice, mus, fx = voice * g, mus * g, fx * g; out = voice + mus + fx
     # peak guard on the music + effects only, so the voice is never squashed
     limit = 10 ** (-1.0 / 20); peak = np.abs(out).max(0)
     over = peak > limit

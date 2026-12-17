@@ -1,0 +1,87 @@
+{
+ "_about": "Real animal recordings for the guess-the-animal stage, via Openverse (Freesound). CC0 except penguin (CC BY: credit the creator in the video description).",
+ "cow": {
+  "title": "Cow - Moo 5 - 96kHz.wav",
+  "creator": "JarredGibb",
+  "license": "cc0",
+  "source": "freesound",
+  "page": "https://freesound.org/people/JarredGibb/sounds/233134"
+ },
+ "pig": {
+  "title": "Pig - Multiple Snorts 2 (2 pigs) - 96kHz.wav",
+  "creator": "JarredGibb",
+  "license": "cc0",
+  "source": "freesound",
+  "page": "https://freesound.org/people/JarredGibb/sounds/233183"
+ },
+ "sheep": {
+  "title": "Sheep Baa",
+  "creator": "emilyws",
+  "license": "cc0",
+  "source": "freesound",
+  "page": "https://freesound.org/people/emilyws/sounds/414541"
+ },
+ "horse": {
+  "title": "Horse",
+  "creator": "poodaddy69",
+  "license": "cc0",
+  "source": "freesound",
+  "page": "https://freesound.org/people/poodaddy69/sounds/521246"
+ },
+ "duck": {
+  "title": "Duck Quack",
+  "creator": "gibarroule",
+  "license": "cc0",
+  "source": "freesound",
+  "page": "https://freesound.org/people/gibarroule/sounds/365133"
+ },
+ "chicken": {
+  "title": "Rooster crow",
+  "creator": "jsbarrett",
+  "license": "cc0",
+  "source": "freesound",
+  "page": "https://freesound.org/people/jsbarrett/sounds/200339"
+ },
+ "lion": {
+  "title": "lion roar",
+  "creator": "bkyte",
+  "license": "cc0",
+  "source": "freesound",
+  "page": "https://freesound.org/people/bkyte/sounds/510476"
+ },
+ "elephant": {
+  "title": "Elephant Trumpets Growls.flac",
+  "creator": "D.jones",
+  "license": "cc0",
+  "source": "freesound",
+  "page": "https://freesound.org/people/D.jones/sounds/527845"
+ },
+ "monkey": {
+  "title": "monkey2.wav",
+  "creator": "Radio_fragola_gorizia",
+  "license": "cc0",
+  "source": "freesound",
+  "page": "https://freesound.org/people/Radio_fragola_gorizia/sounds/400087"
+ },
+ "penguin": {
+  "title": "African penguins at Boulders Beach",
+  "creator": "Vortichez",
+  "license": "by",
+  "source": "freesound",
+  "page": "https://freesound.org/people/Vortichez/sounds/545415"
+ },
+ "frog": {
+  "title": "Frog croaking sound effect",
+  "creator": "betterchinese",
+  "license": "cc0",
+  "source": "freesound",
+  "page": "https://freesound.org/people/betterchinese/sounds/354132"
+ },
+ "bird": {
+  "title": "Bird Chirp",
+  "creator": "swiftoid",
+  "license": "cc0",
+  "source": "freesound",
+  "page": "https://freesound.org/people/swiftoid/sounds/182507"
+ }
+}

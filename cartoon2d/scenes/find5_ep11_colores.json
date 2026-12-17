@@ -1,0 +1,1921 @@
+{
+ "voices": {
+  "molly": {
+   "voice": "es-MX-DaliaNeural",
+   "rate": "-6%",
+   "pitch": "+4Hz"
+  },
+  "tobi": {
+   "voice": "es-MX-DaliaNeural",
+   "rate": "+6%",
+   "pitch": "+28Hz"
+  },
+  "rosie": {
+   "voice": "es-US-PalomaNeural",
+   "rate": "+4%",
+   "pitch": "+34Hz"
+  },
+  "nia": {
+   "voice": "es-CO-SalomeNeural",
+   "rate": "+0%",
+   "pitch": "+14Hz"
+  },
+  "fizz": {
+   "voice": "es-MX-JorgeNeural",
+   "rate": "+4%",
+   "pitch": "+22Hz"
+  }
+ },
+ "bpm": 104,
+ "lead_in": 0.6,
+ "gap": 0.45,
+ "tail": 22.0,
+ "lines": [
+  {
+   "who": "molly",
+   "text": "¡Hola, amigos! ¡Hoy jugamos a ordenar los colores!",
+   "act": "wave",
+   "place": "cuarto",
+   "cam": "host",
+   "goal": true,
+   "title": "¡Aprende los\nColores!",
+   "sfx": "success",
+   "chapter": "¡Aprende los colores!",
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto? ¡Rápido!",
+   "cam": "host",
+   "sort": {
+    "pic": "apple",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "¡Una manzana!",
+   "cam": "kids",
+   "sort": {
+    "pic": "apple",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es la manzana?",
+   "cam": "host",
+   "sort": {
+    "pic": "apple",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "¡Roja!",
+   "cam": "group",
+   "sort": {
+    "pic": "apple",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta roja!",
+   "cam": "host",
+   "sort": {
+    "pic": "apple",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Muy bien! Dieciséis cositas van a sus canastas. ¡Rojo, amarillo, azul y verde!",
+   "act": "open",
+   "cam": "host",
+   "card": "16",
+   "chapter": "Canción de hola"
+  },
+  {
+   "who": "tobi",
+   "text": "¡Hola! ¡Soy Tobi! ¡Me gusta el rojo!",
+   "act": "jump",
+   "cam": "kids"
+  },
+  {
+   "who": "rosie",
+   "text": "¡Soy Rosie! ¡Me gusta el amarillo!",
+   "act": "giggle",
+   "cam": "kids"
+  },
+  {
+   "who": "nia",
+   "text": "¡Y yo soy Nia! ¡Me gustan todos los colores!",
+   "act": "hands_up",
+   "cam": "kids"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "Rojo, amarillo, azul y verde, ¡los colores bailan y se divierten! Uno, dos y tres, ¡a ordenar otra vez! ¡Cada color a su lugar, vamos a jugar!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "nia": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8
+  },
+  {
+   "who": "tobi",
+   "text": "¡El rojo es como una manzana!",
+   "act": "point",
+   "cam": "kids",
+   "card": "ROJO"
+  },
+  {
+   "who": "molly",
+   "text": "Rojo... rojo. ¿Puedes decir rojo?",
+   "act": "point",
+   "cam": "host",
+   "card": "ROJO",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "¡Rojo!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "nia": "cheer"
+   },
+   "cam": "kids"
+  },
+  {
+   "who": "rosie",
+   "text": "¡El amarillo es como el sol!",
+   "act": "hands_up",
+   "cam": "kids",
+   "card": "AMARILLO"
+  },
+  {
+   "who": "molly",
+   "text": "Amarillo... amarillo. ¿Puedes decir amarillo?",
+   "act": "point",
+   "cam": "host",
+   "card": "AMARILLO",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "¡Amarillo!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "nia": "cheer"
+   },
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "banana",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "¡Un plátano!",
+   "cam": "kids",
+   "sort": {
+    "pic": "banana",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es el plátano?",
+   "cam": "host",
+   "sort": {
+    "pic": "banana",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "¡Amarillo!",
+   "cam": "group",
+   "sort": {
+    "pic": "banana",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta amarilla!",
+   "cam": "host",
+   "sort": {
+    "pic": "banana",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "firetruck",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "¡Un camión de bomberos!",
+   "cam": "kids",
+   "sort": {
+    "pic": "firetruck",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es el camión de bomberos?",
+   "cam": "host",
+   "sort": {
+    "pic": "firetruck",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "¡Rojo!",
+   "cam": "group",
+   "sort": {
+    "pic": "firetruck",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta roja!",
+   "cam": "host",
+   "sort": {
+    "pic": "firetruck",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "tobi",
+   "text": "¡Nii-noo, nii-noo! ¡Rojo, rojo!",
+   "act": "run",
+   "cam": "kids",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "duck",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "¡Un pato!",
+   "cam": "kids",
+   "sort": {
+    "pic": "duck",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es el pato?",
+   "cam": "host",
+   "sort": {
+    "pic": "duck",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "¡Amarillo!",
+   "cam": "group",
+   "sort": {
+    "pic": "duck",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta amarilla!",
+   "cam": "host",
+   "sort": {
+    "pic": "duck",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "strawberry",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "¡Una fresa!",
+   "cam": "kids",
+   "sort": {
+    "pic": "strawberry",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es la fresa?",
+   "cam": "host",
+   "sort": {
+    "pic": "strawberry",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "¡Roja!",
+   "cam": "group",
+   "sort": {
+    "pic": "strawberry",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta roja!",
+   "cam": "host",
+   "sort": {
+    "pic": "strawberry",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "sun",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "¡El sol!",
+   "cam": "kids",
+   "sort": {
+    "pic": "sun",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es el sol?",
+   "cam": "host",
+   "sort": {
+    "pic": "sun",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia"
+   ],
+   "text": "¡Amarillo!",
+   "cam": "group",
+   "sort": {
+    "pic": "sun",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta amarilla!",
+   "cam": "host",
+   "sort": {
+    "pic": "sun",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Todo el rojo y todo el amarillo en su lugar! ¡Bravo!",
+   "act": "clap",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "nia": "cheer"
+   },
+   "cam": "group",
+   "fx": "confetti",
+   "sfx": "success"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Vamos al jardín! ¡Aquí hay azul y verde!",
+   "act": "run",
+   "also": {},
+   "place": "jardin",
+   "title": "¡El Jardín!",
+   "cam": "group",
+   "chapter": "¡El Jardín!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "fizz",
+   "text": "¡El azul es como el cielo!",
+   "act": "hands_up",
+   "cam": "kids",
+   "card": "AZUL"
+  },
+  {
+   "who": "molly",
+   "text": "Azul... azul. ¿Puedes decir azul?",
+   "act": "point",
+   "cam": "host",
+   "card": "AZUL",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Azul!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "nia": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "kids"
+  },
+  {
+   "who": "nia",
+   "text": "¡El verde es como la hierba!",
+   "act": "point",
+   "cam": "kids",
+   "card": "VERDE"
+  },
+  {
+   "who": "molly",
+   "text": "Verde... verde. ¿Puedes decir verde?",
+   "act": "point",
+   "cam": "host",
+   "card": "VERDE",
+   "gap_after": 2.2,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Verde!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "nia": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "kids"
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "balloon_blue",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "¡Un globo!",
+   "cam": "kids",
+   "sort": {
+    "pic": "balloon_blue",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es el globo?",
+   "cam": "host",
+   "sort": {
+    "pic": "balloon_blue",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Azul!",
+   "cam": "group",
+   "sort": {
+    "pic": "balloon_blue",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta azul!",
+   "cam": "host",
+   "sort": {
+    "pic": "balloon_blue",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "frog",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "fizz",
+   "text": "¡Una rana!",
+   "cam": "kids",
+   "sort": {
+    "pic": "frog",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es la rana?",
+   "cam": "host",
+   "sort": {
+    "pic": "frog",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Verde!",
+   "cam": "group",
+   "sort": {
+    "pic": "frog",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta verde!",
+   "cam": "host",
+   "sort": {
+    "pic": "frog",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "fizz",
+   "text": "¡Croac, croac! ¡Salta, rana verde!",
+   "act": "frog",
+   "cam": "kids",
+   "funny": true
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "ball",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "¡Una pelota!",
+   "cam": "kids",
+   "sort": {
+    "pic": "ball",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es la pelota?",
+   "cam": "host",
+   "sort": {
+    "pic": "ball",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Azul!",
+   "cam": "group",
+   "sort": {
+    "pic": "ball",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta azul!",
+   "cam": "host",
+   "sort": {
+    "pic": "ball",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "rainbowfood_green",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "¡Un brócoli!",
+   "cam": "kids",
+   "sort": {
+    "pic": "rainbowfood_green",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es el brócoli?",
+   "cam": "host",
+   "sort": {
+    "pic": "rainbowfood_green",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Verde!",
+   "cam": "group",
+   "sort": {
+    "pic": "rainbowfood_green",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta verde!",
+   "cam": "host",
+   "sort": {
+    "pic": "rainbowfood_green",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "babydino_blue",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "¡Un dinosaurio!",
+   "cam": "kids",
+   "sort": {
+    "pic": "babydino_blue",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es el dinosaurio?",
+   "cam": "host",
+   "sort": {
+    "pic": "babydino_blue",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Azul!",
+   "cam": "group",
+   "sort": {
+    "pic": "babydino_blue",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta azul!",
+   "cam": "host",
+   "sort": {
+    "pic": "babydino_blue",
+    "color": "azul",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "turtle",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "¡Una tortuga!",
+   "cam": "kids",
+   "sort": {
+    "pic": "turtle",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es la tortuga?",
+   "cam": "host",
+   "sort": {
+    "pic": "turtle",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Verde!",
+   "cam": "group",
+   "sort": {
+    "pic": "turtle",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta verde!",
+   "cam": "host",
+   "sort": {
+    "pic": "turtle",
+    "color": "verde",
+    "bins": [
+     "azul",
+     "verde"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Azul con azul, y verde con verde! ¡Qué bien ordenas!",
+   "act": "clap",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "nia": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "group",
+   "fx": "confetti",
+   "sfx": "success"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Al cuarto de arte! ¡A bailar con los colores!",
+   "act": "run",
+   "also": {},
+   "place": "arte",
+   "title": "¡Baile de\nColores!",
+   "cam": "group",
+   "chapter": "¡Baile de Colores!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Si ves el rojo, salta, salta, salta. Si ves el azul, aplaude, plas, plas, plas. Si ves el amarillo, gira, gira, gira. Si ves el verde, ¡congélate ya!",
+   "chant": true,
+   "act": "dance",
+   "also": {
+    "tobi": "dance",
+    "rosie": "dance",
+    "nia": "dance",
+    "fizz": "dance"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8
+  },
+  {
+   "who": "molly",
+   "text": "¡Congélate! ¡Como una estatua!",
+   "act": "freeze",
+   "also": {
+    "tobi": "freeze",
+    "rosie": "freeze",
+    "nia": "freeze",
+    "fizz": "freeze"
+   },
+   "cam": "group",
+   "sfx": "boing",
+   "gap_after": 1.2
+  },
+  {
+   "who": "molly",
+   "text": "Ahora tú: busca algo rojo en tu casa. ¡Rápido! ¿Lo encontraste?",
+   "act": "point",
+   "cam": "host",
+   "card": "ROJO",
+   "gap_after": 3.5,
+   "chapter": "Busca un color",
+   "your_turn": true
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Lo encontré!",
+   "act": "yay",
+   "also": {
+    "tobi": "yay",
+    "rosie": "yay",
+    "nia": "yay",
+    "fizz": "yay"
+   },
+   "cam": "kids",
+   "sfx": "sparkle"
+  },
+  {
+   "who": "molly",
+   "text": "¿Y algo azul? ¡Busca, busca!",
+   "act": "point",
+   "cam": "host",
+   "card": "AZUL",
+   "gap_after": 3.5,
+   "your_turn": true
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Azul! ¡Sí!",
+   "act": "cheer",
+   "also": {
+    "tobi": "cheer",
+    "rosie": "cheer",
+    "nia": "cheer",
+    "fizz": "cheer"
+   },
+   "cam": "kids",
+   "sfx": "sparkle"
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Al picnic! ¡Oh no, todo está revuelto!",
+   "act": "run",
+   "also": {},
+   "place": "picnic",
+   "title": "¡El Revoltijo!",
+   "cam": "group",
+   "chapter": "¡El Revoltijo!",
+   "sfx": "whoosh",
+   "gap_after": 0.5
+  },
+  {
+   "who": "molly",
+   "text": "¡Cuatro canastas! ¡Ayúdanos a ordenar!",
+   "act": "open",
+   "cam": "host",
+   "chapter": "El revoltijo"
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "happyheart_red",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "nia",
+   "text": "¡Un corazón!",
+   "cam": "kids",
+   "sort": {
+    "pic": "happyheart_red",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es el corazón?",
+   "cam": "host",
+   "sort": {
+    "pic": "happyheart_red",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Rojo!",
+   "cam": "group",
+   "sort": {
+    "pic": "happyheart_red",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta roja!",
+   "cam": "host",
+   "sort": {
+    "pic": "happyheart_red",
+    "color": "rojo",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "lemon",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "fizz",
+   "text": "¡Un limón!",
+   "cam": "kids",
+   "sort": {
+    "pic": "lemon",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es el limón?",
+   "cam": "host",
+   "sort": {
+    "pic": "lemon",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Amarillo!",
+   "cam": "group",
+   "sort": {
+    "pic": "lemon",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta amarilla!",
+   "cam": "host",
+   "sort": {
+    "pic": "lemon",
+    "color": "amarillo",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "piglet_blue",
+    "color": "azul",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "rosie",
+   "text": "¡Un cerdito!",
+   "cam": "kids",
+   "sort": {
+    "pic": "piglet_blue",
+    "color": "azul",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es el cerdito?",
+   "cam": "host",
+   "sort": {
+    "pic": "piglet_blue",
+    "color": "azul",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Azul!",
+   "cam": "group",
+   "sort": {
+    "pic": "piglet_blue",
+    "color": "azul",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta azul!",
+   "cam": "host",
+   "sort": {
+    "pic": "piglet_blue",
+    "color": "azul",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Mira! ¿Qué es esto?",
+   "cam": "host",
+   "sort": {
+    "pic": "present",
+    "color": "verde",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.5
+  },
+  {
+   "who": "tobi",
+   "text": "¡Un regalo!",
+   "cam": "kids",
+   "sort": {
+    "pic": "present",
+    "color": "verde",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.4
+  },
+  {
+   "who": "molly",
+   "text": "¿De qué color es el regalo?",
+   "cam": "host",
+   "sort": {
+    "pic": "present",
+    "color": "verde",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "your_turn": true,
+   "gap_after": 2.3
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡Verde!",
+   "cam": "group",
+   "sort": {
+    "pic": "present",
+    "color": "verde",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "show"
+   },
+   "gap_after": 0.3
+  },
+  {
+   "who": "molly",
+   "text": "¡Sí! ¡A la canasta verde!",
+   "cam": "host",
+   "sort": {
+    "pic": "present",
+    "color": "verde",
+    "bins": [
+     "rojo",
+     "amarillo",
+     "azul",
+     "verde"
+    ],
+    "phase": "drop"
+   },
+   "found": "goldstar",
+   "gap_after": 1.4
+  },
+  {
+   "who": "molly",
+   "text": "¡Dieciséis cositas, dieciséis estrellas! ¡Lo lograste!",
+   "act": "yay",
+   "also": {
+    "tobi": "yay",
+    "rosie": "yay",
+    "nia": "yay",
+    "fizz": "yay"
+   },
+   "cam": "group",
+   "fx": "confetti",
+   "sfx": "success",
+   "beat": "payoff"
+  },
+  {
+   "who": "molly",
+   "text": "Vamos a repasar. ¿Qué es rojo?",
+   "act": "point",
+   "cam": "host",
+   "card": "ROJO",
+   "your_turn": true,
+   "gap_after": 2.0,
+   "chapter": "Repaso y adiós",
+   "calm": true
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡La manzana, la fresa y el camión!",
+   "act": "cheer",
+   "cam": "kids",
+   "calm": true
+  },
+  {
+   "who": "molly",
+   "text": "¿Y qué es amarillo?",
+   "act": "point",
+   "cam": "host",
+   "card": "AMARILLO",
+   "your_turn": true,
+   "gap_after": 2.0,
+   "calm": true
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡El plátano, el pato y el sol!",
+   "act": "cheer",
+   "cam": "kids",
+   "calm": true
+  },
+  {
+   "who": "molly",
+   "text": "¿Qué es azul?",
+   "act": "point",
+   "cam": "host",
+   "card": "AZUL",
+   "your_turn": true,
+   "gap_after": 2.0,
+   "calm": true
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡El globo, la pelota y el dinosaurio!",
+   "act": "cheer",
+   "cam": "kids",
+   "calm": true
+  },
+  {
+   "who": "molly",
+   "text": "¿Y qué es verde?",
+   "act": "point",
+   "cam": "host",
+   "card": "VERDE",
+   "your_turn": true,
+   "gap_after": 2.0,
+   "calm": true
+  },
+  {
+   "who": [
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "¡La rana, el brócoli y la tortuga!",
+   "act": "cheer",
+   "cam": "kids",
+   "calm": true
+  },
+  {
+   "who": [
+    "molly",
+    "tobi",
+    "rosie",
+    "nia",
+    "fizz"
+   ],
+   "text": "Adiós rojo, adiós azul, adiós amarillo, ¡y verde también! Los colores son de todos, ¡hasta pronto, que te vaya bien!",
+   "chant": true,
+   "act": "wave",
+   "also": {
+    "tobi": "wave",
+    "rosie": "wave",
+    "nia": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "your_turn": true,
+   "gap_after": 0.8,
+   "calm": true
+  },
+  {
+   "who": "molly",
+   "text": "¡Adiós, amigos! ¡Hasta la próxima!",
+   "act": "wave",
+   "also": {
+    "tobi": "wave",
+    "rosie": "wave",
+    "nia": "wave",
+    "fizz": "wave"
+   },
+   "cam": "group",
+   "endcard": "¡Adiós!\n¡Hasta la próxima!",
+   "calm": true
+  }
+ ],
+ "learn": [
+  "rojo",
+  "amarillo",
+  "azul",
+  "verde"
+ ],
+ "lang": "es"
+}
