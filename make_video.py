@@ -15,6 +15,9 @@
 (Direct with Explainer / Load CSV, Generate for the scenes, Generate again to render). Progress is printed and kept in <job>.status.json
 and <job>.log; the app closes when the video is ready. Exit code 0 = video made, 1 = failed, 2 = bad arguments.
 
+`batch` writes each created project path back into the batch file's `project` column as soon as the app opens/creates that
+project, so a later re-run of the same CSV reuses those folders (assets already fetched) instead of creating new ones.
+
 The app it starts: this folder's app.py (a development copy), else the installed "Semantic YT Studio" (or --app PATH). It must be signed
 in once (the window asks; the job waits up to 30 minutes for the sign-in). Flow accounts and keys are the app's own settings.
 Only this file is needed next to an installed app: it uses nothing outside the Python standard library."""
@@ -164,8 +167,9 @@ def write_job(a, jobs_dir: Path) -> Path:
     return job
 
 
-def follow(job: Path, proc, *, max_s: float = 0, say=print) -> dict:
-    """Wait for the job, printing each step. Returns its last status. max_s > 0: the app is closed after that long (a batch never hangs)."""
+def follow(job: Path, proc, *, max_s: float = 0, say=print, on_status=None) -> dict:
+    """Wait for the job, printing each step. Returns its last status. max_s > 0: the app is closed after that long (a batch never hangs).
+    on_status(st) is called whenever status is read (batch uses it to save the project path into the CSV early)."""
     t0, last, st = time.time(), None, {}
     while True:
         st = read_status(job)
@@ -173,6 +177,11 @@ def follow(job: Path, proc, *, max_s: float = 0, say=print) -> dict:
         if st and line != last:
             say(f"[{time.strftime('%H:%M:%S')}] {line[0]}: {line[1]}" + (f" - {line[2]}" if line[2] else ""))
             last = line
+        if on_status and st:
+            try:
+                on_status(st)
+            except Exception as exc:
+                say(f"status hook: {exc}")
         if st.get("state") in ("done", "failed"):
             break
         if proc.poll() is not None:
@@ -186,6 +195,11 @@ def follow(job: Path, proc, *, max_s: float = 0, say=print) -> dict:
             st = dict(read_status(job), state="failed", message=f"stopped after {max_s / 3600:.1f} hours (--max-hours)")
             break
         time.sleep(5)
+    if on_status and st:
+        try:
+            on_status(st)
+        except Exception as exc:
+            say(f"status hook: {exc}")
     if proc.poll() is None:                              # the app closes itself a few seconds after done/failed
         try:
             proc.wait(timeout=60)
@@ -291,6 +305,64 @@ def read_batch(path: Path) -> list:
                 r[k] = str((path.parent / r[k]).resolve())
         out.append(r)
     return out
+
+
+def update_batch_project(path: Path, index: int, project: str) -> str:
+    """Write `project` into row `index` (0-based among non-empty job rows) of the batch CSV/JSON. Returns the absolute path written.
+    Other columns and relative paths are left as they were in the file."""
+    project = str(Path(project).expanduser().resolve())
+    if not path.is_file():
+        raise FileNotFoundError(f"batch file not found: {path}")
+    if path.suffix.lower() == ".json":
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        wrapped = isinstance(data, dict)
+        rows = (data.get("videos") or data.get("jobs") or []) if wrapped else data
+        if not isinstance(rows, list):
+            raise ValueError("batch JSON must be a list of videos, or {videos: [...]} / {jobs: [...]}")
+        n = -1
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            vals = {k: str(r.get(k) or "").strip() for k in JOB_FIELDS}
+            if not any(vals[k] for k in JOB_FIELDS):
+                continue
+            n += 1
+            if n == index:
+                r["project"] = project
+                break
+        else:
+            raise ValueError(f"batch row {index} not found")
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        return project
+
+    import csv as _csv
+    import io
+    text = path.read_text(encoding="utf-8-sig")
+    reader = _csv.DictReader(text.splitlines())
+    fieldnames = list(reader.fieldnames or [])
+    if "project" not in fieldnames:
+        fieldnames.append("project")
+    raw_rows = list(reader)
+    n = -1
+    found = False
+    for row in raw_rows:
+        vals = {k: str((row or {}).get(k) or "").strip() for k in JOB_FIELDS}
+        if not any(vals[k] for k in JOB_FIELDS):
+            continue
+        n += 1
+        if n == index:
+            row["project"] = project
+            found = True
+            break
+    if not found:
+        raise ValueError(f"batch row {index} not found")
+    buf = io.StringIO()
+    writer = _csv.DictWriter(buf, fieldnames=fieldnames, extrasaction="ignore", lineterminator="\n")
+    writer.writeheader()
+    for row in raw_rows:
+        writer.writerow({k: (row.get(k) or "") for k in fieldnames})
+    path.write_text(buf.getvalue(), encoding="utf-8")
+    return project
 
 
 def keep_awake():
@@ -425,7 +497,25 @@ def cmd_batch(a) -> int:
                 write_report(report, started, results, len(jobs))
                 continue
             t0 = time.time()
-            st = follow(job, start_app(app, job), max_s=a.max_hours * 3600, say=say)
+            saved_project = [False]
+
+            def save_project_path(st_now, *, _i=i, _title=title):
+                proj = str(st_now.get("project") or "").strip()
+                if not proj or saved_project[0]:
+                    return
+                # Only fill an empty project cell (never overwrite a path the user already set).
+                if str(rows[_i - 1].get("project") or "").strip():
+                    saved_project[0] = True
+                    return
+                try:
+                    written = update_batch_project(src, _i - 1, proj)
+                    rows[_i - 1]["project"] = written
+                    saved_project[0] = True
+                    say(f"batch file: saved project for {_title}: {written}")
+                except Exception as exc:
+                    say(f"batch file: could not save project for {_title}: {exc}")
+
+            st = follow(job, start_app(app, job), max_s=a.max_hours * 3600, say=say, on_status=save_project_path)
             results.append({"title": title, "style": j.style, "state": st.get("state"), "message": st.get("message", ""), "video": st.get("video", ""),
                             "project": st.get("project", ""), "failed_scenes": st.get("failed_scenes") or [], "skipped_scenes": st.get("skipped_scenes") or [], "minutes": (time.time() - t0) / 60,
                             "log": str(job.with_name(job.stem + ".log"))})

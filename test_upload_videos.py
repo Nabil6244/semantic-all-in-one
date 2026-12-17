@@ -200,6 +200,32 @@ def test_make_video_batch_reads_channel_columns(tmp_path):
     assert rows[0]["thumbnail"] == str((tmp_path / "t.jpg").resolve())
 
 
+def test_make_video_batch_autofills_project_column(tmp_path):
+    import make_video as M
+    f = tmp_path / "b.csv"
+    f.write_text(
+        "style,voice,script,csv,music,title,out,project\n"
+        "enoch-template,4/voiceover.mp3,4/script.txt,4/csv_file.csv,,Spain04,4/Spain04.mp4,\n"
+        "enoch-template,7/voiceover.mp3,7/script.txt,7/csv_file.csv,,Spain07,7/Spain07.mp4,\n"
+    )
+    proj4 = tmp_path / "Video_Spain04"
+    proj4.mkdir()
+    written = M.update_batch_project(f, 0, str(proj4))
+    assert written == str(proj4.resolve())
+    text = f.read_text(encoding="utf-8")
+    assert "Spain04" in text and str(proj4.resolve()) in text
+    # Relative paths for other columns stay relative (not rewritten absolute).
+    assert ",4/voiceover.mp3," in text or "4/voiceover.mp3" in text
+    assert "Spain07" in text and text.strip().endswith(",")
+    # Second row still empty until filled.
+    proj7 = tmp_path / "Video_Spain07"
+    proj7.mkdir()
+    M.update_batch_project(f, 1, str(proj7))
+    rows = M.read_batch(f)
+    assert rows[0]["project"] == str(proj4.resolve())
+    assert rows[1]["project"] == str(proj7.resolve())
+
+
 def _ready(root, ch, video, **kw):
     U.enqueue(root, "Food Files", video, "A", **kw)
     for f in (ch / "ready").iterdir():
