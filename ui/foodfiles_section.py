@@ -147,11 +147,34 @@ def _runner():
         return None
 
 
-DEFAULT_BRAND = "FOOD FILES"
+DEFAULT_BRAND = "FOOD TALKS"      # owner 2026-12-23 (was FOOD FILES)
 
 
 def _host_key(app: Any) -> str:
     return HOSTS.get(app._ff_host_var.get(), "theo")
+
+
+def _last_host_file() -> Path:
+    from foodfiles import host as _h
+    return _h.HOSTS.parent / "foodfiles_last_host.txt"
+
+
+def _last_host() -> str:
+    """The Host list label used last on this Mac (a new project starts with it), else the first one."""
+    try:
+        key = _last_host_file().read_text(encoding="utf-8").strip()
+        return next(label for label, k in HOSTS.items() if k == key)
+    except Exception:  # noqa: BLE001
+        return next(iter(HOSTS))
+
+
+def _remember_host(key: str) -> None:
+    try:
+        f = _last_host_file()
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(key, encoding="utf-8")
+    except Exception:  # noqa: BLE001 - remembering is a convenience
+        pass
 
 
 def _show_keep_background(app: Any) -> None:
@@ -194,7 +217,7 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     app._ff_voice_var = ctk.StringVar(value="")
     app._ff_edge_var = ctk.StringVar(value=next(iter(VOICES)))
     _load_hosts()
-    app._ff_host_var = ctk.StringVar(value=next(iter(HOSTS)))
+    app._ff_host_var = ctk.StringVar(value=_last_host())
     app._ff_talk_var = ctk.StringVar(value=next(iter(TALKING)))
     app._ff_sound_var = ctk.StringVar(value=next(iter(SOUND)))
     app._ff_res_var = ctk.StringVar(value=next(iter(RESOLUTIONS)))
@@ -301,7 +324,7 @@ def _picks(app: Any) -> dict:
     return {"csv": app._ff_csv_var.get().strip(), "script": app._ff_script_var.get().strip(), "voice": app._ff_voice_var.get().strip(),
             "edge": app._ff_edge_var.get(), "host": app._ff_host_var.get(), "talk": app._ff_talk_var.get(),
             "sound": app._ff_sound_var.get(), "res": app._ff_res_var.get(), "myvoice": app._ff_myvoice_var.get(),
-            "brand": brand_of(app)}
+            "brand": brand_of(app), "brand_v": 2}
 
 
 def _sig(app: Any) -> list:
@@ -365,6 +388,11 @@ def _restore(app: Any) -> None:
                                 (app._ff_sound_var, "sound", SOUND), (app._ff_res_var, "res", RESOLUTIONS), (app._ff_myvoice_var, "myvoice", None),
                                 (app._ff_brand_var, "brand", None)):
             v = p.get(k)
+            if k == "brand" and p.get("brand_v") != 2 and v == "FOOD FILES":
+                continue            # the old default, saved without being typed: the new default takes its place
+            if k == "host" and v and v not in HOSTS:
+                var.set(v)          # an uploaded host that is gone stays named, so Generate asks for him (never Theo instead)
+                continue
             if v is not None and (allowed is None or v in allowed):
                 var.set(v)
         pl = d.get("planned")
@@ -545,9 +573,14 @@ def on_generate(app: Any) -> None:
         if p[k] and not Path(p[k]).is_file():
             messagebox.showerror("Cannot start", f"The {what} is not there: {p[k]}")
             return
+    if p["host"] not in HOSTS:
+        messagebox.showerror("Host not found", f"The host \"{p['host']}\" is not on this computer any more. Click Upload host "
+                                               "and add his picture again, or pick another host.")
+        return
     rn = _runner()
     if rn is None:
         return
+    _remember_host(HOSTS[p["host"]])
     app._ff_planned = None
     _save(app)
     sig = _sig(app)
@@ -557,7 +590,7 @@ def on_generate(app: Any) -> None:
 
     def job():
         r = rn.plan(csv_path=p["csv"] or None, script=p["script"] or None, voice_file=p["voice"] or None,
-                    edge_voice=VOICES.get(p["edge"]), host=HOSTS.get(p["host"], "theo"), talking=TALKING.get(p["talk"], False),
+                    edge_voice=VOICES.get(p["edge"]), host=HOSTS[p["host"]], talking=TALKING.get(p["talk"], False),
                     preview=RESOLUTIONS.get(p["res"], False), sound=SOUND.get(p["sound"], "music"), log=_log(app),
                     cancel=app._ff_cancel.is_set, my_voice=p.get("myvoice"), brand=p.get("brand"))
         rn.save(r["spec"], plan_path)

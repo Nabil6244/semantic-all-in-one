@@ -1,6 +1,7 @@
 """The Food Files host: our own AI presenter, kept the same in every picture and clip by Flow reference pictures.
 
-Not the reference channel's host: different face, clothes, set and light. The pack lives in out/foodfiles/hosts/<name>/:
+Not the reference channel's host: different face, clothes, set and light. The pack lives in out/foodfiles/hosts/<name>/
+(installed app: the user's data folder, prepper_host.host.hosts_dir):
   portrait.png   waist-up anchor (face + clothes)         made by Flow on the first Generate (no references)
   set.png        the host at his desk in the studio set   made by Flow with the portrait as reference
   talk_*.mp4     optional silent talking loops            (Flow video credits, made once)
@@ -14,7 +15,7 @@ from pathlib import Path
 from prepper_host import host as _ph
 
 ROOT = Path(__file__).resolve().parents[1]
-HOSTS = ROOT / "out" / "foodfiles" / "hosts"
+HOSTS = _ph.hosts_dir("foodfiles")      # outside the installed app, so an update never deletes an uploaded host
 SHIPPED = Path(__file__).resolve().parent / "hosts"
 
 THEO = {

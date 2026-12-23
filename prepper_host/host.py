@@ -8,11 +8,30 @@ A host pack lives in out/prepper_host/hosts/<name>/:
 """
 import hashlib
 import json
+import os
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HOSTS = ROOT / "out" / "prepper_host" / "hosts"
+
+
+def hosts_dir(style):
+    """Where a style's host packs live. Installed app: the user's own data folder, because ROOT is inside the app there and
+    every update replaced it, uploaded hosts included (Saad's Mac 2026-12-23: his host was gone and Theo came instead)."""
+    old = ROOT / "out" / style / "hosts"
+    if not getattr(sys, "frozen", False):
+        return old
+    if sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support" / "SemanticYTStudio"
+    elif sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "SemanticYTStudio"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "semantic-yt-studio"
+    return base / "hosts" / style
+
+
+HOSTS = hosts_dir("prepper_host")
 
 DALE = {
     "voice": "Algenib",   # Flow's own voice (Voices tab: "Male, gravelly, low pitch"), the same in every clip

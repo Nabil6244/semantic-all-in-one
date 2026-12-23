@@ -154,7 +154,7 @@ def _visual_prompt(r, kind):
     return f"{v}. {look}."
 
 
-def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, title="", brand="FOOD FILES"):
+def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, title="", brand="FOOD TALKS"):
     rows = [r for r in rows if r.get("shot") != "thumbnail"]
     spans = PD.align(rows, words, duration)
     pictures, shots, sfx, history = {}, [], [], []
@@ -181,9 +181,11 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
     teasers = teaser_rows(rows)
     for k, (r, sp) in enumerate(zip(rows, spans)):
         kind = pick_shot(r, k, rows, history)
-        if k in teasers and kind == "host":
+        if k in teasers and kind == "host" and r.get("shot") != "host":
             kind = "photo"                         # a cold-open teaser shows the item it names
             r = dict(r, find=r.get("find") or teasers[k])
+        if kind == "host" and r.get("no_host"):
+            kind = "scene"                         # the CSV places the host itself: an empty shot is a picture, never him
         if kind == "thumbnail":
             continue
         if kind == "headline" and r.get("url"):

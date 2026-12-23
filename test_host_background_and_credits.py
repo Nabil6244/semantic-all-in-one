@@ -95,4 +95,4 @@ class FoodFilesBrandAndBackgroundSwitch(unittest.TestCase):
         app._ff_brand_var.get.return_value = "  My   Channel "
         self.assertEqual(fs.brand_of(app), "My Channel")
         app._ff_brand_var.get.return_value = ""
-        self.assertEqual(fs.brand_of(app), "FOOD FILES")
+        self.assertEqual(fs.brand_of(app), "FOOD TALKS")

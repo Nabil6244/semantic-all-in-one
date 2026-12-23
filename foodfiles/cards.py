@@ -154,7 +154,7 @@ def stamp_image(text, px, colour=L.RED):
 class FoodDrawer(R.Drawer):
     def __init__(self, spec, assets):
         super().__init__(spec, assets)
-        self.brand = spec.get("brand", "FOOD FILES")
+        self.brand = spec.get("brand", "FOOD TALKS")
 
     def host_still(self):
         return getattr(self, "_cur_still", None) or super().host_still()

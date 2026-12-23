@@ -135,7 +135,7 @@ def _flow_voice(rows, spec, meta, edge_voice, size, title, use_flow, log, cancel
     for _pass in range(3):
         vo = fv.build(rows2, clips, edge_voice, log=log, cloned=cloned, tight=True, spare=spare)
         spec = director.direct(rows2, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "",
-                               brand=spec.get("brand") or meta.get("brand") or "FOOD FILES")
+                               brand=spec.get("brand") or meta.get("brand") or "FOOD TALKS")
         fv.attach(spec, rows2, vo["said"])
         bad = sliver_cuts(spec, vo.get("cuts") or {})
         if not bad:
@@ -172,11 +172,13 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
     main_key, metas = csv_hosts(rows, host or "theo", log=log)     # the CSV's host column: which host says each line
     meta = _host.load(main_key)
     size = size_for(preview)
-    if talking in ("flow", "budget", True) and rows:
-        rows = host_rhythm(rows, log=log)
+    placed = bool(csv_path) and csv_places_host(rows, log=log)      # in every host mode, clips or not
+    if talking in ("flow", "budget", True) and not placed:
+        rows = host_rhythm(rows, log=log, only_empty=bool(csv_path))
 
     # the host pack comes first: every host picture and clip is made from it
     metas = {k: (meta if k == main_key else _host.load(k)) for k in metas}
+    log(f"food files: host: {meta.get('name')}" + (" (his own picture's background)" if meta.get("background_as_is") else ""))
     for k in list(metas):
         mk = metas[k]
         if (not mk.get("portrait") or not mk.get("set_image")) and use_flow and not (cancel and cancel()):
@@ -199,7 +201,7 @@ def plan(csv_path=None, script=None, voice_file=None, edge_voice=None, host="the
 
     vo = _voice(csvplan.script_of(rows), voice_file, edge_voice, log)
     spec = director.direct(rows, vo["words"], vo["duration"], size=size, host_meta=meta, title=title or "",
-                           brand=brand or meta.get("brand") or "FOOD FILES")
+                           brand=brand or meta.get("brand") or "FOOD TALKS")
     if talking in ("flow", "budget"):
         from prepper_host import flowvoice as fv
         if voice_file and my_voice == fv.VOICEOVER_FILE:     # the owner's own voiceover stays; his clips change into it
@@ -407,15 +409,33 @@ def csv_hosts(rows, default="theo", log=print):
     return main, {k: None for k in used}
 
 
-def host_rhythm(rows, log=print):
+HOSTY = ("host", "split", "pip")
+
+
+def csv_places_host(rows, log=print):
+    """True when the CSV itself decides where the host is (it has a host / split / pip row, or names every shot): he is then
+    on screen ONLY on those rows (owner 2026-12-23: a `scene` row had become a third host clip). The other rows are marked
+    no_host, so an empty shot becomes a picture."""
+    placed = sum(1 for r in rows if r.get("shot") in HOSTY)
+    if not placed and not all(r.get("shot") for r in rows):
+        return False
+    for r in rows:
+        if r.get("shot") not in HOSTY:
+            r["no_host"] = True
+    log(f"food files: the host is on the CSV's own {placed} host row(s) only")
+    return True
+
+
+def host_rhythm(rows, log=print, only_empty=False):
     """Retention rhythm for host-led films (owner, 2026-11-30): the host's face opens the film, comes back every ~18 s in
     the first minute, and right after every #N item card. Only rows with no card of their own (an empty shot or a plain
     scene picture) become host rows; a first line that carries a card is cut in two at a comma or dash, the host saying
-    the first half, the card staying on the second. The words never change."""
+    the first half, the card staying on the second. The words never change.
+    only_empty (a CSV): a shot the CSV names is never changed; only empty ones can become host rows."""
     if not rows:
         return rows
     first = rows[0]
-    if first.get("shot") != "host":
+    if first.get("shot") != "host" and not (only_empty and first.get("shot")):
         bare = not first.get("shot") and not any(first.get(c) for c in EXTRA_COLS)
         if bare or first.get("shot") == "scene":
             first.update({c: "" for c in EXTRA_COLS}) if not bare else None
@@ -434,7 +454,7 @@ def host_rhythm(rows, log=print):
     teasers = director.teaser_rows(rows)      # cold-open lines that name an item show its photo, not the host
     for i, r in enumerate(rows):
         n = len(r["line"].split())
-        free = r.get("shot") in ("", "scene") and not r.get("item") and not (r.get("shot") == "" and any(
+        free = r.get("shot") in (("",) if only_empty else ("", "scene")) and not r.get("item") and not (r.get("shot") == "" and any(
             r.get(c) for c in ("title", "rows", "stamp", "place"))) and i not in teasers
         after_item = i > 0 and bool(rows[i - 1].get("item"))
         if r.get("shot") == "host":
@@ -831,7 +851,7 @@ def main(argv=None):
     ap.add_argument("--clips", type=int, help="Flow voice with at most this many clips, most of them at the start")
     ap.add_argument("--no-flow", action="store_true")
     ap.add_argument("--plan-only", action="store_true")
-    ap.add_argument("--brand", help="the title card's bottom line (default FOOD FILES)")
+    ap.add_argument("--brand", help="the title card's bottom line (default FOOD TALKS)")
     ap.add_argument("--sound", default="music", choices=("voice", "fx", "music"))
     ap.add_argument("--out")
     ap.add_argument("--wall", type=float, default=10.0, help="Wall Moments share of the film in %% (0 = off)")

@@ -111,7 +111,7 @@ def thumbnail(picture, lines, out, size=(1280, 720)):
         mask = Image.linear_gradient("L").rotate(90).resize(ph.size)          # fades in from the left
         base.paste(ph, (int(W * 0.42), 0), mask)
     d = ImageDraw.Draw(base)
-    lines = [l for l in (lines or []) if l][:3] or ["FOOD FILES"]
+    lines = [l for l in (lines or []) if l][:3] or ["FOOD TALKS"]
     y = H * 0.20
     for i, l in enumerate(lines):
         ft = cards.fit_font(d, l.upper(), L.TITLE_FONT, (150 if i == 0 else 120) * u, W * 0.52)
