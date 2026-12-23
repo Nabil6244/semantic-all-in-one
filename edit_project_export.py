@@ -314,7 +314,10 @@ def _export_unguarded(
     # Prefer editorial timeline events when present
     timeline_dict: dict = {}
     if editorial_plan is not None:
-        raw_tl = getattr(editorial_plan, "timeline", None)
+        if isinstance(editorial_plan, dict):
+            raw_tl = editorial_plan.get("timeline")
+        else:
+            raw_tl = getattr(editorial_plan, "timeline", None)
         if isinstance(raw_tl, dict):
             timeline_dict = raw_tl
         elif hasattr(raw_tl, "to_dict"):
@@ -370,14 +373,27 @@ def _export_unguarded(
         if media_id is None and sn:
             media_id = scene_media.get(sn) or scene_media.get(str(int(sn)) if sn.isdigit() else sn)
 
-        cam = (camera_map or {}).get(sn) or ""
+        cam = str((camera_map or {}).get(sn) or "").strip().lower().replace(" ", "_")
         motion = None
         if ttype in ("video", "image") and zoom_on and (cam or zoom_amount):
+            # Studio still Ken-Burns static/hold — export the effective move so Cut Inspector matches preview.
+            style = cam or "zoom_in"
+            zoom_in = True
+            if style in ("pull_out", "zoom_out"):
+                zoom_in = False
+            elif style in ("static", "hold", ""):
+                try:
+                    zoom_in = (int(sn) % 2 == 0) if str(sn).isdigit() else (sum(map(ord, str(sn))) % 2 == 0)
+                except Exception:
+                    zoom_in = True
+                style = "zoom_in" if zoom_in else "zoom_out"
+            elif style in ("push_in", "zoom_in"):
+                zoom_in = True
             motion = {
                 "type": "ken_burns",
-                "style": str(cam or "zoom_in"),
+                "style": style,
                 "amount": zoom_amount,
-                "zoom_in": True,
+                "zoom_in": zoom_in,
             }
 
         tin_type = str(ev.get("transition_in") or (transition_map or {}).get(sn) or "cut")
@@ -389,13 +405,33 @@ def _export_unguarded(
         anim_in = {"preset": "none", "duration": 0.0}
         anim_out = {"preset": "none", "duration": 0.0}
         if ttype == "text":
+            overlay = meta.get("text_overlay") if isinstance(meta.get("text_overlay"), dict) else {}
+            content = (
+                overlay.get("text")
+                or meta.get("text")
+                or meta.get("content")
+                or ""
+            )
+            if isinstance(content, dict):
+                content = content.get("text") or content.get("content") or ""
+            secondary = overlay.get("secondary_text") or ""
+            if secondary and content and str(secondary) not in str(content):
+                content = f"{content} {secondary}".strip()
             text_payload = {
-                "content": str(meta.get("text") or meta.get("content") or ev.get("animation") or ""),
-                "style_id": str(meta.get("style_id") or ""),
-                "effect": str(meta.get("effect") or ""),
+                "content": str(content or ""),
+                "style_id": str(overlay.get("style_id") or meta.get("style_id") or ""),
+                "effect": str(overlay.get("animation") or meta.get("effect") or ""),
                 "intensity": meta.get("intensity"),
+                "position_x": overlay.get("position_x"),
+                "position_y": overlay.get("position_y"),
+                "placement": overlay.get("placement") or meta.get("placement"),
             }
-            preset = str(ev.get("animation") or meta.get("animation") or "fade")
+            preset = str(
+                overlay.get("animation")
+                or meta.get("animation")
+                or ev.get("animation")
+                or "fade"
+            )
             anim_in = {"preset": preset or "fade", "duration": 0.25}
         if ttype == "graphics":
             graphics_payload = dict(meta) if meta else {}
@@ -574,15 +610,9 @@ def _export_unguarded(
             for fx in fx_list or []:
                 if not isinstance(fx, dict):
                     continue
-                local_start = float(fx.get("local_start") or fx.get("start") or 0.0)
-                local_end = float(fx.get("local_end") or fx.get("end") or (local_start + 1.0))
-                # Prefer absolute if provided as start/end on timeline
-                if "start" in fx and "local_start" not in fx:
-                    abs_start = float(fx["start"])
-                    abs_end = float(fx.get("end") or abs_start + 1.0)
-                else:
-                    abs_start = scene_start + local_start
-                    abs_end = scene_start + local_end
+                abs_start, abs_end = _smart_text_abs_range(fx, scene_start)
+                if abs_end <= abs_start:
+                    continue
                 effect = str(fx.get("effect") or "fade")
                 clips.append(
                     _clip(
@@ -594,7 +624,7 @@ def _export_unguarded(
                         animation_in={"preset": effect, "duration": 0.25},
                         text={
                             "content": str(fx.get("text") or ""),
-                            "style_id": "",
+                            "style_id": str(fx.get("style_id") or ""),
                             "effect": effect,
                             "intensity": fx.get("intensity"),
                         },
@@ -643,7 +673,11 @@ def _export_unguarded(
         "source_app": "Semantic YT Studio",
         "source_project_root": str(Path(workspace.root).resolve()),
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "resolution": str(config.get("resolution") or "1920x1080"),
+            "resolution": (
+                config.get("resolution")
+                if isinstance(config.get("resolution"), str) and "x" in str(config.get("resolution"))
+                else "1920x1080"
+            ),
         "fps": 30,
         "duration": round(float(audio_end), 4),
         "render_settings": {
@@ -702,6 +736,41 @@ def _export_unguarded(
         f"({len(media_records)} media, {len(clips)} clips, {audio_end:.1f}s)."
     )
     return True
+
+
+def _smart_text_abs_range(fx: dict, scene_start: float) -> tuple[float, float]:
+    """Resolve smart-text start/end on the project timeline.
+
+    ``scene_text_effects`` stamps both absolute ``start``/``end`` and scene-local
+    ``local_start``/``local_end``. Prefer absolute when valid. Never treat
+    ``local_start == 0.0`` as missing (``or`` would wrongly fall back to absolute
+    start and invert/double-offset times).
+    """
+    if "start" in fx and "end" in fx:
+        try:
+            a = float(fx["start"])
+            b = float(fx["end"])
+            if b > a:
+                return a, b
+        except (TypeError, ValueError):
+            pass
+
+    ls_raw = fx.get("local_start", None)
+    le_raw = fx.get("local_end", None)
+    if ls_raw is not None and le_raw is not None:
+        try:
+            a = float(scene_start) + float(ls_raw)
+            b = float(scene_start) + float(le_raw)
+            if b > a:
+                return a, b
+        except (TypeError, ValueError):
+            pass
+
+    try:
+        a = float(scene_start) + float(ls_raw if ls_raw is not None else 0.0)
+    except (TypeError, ValueError):
+        a = float(scene_start)
+    return a, a + 0.3
 
 
 def _clip(
