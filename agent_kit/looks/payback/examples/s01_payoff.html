@@ -1,0 +1,8 @@
+import { yard, PRESTON, TUB } from '/@scene/common.js';
+const S = yard('night', { lights: false, water: '#1b4f7a' }), f = K.when('forty', 1.8);
+window.renderAt = async (t) => {
+  const k = K.easeInOutSine(K.clamp(t / 3.1)), [dx, dy] = K.shake(t, 0.35, 16, 0.6);
+  S.render(t, { pos: [5.0 + dx / 400, 1.75 + dy / 400, 6.4 - k * 0.9], look: [5.2, 1.5, 1], fov: 33 });
+  s.innerHTML = cast(S, t, [{ who: 'Preston', look: PRESTON, at: [TUB[0], TUB[1], 0.1], cut: 1.05, pose: t < f ? 'handsup' : 'headgrab', face: 'rage' }]);
+  tags.innerHTML = V.stamp(t, f, '40 GUESTS. NO HEAT.', { bad: true });
+};

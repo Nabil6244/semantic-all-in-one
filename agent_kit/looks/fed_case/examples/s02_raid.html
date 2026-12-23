@@ -1,0 +1,6 @@
+// overlay — WMAR-2 News, March 1, 2017: "the FBI arrested seven Baltimore police officers in a single day."
+const tS = K.when('seven', 0.6), tD = K.when('single', 2.8);
+window.renderAt = async (t) => {
+  h.innerHTML = F.news({ source: 'WMAR-2 NEWS', dateText: 'MAR 1, 2017', who: 'BALTIMORE', chip: '7 BALTIMORE OFFICERS', kc: K.prog(t, tS, 0.35),
+    chip2: 'ARRESTED IN ONE DAY · PER DOJ', kc2: K.prog(t, tD, 0.35) });
+};

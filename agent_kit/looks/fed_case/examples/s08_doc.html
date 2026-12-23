@@ -1,0 +1,11 @@
+// "Prosecutors would call him the leader of a racketeering conspiracy."
+const tL = K.when('leader', 1.3), tR = K.when('racketeering', 1.9);
+window.renderAt = async (t) => {
+  h.innerHTML = F.doc({ court: 'UNITED STATES DISTRICT COURT · DISTRICT OF MARYLAND', heading: 'CASE SUMMARY · AS CHARGED (2017)',
+    paras: ['Members of the Gun Trace Task Force are charged with robbing people they stopped and taking money from homes, often without warrants.',
+            'Sergeant Wayne Jenkins is charged as the leader of a racketeering conspiracy within the unit.',
+            'The officers are also charged with claiming overtime pay for hours they did not work.'],
+    hl: 'the leader of a racketeering conspiracy', khl: K.prog(t, tL, 1.2, K.linear), k: K.prog(t, 0, 0.5), scroll: K.prog(t, 0, 3.8, K.easeInOutSine) * 0.15,
+    side: { kicker: 'PER FEDERAL PROSECUTORS', big: 'LEADER OF A RACKETEERING CONSPIRACY', hl: ['racketeering'], size: 80, lines: 3 }, ks: K.prog(t, tR - 0.3, 0.45) });
+  cam.style.transform = K.drift(t, 3.9, { zoom: 0.04, x: -10, y: 0 });
+};

@@ -32,7 +32,8 @@ class TableTest(unittest.TestCase):
         # AI Director, Doodle Survival and Money Desk are AI Director looks: they run with no window through studio_mcp's
         # start_ai_director, not autorun's button driver. Reddit Shorts takes a story (title + text) on its own page.
         not_automated = {"Motivation", "Game Launch", "Toon Tales", "Toy Vehicles", "Kids Stories", "Ocean Predators", "City Planning", "Geo Brief", "Small Print",
-                         "AI Director", "Doodle Survival", "Money Desk", "Prep Desk UK", "Reddit Shorts"}
+                         "AI Director", "Doodle Survival", "Money Desk", "Prep Desk UK", "Reddit Shorts",
+                         "Fed Case Files", "Payback Stories", "Home Countdown"}
         self.assertEqual({s["pick"] for s in J.STYLES.values()}, cards - not_automated)
         for k, s in J.STYLES.items():
             self.assertTrue((ROOT / s["csv_prompt"]).is_file(), k)

@@ -8,6 +8,7 @@ A host pack lives in out/prepper_host/hosts/<name>/:
 """
 import hashlib
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -193,9 +194,23 @@ def refs(meta):
     return out
 
 
-def shows_host(prompt):
-    p = f" {str(prompt).lower()} "
-    return any(w in p for w in HOST_WORDS)
+# Any person in a picture is the host (owner 2026-12-17: "the character is the same in the video but not in the pictures"):
+# a prompt that shows a man, a person, a prepper, "you", "I", a family ... gets his look and his reference picture, so Flow
+# never paints a stranger. Product shots and empty places ("no people") stay without him.
+PERSON_RX = re.compile(r"\b(?:you|your|yourself|i|i'm|i've|i'd|me|my|myself|person|someone|somebody|man|men|woman|women|guy|he|she|"
+                       r"him|his|her|hands?|prepper|survivor|homesteader|rancher|farmer|hunter|hiker|camper|neighbou?r|dad|father|"
+                       r"husband|people|family|shopper|customer|driver|host)\b", re.I)
+NO_PEOPLE_RX = re.compile(r"\b(?:no|without|empty of)\s+(?:people|people's faces|person|persons|humans?|faces?|one|host)\b|\bnobody\b|\bno-one\b", re.I)
+
+
+def shows_host(prompt, meta=None):
+    p = f" {NO_PEOPLE_RX.sub(' ', str(prompt).lower())} "
+    if any(w in p for w in HOST_WORDS):
+        return True
+    name = str((meta or {}).get("name") or "").strip().lower()
+    if name and re.search(rf"\b{re.escape(name)}\b", p):
+        return True
+    return bool(PERSON_RX.search(p))
 
 
 def expand(prompt, meta):
@@ -203,6 +218,7 @@ def expand(prompt, meta):
     p = str(prompt or "").strip()
     if "{host}" in p:
         return p.replace("{host}", meta["look"])
-    if shows_host(p):
-        return f"{meta['look']}. {p}"
+    if shows_host(p, meta):
+        return (f"{meta['look']}. The person in this picture is this host from the reference picture, the same face, hair "
+                f"and clothes, never a different person. {p}")
     return p

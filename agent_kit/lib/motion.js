@@ -29,7 +29,7 @@ export const E = {
   wiggle: CustomWiggle.create('mWiggle', { wiggles: 5, type: 'easeOut' }),
 };
 
-export const MOTION = { on: true, light: true, float: true, cam: true, amount: 1, theme: window.MOTION_THEME || 'sea' };   // theme: 'sea' | 'savanna'
+export const MOTION = { on: true, light: true, float: true, cam: true, tour: true, amount: 1, theme: window.MOTION_THEME || 'sea' };   // theme: 'sea' | 'savanna'
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const STOP = new Set('the a an and or but of to in on at for with from that this these those is are was were be been it its they them their there then than when what which who your you our his her she he we not just into onto over under about very more most some every also only even like'.split(' '));
 
@@ -101,8 +101,10 @@ function life(t) {
   if (MOTION.cam && S.cam && !S.over) {
     let sc = 1 + 0.03 * E.inOut(clamp(t / 8)) + noise2(3.3, t * 0.15) * 0.004;
     for (const k of S.keys) { const d = t - k; if (d > 0 && d < 0.9) sc += 0.022 * Math.sin(Math.PI * clamp(d / 0.9)) * (1 - d / 0.9 * 0.3); }
+    let tx = noise2(7.7, t * 0.12) * 7, ty = noise2(8.8, t * 0.1) * 5;
+    if (MOTION.tour && !S.has3d && !window.NO_TOUR) { const o = tour(t); sc *= o.sc; tx += o.x; ty += o.y; }
     S.cam.style.scale = sc.toFixed(4);
-    S.cam.style.translate = `${(noise2(7.7, t * 0.12) * 7).toFixed(2)}px ${(noise2(8.8, t * 0.1) * 5).toFixed(2)}px`;
+    S.cam.style.translate = `${tx.toFixed(2)}px ${ty.toFixed(2)}px`;
   }
   if (S.light) drawLight(t);
 }
@@ -181,4 +183,98 @@ function drawSavanna(t) {
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill();
   }
   g.globalCompositeOperation = 'source-over';
+}
+
+// ---------- camera tour: the frame never settles. After the first second the camera travels between the parts of
+// the picture (left to right), pushing in on each and giving it a small pop when it arrives, like an editor
+// reframing a graphic. GSAP power2.inOut moves; pure function of t; translate is clamped so no edge shows. ----------
+const TE = gsap.parseEase('power2.inOut'), POP = gsap.parseEase('elastic.out(1, 0.5)');
+function tourTargets() {
+  // measure in the camera's own frame (undo the current camera move first, so every worker measures the same)
+  const cs = S.cam.style.scale, ct = S.cam.style.translate; S.cam.style.scale = '1'; S.cam.style.translate = '0px 0px';
+  const sv = S.items.map((it) => [it.el.style.translate, it.el.style.scale]);
+  S.items.forEach((it) => { it.el.style.translate = '0px 0px'; it.el.style.scale = '1'; });
+  const out = []; let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+  for (const it of S.items) {
+    let r; try { r = it.el.getBoundingClientRect(); } catch (e) { continue; }
+    if (!r || r.width * r.height < 400) continue;
+    bx0 = Math.min(bx0, r.left); by0 = Math.min(by0, r.top); bx1 = Math.max(bx1, r.right); by1 = Math.max(by1, r.bottom);
+    if (r.width * r.height < 9000 || r.width > 1400) continue;
+    if (it.el.classList && (it.el.classList.contains('kicker') || it.el.classList.contains('chip'))) continue;
+    out.push({ it, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height });
+  }
+  S.items.forEach((it, i) => { it.el.style.translate = sv[i][0]; it.el.style.scale = sv[i][1]; });
+  S.cam.style.scale = cs; S.cam.style.translate = ct;
+  S.box = bx0 < bx1 ? [Math.max(0, bx0), Math.max(0, by0), Math.min(1920, bx1), Math.min(1080, by1)] : [0, 0, 1920, 1080];
+  out.sort((a, b) => a.x - b.x);
+  const pick = [];
+  for (const o of out) if (pick.every((q) => Math.hypot(q.x - o.x, q.y - o.y) > 260)) pick.push(o);
+  return pick.slice(0, 4);
+}
+function tour(t) {
+  const dur = window.SCENE_DUR || 6;
+  if (!S.tour || S.tourN !== S.n) { S.tour = tourTargets(); S.tourN = S.n; }
+  const P = S.tour, Z = 1.09;
+  const center = { x: 960, y: 540 };
+  const stops = P.length >= 2 ? P : [center, { x: 960 + 160 * Math.sign(noise2(1, 1) || 1), y: 540 }];
+  const t0 = 1.0, hold = Math.max(1.3, Math.min(2.4, (dur - t0) / stops.length)), mv = Math.min(0.9, hold * 0.5);
+  if (t < t0 - 0.6 || dur < 2.6) return { sc: 1, x: 0, y: 0 };
+  if (P.length < 2) {     // one thing on screen: a slow orbit + push that never settles
+    const z1 = 1 + 0.07 * TE(clamp((t - t0 + 0.6) / 1.6)) + 0.015 * Math.sin(t * 0.9);
+    const [x0, y0, x1, y1] = S.box || [0, 0, 1920, 1080], M = 50;
+    const room = Math.max(0, Math.min((1920 - M - 960 - (x1 - 960) * z1), -(M - 960 - (x0 - 960) * z1)));
+    const roomY = Math.max(0, Math.min((1080 - M - 540 - (y1 - 540) * z1), -(M - 540 - (y0 - 540) * z1)));
+    return { sc: z1, x: Math.sin(t * 0.7) * Math.min(60, room), y: Math.cos(t * 0.55) * Math.min(30, roomY) };
+  }
+  const seg = Math.max(0, t - t0);
+  const i = Math.min(stops.length - 1, Math.floor(seg / hold)), local = seg - i * hold;
+  const from = i === 0 ? center : stops[i - 1], to = stops[i];
+  const k = TE(clamp(local / mv));
+  const fx = from.x + (to.x - from.x) * k, fy = from.y + (to.y - from.y) * k;
+  // never crop content: zoom only as far as the content box still fits inside a 50 px margin, then clamp the pan
+  const [x0, y0, x1, y1] = S.box || [0, 0, 1920, 1080], M = 50;
+  const zMax = Math.min(Z, Math.max(1.02, Math.min(1920 / Math.max(1, x1 - x0 + 2 * M), 1080 / Math.max(1, y1 - y0 + 2 * M))));
+  const z = 1 + (zMax - 1) * TE(clamp((t - t0 + 0.6) / 1.0));
+  // screen x = 960 + (p - 960) * z + tx ; keep [x0, x1] inside [M, 1920 - M]
+  const loX = M - 960 - (x0 - 960) * z, hiX = 1920 - M - 960 - (x1 - 960) * z;
+  const loY = M - 540 - (y0 - 540) * z, hiY = 1080 - M - 540 - (y1 - 540) * z;
+  const want = (960 - fx) * (z - 1) * 1.6, wantY = (540 - fy) * (z - 1) * 1.6;
+  const x = loX <= hiX ? Math.max(loX, Math.min(hiX, want)) : (loX + hiX) / 2;
+  const y = loY <= hiY ? Math.max(loY, Math.min(hiY, wantY)) : (loY + hiY) / 2;
+  // lock-on HUD (sonar style): corner brackets snap onto the target the camera reached, blink, and a pulse arc rings out
+  if (!S.hud) {
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 1920 1080'); Object.assign(svg.style, { position: 'absolute', inset: '0', width: '1920px', height: '1080px', pointerEvents: 'none', overflow: 'visible' });
+    const mk = (tag, a) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+    const col = window.HUD_COLOR || '#ff8a3d';
+    S.hud = { svg, br: [0, 1, 2, 3].map(() => mk('path', { fill: 'none', stroke: col, 'stroke-width': 4, 'stroke-linecap': 'square' })),
+      rings: [0, 1].map(() => mk('ellipse', { fill: 'none', stroke: col, 'stroke-width': 3 })) };
+    S.cam.appendChild(svg);
+  }
+  const hd = S.hud, cur = P.length ? P[Math.min(P.length - 1, i)] : null;
+  if (cur && cur.it && seg > mv * 0.7) {
+    const ta = t0 + i * hold + mv * 0.7, k2 = gsap.parseEase('back.out(2)')(clamp((t - ta) / 0.35));
+    const pad = 26 + 40 * (1 - k2), cw = cur.w / 2 + pad, ch = cur.h / 2 + pad, L = Math.min(46, cw * 0.5, ch * 0.5);
+    const blink = (t - ta) < 0.9 ? (Math.floor((t - ta) * 8) % 2 ? 0.35 : 1) : 0.85 + 0.15 * Math.sin(t * 5);
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy], q) => {
+      const x = cur.x + sx * cw, y = cur.y + sy * ch;
+      hd.br[q].setAttribute('d', `M${x},${y - sy * L} L${x},${y} L${x - sx * L},${y}`);
+      hd.br[q].setAttribute('opacity', (k2 * blink).toFixed(3));
+    });
+    hd.rings.forEach((r, q) => {
+      const d = (t - ta - q * 0.25), u = clamp(d / 1.1);
+      r.setAttribute('cx', cur.x); r.setAttribute('cy', cur.y);
+      r.setAttribute('rx', cur.w / 2 + 20 + u * 140); r.setAttribute('ry', cur.h / 2 + 20 + u * 140);
+      r.setAttribute('opacity', d > 0 ? (0.6 * (1 - u)).toFixed(3) : 0);
+    });
+  } else { hd.br.forEach((b) => b.setAttribute('opacity', 0)); hd.rings.forEach((r) => r.setAttribute('opacity', 0)); }
+  // arrival pop on the target
+  for (const [j, o] of P.entries()) {
+    if (!o.it) continue;
+    const at = t0 + j * hold + mv * 0.8, d = t - at;
+    const p = d > 0 && d < 0.9 ? Math.sin(Math.PI * clamp(d / 0.9)) * (1 - POP(clamp(d / 0.9)) * 0.4) : 0;
+    o.it.el.style.transformBox = 'fill-box'; o.it.el.style.transformOrigin = 'center';
+    o.it.el.style.scale = String(1 + 0.06 * p);
+  }
+  return { sc: z, x, y };
 }

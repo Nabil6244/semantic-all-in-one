@@ -20,9 +20,9 @@ from agent_kit import kit  # noqa: E402
 PROTOCOL = "2025-06-18"
 
 
-DRAWN = {"history_toon", "doodle_dark", "small_print", "money_desk", "prep_desk"}      # all-drawn packs: no 3D/footage rules, their own README instead
+DRAWN = {"history_toon", "doodle_dark", "small_print", "money_desk", "prep_desk", "payback"}      # all-drawn packs: no 3D/footage rules, their own README instead
 BASE_PACK = {"prep_desk": "money_desk"}   # packs that reuse another pack's parts and host
-OWN_RULES = DRAWN | {"city_lens", "geo_brief"}   # packs whose README replaces the doc_teal "3D first" section
+OWN_RULES = DRAWN | {"city_lens", "geo_brief", "fed_case"}   # packs whose README replaces the doc_teal "3D first" section
 
 
 def guide(pack: str = "") -> str:
@@ -57,6 +57,15 @@ def guide(pack: str = "") -> str:
     return out
 
 
+def paint_cast(project: str, only: str = "", sample: bool = False) -> str:
+    """Payback's painted cast. Nothing may be printed here (stdout is the JSON-RPC channel), so the log is returned."""
+    from agent_kit import paint_cast as pc
+    out: list = []
+    pc.paint(project, only=only, first=sample, log=lambda m: None if str(m).startswith("FLOW ") else out.append(str(m)))
+    sheet = pc.check_sheet(project)
+    return "\n".join(out + ([f"Open this and check every pose: {sheet}"] if sheet else []))
+
+
 def look(path: str, frames: int = 8, times: str = "", at: float | None = None, duration: float = 30.0, size: int = 960):
     text = kit.look(path, frames=frames, times=times, at=at, duration=duration, size=size)
     content = [{"type": "text", "text": text}]
@@ -71,7 +80,7 @@ def look(path: str, frames: int = 8, times: str = "", at: float | None = None, d
 S, I, N, A = {"type": "string"}, {"type": "integer"}, {"type": "number"}, {"type": "array"}
 TOOLS = {
     "guide": (guide, "Read this first: how to make a video with these tools (steps, scene page rules, look, pacing). Pass "
-              "pack=<look pack> (doc_teal, history_toon, doodle_dark, city_lens, geo_brief, small_print, money_desk, prep_desk) to get only what that look needs.", {"pack": S}, []),
+              "pack=<look pack> (doc_teal, history_toon, doodle_dark, city_lens, geo_brief, small_print, money_desk, prep_desk, fed_case, payback) to get only what that look needs.", {"pack": S}, []),
     "align": (kit.align, "Step 1. Transcribe the voiceover with word times into the project folder. Returns every sentence with its "
               "start and end time; word times are in <project>/voice/words.json.",
               {"project": S, "voice": S, "script": S, "language": S}, ["project", "voice"]),
@@ -79,6 +88,12 @@ TOOLS = {
              "(Wikimedia Commons: real people, places, history, science). place=<city> keeps only results whose own description "
              "names that place (use it for city footage). Returns file paths with size, length and source.",
              {"project": S, "query": S, "kind": S, "count": I, "min_seconds": N, "place": S}, ["project", "query"]),
+    "news": (kit.news, "Real TV news clips of THIS case from YouTube (local stations, networks, papers; never re-uploads or other "
+             "creators' edits) into <project>/media. query = the case in news words (names, place, year); line = the narration the "
+             "clip goes under (the clip is cut where the report's own captions say it); after/before = YYYYMMDD upload-date limits. "
+             "Returns each clip with its channel, upload date and what the report says there: show it with F.news({source, dateText}). "
+             "Use it before `find` for any real case, person or event.",
+             {"project": S, "query": S, "line": S, "count": I, "seconds": N, "after": S, "before": S}, ["project", "query"]),
     "map": (kit.map_svg, "Make a sharp vector map of a region (west/south/east/north in degrees) into <project>/scenes/<name>.svg "
             "(land path #land, country borders #borders) + <name>.json (projection for K.lonlat(proj, lon, lat) to place pins, "
             "labels, routes). Use it for every place the narration names. fill=\"Russia, Ukraine, Crimea\" adds those countries or "
@@ -96,6 +111,11 @@ TOOLS = {
                   "map instead (the navy line-map ground).",
                   {"project": S, "name": S, "west": N, "south": N, "east": N, "north": N, "zoom": I, "style": S},
                   ["project", "name", "west", "south", "east", "north"]),
+    "paint_cast": (paint_cast, "Paint THIS story's own people with Flow (pictures) as pose sheets and cut them into transparent poses for the "
+                   "payback look. Write <project>/cast_art.json first (format in the look's README). sample=true paints one sheet of `only` to "
+                   "check first. Returns the pose names, what is missing, and a check sheet to open. Painted sheets are kept, so call it again "
+                   "for what is missing. If Flow is busy or signed out it says so: go on with the drawn cast.",
+                   {"project": S, "only": S, "sample": {"type": "boolean"}}, ["project"]),
     "check_plan": (kit.check_plan, "Step 3. Check <project>/plan.json against the voice before making scenes: timing, scene "
                    "lengths, graphics share (70 %+), bare footage, hooks on spoken words, and names/places/numbers said but not "
                    "shown. Fix every problem it lists, then check again.", {"project": S}, ["project"]),

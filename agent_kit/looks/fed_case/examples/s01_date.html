@@ -1,0 +1,7 @@
+// "On the morning of March first, 2017, the FBI..." — the date slams in, the place chip lands on "2017"
+const tM = K.when('march', 0.8), tY = K.when('2017', 1.7);
+window.renderAt = async (t) => {
+  h.innerHTML = F.date('MARCH 1, 2017', { chip: 'MORNING · BALTIMORE, MARYLAND', k: K.prog(t, tM - 0.3, 0.45, K.easeOutExpo), kc: K.prog(t, tY, 0.4), t });
+  const [dx, dy] = K.shake(t, tM + 0.1, 8, 0.35);
+  cam.style.transform = `${K.drift(t, 3.6, { zoom: 0.05, x: 0, y: 0 })} translate(${dx}px,${dy}px)`;
+};

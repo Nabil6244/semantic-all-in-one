@@ -1,0 +1,7 @@
+import { yard, PRESTON, TUB } from '/@scene/common.js';
+import { LOOKS as LK } from '/agent_kit/looks/payback/actor.js';
+const S = yard('night', { lights: true }), n = K.when('nine', 1.2);
+const G = [{ ...LK.lawyer, color: '#d8478a', glasses: false }, { hair: 'curly', hairColor: '#5a2d18', color: '#f2a93b', skin: '#c98a5c' }, { ...LK.hoa, top: 'polo', color: '#3aa0a8' }, { ...LK.neighbor, color: '#e85a4a' }];
+window.renderAt = async (t) => { S.render(t, { pos: [4.4, 2.5, 10.4 - t * 0.5], look: [4.8, 1.5, 0], fov: 38 });
+  s.innerHTML = cast(S, t, [...G.map((g, i) => ({ who: 'g' + i, look: g, at: [[2.4, 0.6], [3.2, -0.9], [7.4, 0.4], [8.3, 1.6]][i], pose: ['wave', 'handsup', 'show', 'mug'][i], face: i % 2 ? 'laugh' : 'happy', facing: i > 1 ? -1 : 1 })), { who: 'Preston', look: PRESTON, at: [TUB[0], TUB[1], 0.1], cut: 1.05, pose: 'handsup', face: 'laugh', talk: 0 }]) + V.steam(t, S.at(5.2, 1.2, 1.1).x, S.at(5.2, 1.2, 1.1).y, 0.8);
+  tags.innerHTML = V.stamp(t, t < n ? 0.4 : n, t < n ? 'SATURDAY' : '9:00 PM SHARP'); };

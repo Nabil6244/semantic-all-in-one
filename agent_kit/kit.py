@@ -88,6 +88,9 @@ def align(project: str, voice: str, script: str = "", language: str = "") -> str
         for w in (s.words or []):
             words.append({"w": w.word.strip(), "s": round(float(w.start), 3), "e": round(float(w.end), 3)})
     match = _respell(words, script_text) if script_text else None
+    if (P / "cast.json").exists():          # a script with speakers (payback): who says each word, for mouths and captions
+        from agent_kit.voices import tag_words
+        words = tag_words(words, json.loads((P / "cast.json").read_text(encoding="utf-8"))["turns"])
     sentences, cur = [], []
     for w in words:
         cur.append(w)
@@ -106,7 +109,8 @@ def align(project: str, voice: str, script: str = "", language: str = "") -> str
     if match is not None:
         lines.insert(1, f"script match {match:.0%}" + ("  WARNING: the voice does not follow the script well; check the times"
                                                        if match < 0.6 else ""))
-    lines += [f"{s['n']:>3}  {s['start']:7.2f}-{s['end']:7.2f}  {s['text']}" for s in sent]
+    said_by = {s["n"]: c[0]["who"] + ": " for s, c in zip(sent, sentences) if c[0].get("who")}
+    lines += [f"{s['n']:>3}  {s['start']:7.2f}-{s['end']:7.2f}  {said_by.get(s['n'], '')}{s['text']}" for s in sent]
     return "\n".join(lines)
 
 
@@ -294,6 +298,8 @@ GRADES = {
     "small_print": "eq=contrast=0.98:saturation=0.72:brightness=0.01,colorbalance=rs=0.06:gs=0.02:bs=-0.07,vignette=PI/4",
     "money_desk": "",   # pure white: no grade
     "prep_desk": "",    # pure white: no grade
+    "payback": "",     # drawn bright already
+    "fed_case": "eq=contrast=1.06:saturation=0.78:brightness=-0.04,colorbalance=rs=0.02:bs=-0.02,vignette=PI/5",
 }
 
 
@@ -308,7 +314,8 @@ def _scene_words(P: Path, name: str, at: float | None, dur: float) -> list:
     if at is None or not wf.exists():
         return []
     words = json.loads(wf.read_text(encoding="utf-8"))
-    rel = [{"w": w["w"], "s": round(w["s"] - at, 3), "e": round(w["e"] - at, 3)} for w in words if at - 0.05 <= w["s"] < at + dur]
+    rel = [{"w": w["w"], "s": round(w["s"] - at, 3), "e": round(w["e"] - at, 3), **({"who": w["who"]} if w.get("who") else {})}
+           for w in words if at - 0.05 <= w["s"] < at + dur]
     f = P / "clips" / f".words_{_slug(name)}.json"
     f.write_text(json.dumps(rel, ensure_ascii=False), encoding="utf-8")
     return ["--words", str(f)]
@@ -342,6 +349,13 @@ _PACK_IMPORTS = {
                   "import * as R from '/agent_kit/looks/prep_desk/prep.js';\n"
                   "import { P } from '/agent_kit/looks/prep_desk/palette.js';\n"
                   "import { host, hostAt, OUTFITS } from '/agent_kit/looks/prep_desk/host.js';\n"),
+    "payback": ("import { makeSet } from '/agent_kit/looks/payback/set3d.js';\n"
+                "import { actor, cast, LOOKS, PROPS, speaking } from '/agent_kit/looks/payback/actor.js';\n"
+                "import * as V from '/agent_kit/looks/payback/pay.js';\n"
+                "import { P, shade } from '/agent_kit/looks/payback/palette.js';\n"),
+    "fed_case": ("import * as F from '/agent_kit/looks/fed_case/case.js';\n"
+                 "import { P, shade } from '/agent_kit/looks/fed_case/palette.js';\n"
+                 "import * as B from '/agent_kit/looks/geo_brief/brief.js';\n"),
 }
 SHORT_FORM_NAMES = {"doc_teal": "K", "history_toon": "K, H, P, shade, person, personAt, OUTFITS",
                     "doodle_dark": "K, hero, heroAt, SPEED, L (light.js), P",
@@ -349,7 +363,9 @@ SHORT_FORM_NAMES = {"doc_teal": "K", "history_toon": "K, H, P, shade, person, pe
                     "geo_brief": "K, B (brief.js parts), P, shade",
                     "small_print": "K, S (sp.js parts), P, shade, H (history_toon props), person, personAt, OUTFITS",
                     "money_desk": "K, M (md.js parts), P, host, hostAt, OUTFITS",
-                    "prep_desk": "K, M (md.js parts), R (prep.js parts), P, host, hostAt, OUTFITS"}
+                    "prep_desk": "K, M (md.js parts), R (prep.js parts), P, host, hostAt, OUTFITS",
+                    "payback": "K, makeSet (set3d.js), actor, cast, LOOKS, PROPS, speaking (actor.js), V (pay.js parts), P, shade",
+                    "fed_case": "K, F (case.js parts), P, shade, B (geo_brief brief.js: maps, pins, routes)"}
 
 
 def _pack_of(P: Path) -> str:
@@ -358,6 +374,26 @@ def _pack_of(P: Path) -> str:
     except Exception:
         lk = ""
     return lk if lk in _PACK_IMPORTS else "doc_teal"
+
+
+def _pack_head(pack: str, P: Path) -> str:
+    """fed_case: the channel name for the brand bug (plan.json "brand"), set before the scene's own script."""
+    if pack != "fed_case":
+        return ""
+    try:
+        brand = str(json.loads((P / "plan.json").read_text(encoding="utf-8")).get("brand", "")).strip()
+    except Exception:
+        brand = ""
+    return f"window.BRAND = {json.dumps(brand or 'CASE FILES')};\n"
+
+
+def _pack_tail(pack: str) -> str:
+    """fed_case: the brand bug and the word captions (key word in yellow) on every scene, drawn after the scene's frame."""
+    if pack == "payback":                  # word captions, the spoken word in yellow
+        return "\n{ const _scene = window.renderAt; if (_scene) window.renderAt = async (t) => { await _scene(t); V.chrome(t); }; }"
+    if pack != "fed_case":
+        return ""
+    return ("\n{ const _scene = window.renderAt; if (_scene) window.renderAt = async (t) => { await _scene(t); F.chrome(t); }; }")
 
 
 def _page(hp: Path, P: Path | None = None) -> Path:
@@ -374,7 +410,8 @@ def _page(hp: Path, P: Path | None = None) -> Path:
             f'<svg id="tags" width="{W}" height="{H}" class="abs" style="inset:0"></svg><div class="flash" id="fl"></div>'
             + ("" if over else '<div class="vignette"></div><div class="grain"></div>') + '\n'
             "<script type=\"module\">\nimport * as K from '/agent_kit/lib/kit.js';\n" + _PACK_IMPORTS[pack] +
-            "window.sceneReady = document.fonts.ready;\n" + src + "\n</script></body></html>\n")
+            "window.sceneReady = document.fonts.ready;\n" + _pack_head(pack, P if P is not None else hp.parent.parent) + src
+            + _pack_tail(pack) + "\n</script></body></html>\n")
     out = hp.with_name(f".{hp.stem}.full.html")
     if not out.exists() or out.read_text(encoding="utf-8") != page:
         out.write_text(page, encoding="utf-8")
@@ -539,7 +576,7 @@ def audit_stills(project: str, names: str = "", at: float = 0.85) -> str:
 
 def _audit_ok(P: Path) -> str:
     af = P / "look" / "audit.json"
-    deps = [P / "plan.json"] + list((P / "scenes").glob("*.html")) + list((P / "scenes").glob("*.js"))
+    deps = [P / "plan.json"] + list((P / "scenes").glob("*.html")) + list((P / "scenes").glob("*.js")) + [P / "scenes" / "cast" / "art.js"]
     newest = max((f.stat().st_mtime for f in deps if f.exists()), default=0)
     if not af.exists() or json.loads(af.read_text()).get("time", 0) < newest - 1:
         return ("no still audit newer than the plan and scene files: run audit_stills first, open its sheets and fix what is "
@@ -555,7 +592,7 @@ def render_all(project: str, workers: int = 3) -> str:
     if why:
         raise RuntimeError(why)
     plan = json.loads((P / "plan.json").read_text(encoding="utf-8"))
-    common = [f for f in (P / "scenes").glob("*.js")] + [P / "voice" / "words.json"]
+    common = [f for f in (P / "scenes").glob("*.js")] + [P / "voice" / "words.json", P / "scenes" / "cast" / "art.js"]    # art.js: a repainted cast
     pack = HERE / "looks" / _pack_of(P)       # a change to the look pack's own parts (brief.js, look.css) redraws its scenes too
     common += [f for ext in ("*.js", "*.css") for f in pack.glob(ext)] + [HERE / "lib" / "kit.js"]
     newest_dep = max((f.stat().st_mtime for f in common if f.exists()), default=0)
@@ -577,7 +614,37 @@ def render_all(project: str, workers: int = 3) -> str:
             made += 1
         except Exception as exc:                          # one broken scene never stops the others
             lines.append(f"FAILED {name}: {exc}")
-    return f"rendered {made}, kept {kept} unchanged\n" + "\n".join(lines)
+    still = motion_check(project)
+    return f"rendered {made}, kept {kept} unchanged\n" + (still + "\n" if still else "") + "\n".join(lines)
+
+
+def motion_check(project: str, hold: float = 1.5, thresh: float = 1.0) -> str:
+    """Flag drawn clips that stop moving: after the first second, the picture must keep changing (a camera move, the
+    subject acting, a counter ticking). Compares 96x54 grey frames 0.25 s apart; a run of near-identical frames longer
+    than `hold` seconds is reported. Background specks alone stay under `thresh` (mean level change, 0-255)."""
+    P = _project(project)
+    plan = json.loads((P / "plan.json").read_text(encoding="utf-8"))
+    bad = []
+    for sc in plan.get("scenes", []):
+        if sc.get("kind", "graphic") != "graphic":
+            continue
+        clip = P / "clips" / f"{_slug(sc.get('name', ''))}.mp4"
+        if not clip.exists():
+            continue
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(clip), "-vf", "fps=4,scale=96:54,format=gray",
+                              "-f", "rawvideo", "-"], capture_output=True).stdout
+        n = len(raw) // (96 * 54)
+        frames = [raw[i * 5184:(i + 1) * 5184] for i in range(n)]
+        run = best = 0.0
+        for i in range(5, n):
+            a, b = frames[i - 1], frames[i]
+            d = sum(abs(x - y) for x, y in zip(a, b)) / 5184
+            run = run + 0.25 if d < thresh else 0.0
+            best = max(best, run)
+        if best > hold:
+            bad.append(f"{sc['name']} ({best:.1f} s)")
+    return ("STILL (no movement for too long; make the subject act, add a camera move or a live readout): "
+            + ", ".join(bad)) if bad else ""
 
 
 # ---- map --------------------------------------------------------------------------------------------------------
@@ -994,6 +1061,139 @@ def _fam(tokens: set) -> set:
     return {_FAMILY.get(t, t) for t in tokens}
 
 
+# ---- real TV news clips (fed_case and any news-led film) --------------------------------------------------------
+_NEWS_CHANNEL = re.compile(r"news|\bw[a-z]{2,3}\b|\bk[a-z]{2,3}\b|abc|cbs|nbc|fox|cnn|msnbc|pbs|npr|reuters|associated press|\bap\b|"
+                           r"c-span|wbal|wjz|wmar|wdsu|wwl|sun|times|post|tribune|herald|gazette|journal|channel \d+|\d+ news", re.I)
+_NEWS_OUTLET = re.compile(r"\b[wk][a-z]{2,3}\b|abc|cbs|nbc|fox ?\d|fox news|cnn|msnbc|pbs|npr|reuters|associated press|c-span|"
+                          r"\bwbal|\bwjz|\bwmar|\bwdsu|\bwwl|sun\b|times|post\b|tribune|herald|gazette|journal|\d+ news|news ?\d+|channel \d+", re.I)
+_GENERIC_NEWS = re.compile(r"^\W*(breaking|latest|daily|top|world|usa|us|today'?s?|live|hot|viral|trending)\b.*news\W*$|news (today|now|daily|live)\W*$", re.I)
+_NOT_NEWS = re.compile(r"documentar|explained|full story|true crime|reacts?\b|reaction|podcast|compilation|top \d+|\btrailer\b|"
+                       r"#shorts|music video|lyrics|\bepisode\b|netflix|hbo|we own this city", re.I)
+
+
+def _vtt_segments(vtt: Path) -> list:
+    """[(start, end, text)] from a YouTube .vtt; the rolling auto-caption repeats (each line shown twice) are removed by
+    keeping only the words a block adds to the end of what was said before."""
+    import html as _html
+    segs, acc = [], []
+    for blk in re.split(r"\n\s*\n", vtt.read_text(encoding="utf-8", errors="ignore")):
+        m = re.search(r"(\d+):(\d+):(\d+\.\d+)\s+-->\s+(\d+):(\d+):(\d+\.\d+)", blk)
+        if not m:
+            continue
+        a = int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3])
+        b = int(m[4]) * 3600 + int(m[5]) * 60 + float(m[6])
+        txt = _html.unescape(" ".join(re.sub(r"<[^>]+>", "", ln).strip() for ln in blk.splitlines()[1:] if "-->" not in ln))
+        words = txt.replace(">>", " ").split()
+        if not words:
+            continue
+        low, tail = [w.lower() for w in words], [w.lower() for w in acc[-40:]]
+        k = next((n for n in range(min(len(low), len(tail)), 0, -1) if tail[-n:] == low[:n]), 0)
+        new = words[k:]
+        if new:
+            segs.append((a, b, " ".join(new)))
+            acc += new
+    return segs
+
+
+def _ytdlp_cmd() -> list:
+    """yt-dlp as a command: the installed binary, else this Python's yt_dlp module (not in the frozen app, whose
+    sys.executable would open the app again)."""
+    exe = shutil.which("yt-dlp")
+    if exe:
+        return [exe]
+    try:
+        import yt_dlp  # noqa: F401
+    except ImportError:
+        raise RuntimeError("yt-dlp is not installed (pip install yt-dlp)") from None
+    if getattr(sys, "frozen", False):
+        raise RuntimeError("yt-dlp is not installed on this computer")
+    return [sys.executable, "-m", "yt_dlp"]
+
+
+def news(project: str, query: str, line: str = "", count: int = 2, seconds: float = 8.0, after: str = "", before: str = "") -> str:
+    """Real TV news clips of THIS case from YouTube (local stations, networks, press conferences), not stock footage.
+    query: the case in news words ("Gun Trace Task Force officers arrested Baltimore"). line: the narration this clip goes
+    under; the clip is cut where the report's own captions say the most of it (else ~20 % in, past the intro).
+    after / before: YYYYMMDD limits on the upload date (the raid's week, the trial). Downloads `count` clips of `seconds` s
+    into media/ and returns each with its channel and upload date: put them on screen with F.news({source, dateText}).
+    The news audio is not used (the narrator speaks over it)."""
+    P = _project(project)
+    ytdlp = _ytdlp_cmd()
+    r = subprocess.run([*ytdlp, "--flat-playlist", "-J", "--no-warnings", f"ytsearch25:{query}"], capture_output=True, text=True, timeout=180)
+    try:
+        entries = json.loads(r.stdout or "{}").get("entries") or []
+    except ValueError:
+        entries = []
+    want = _tokens(query + " " + line)
+    used = set(json.loads((P / "media" / "news.json").read_text(encoding="utf-8")).keys()) if (P / "media" / "news.json").exists() else set()
+    cands = []
+    for e in entries:
+        title, chan, dur = e.get("title") or "", e.get("channel") or e.get("uploader") or "", e.get("duration") or 0
+        if not e.get("id") or not (25 <= dur <= 2400) or _NOT_NEWS.search(title + " " + chan):
+            continue
+        if not _NEWS_CHANNEL.search(chan) or _GENERIC_NEWS.search(chan.strip()):   # a real station, network or paper;
+            continue                                                              # never a re-upload or another creator's edit
+        score = 4 * bool(_NEWS_OUTLET.search(chan)) + len(want & _tokens(title)) - (dur > 900)
+        cands.append((score, e))
+    cands.sort(key=lambda x: -x[0])
+    out, tmp = [], P / "media" / ".news_tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
+    for _, e in cands:
+        if len(out) >= count:
+            break
+        vid = e["id"]
+        url = f"https://www.youtube.com/watch?v={vid}"
+        meta = subprocess.run([*ytdlp, "-J", "--no-simulate", "--no-warnings", "--skip-download", "--write-auto-subs", "--write-subs", "--sub-langs", "en.*",
+                               "--sub-format", "vtt", "-o", str(tmp / vid), url], capture_output=True, text=True, timeout=180)
+        try:
+            info = json.loads(meta.stdout or "{}") or {}
+        except ValueError:
+            continue
+        if not info:                            # private, age-gated or removed
+            continue
+        day = str(info.get("upload_date") or "")
+        if (after and day and day < after) or (before and day and day > before):
+            continue
+        dur = float(info.get("duration") or e.get("duration") or 0)
+        segs = []
+        for v in sorted(tmp.glob(f"{vid}*.vtt")):
+            segs = _vtt_segments(v)
+            break
+        start, said = max(4.0, dur * 0.2), ""
+        if segs and line:
+            lt = _tokens(line)
+            best = max(((len(lt & _tokens(" ".join(t for a, b, t in segs if s0 <= a < s0 + seconds + 4))), s0) for s0, _, _ in segs
+                        if 3 <= s0 <= max(3.0, dur - seconds - 1)), default=(0, start))
+            if best[0] >= 2:
+                start = best[1]
+        start = min(start, max(0.0, dur - seconds - 0.5))
+        said = " ".join(t for a, b, t in segs if start <= a < start + seconds)
+        dst = P / "media" / f"news_{_slug(query)[:40]}_{vid}_{int(start)}.mp4"
+        if dst.name in used:
+            continue
+        if not dst.exists():
+            subprocess.run([*ytdlp, "--no-warnings", "-q", "-f", "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080]/b",
+                            "--download-sections", f"*{start:.1f}-{start + seconds:.1f}", "--force-keyframes-at-cuts",
+                            "--merge-output-format", "mp4", "-o", str(dst), url], capture_output=True, text=True, timeout=600)
+        if not dst.exists() or _probe(dst) < min(2.0, seconds * 0.5):
+            dst.unlink(missing_ok=True)
+            continue
+        chan = info.get("channel") or e.get("channel") or info.get("uploader") or ""
+        date = f"{day[:4]}-{day[4:6]}-{day[6:]}" if len(day) == 8 else ""
+        _remember_about(P, dst, f"{info.get('title') or e.get('title')} {said}")
+        nf = P / "media" / "news.json"
+        d = json.loads(nf.read_text(encoding="utf-8")) if nf.exists() else {}
+        d[dst.name] = {"channel": chan, "date": date, "title": info.get("title") or e.get("title"), "url": url, "start": round(start, 1), "said": said[:300]}
+        nf.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
+        out.append(f"{dst}  news {_probe(dst):.1f}s  {chan} · {date} · \"{(info.get('title') or '')[:80]}\"  at {start:.0f}s of {url}"
+                   + (f"\n    the report says here: {said[:160]}" if said else ""))
+    shutil.rmtree(tmp, ignore_errors=True)
+    if not out:
+        return f"no news clip found for '{query}'; try the case's names, the place and the year, or other words"
+    (P / "media" / "CREDITS.txt").open("a", encoding="utf-8").write("\n".join(o.split("\n")[0] for o in out) + "\n")
+    return "\n".join(out)
+
+
 def clip_fits(project: str, media: str, text: str, about: dict | None = None, region: set | None = None) -> bool:
     """True when what a clip or photo SHOWS (its own title / description, else its file name) shares a word with the
     narration `text`. A photo of the right town but the wrong subject (a fire station for 'no strip clubs') is False.
@@ -1370,6 +1570,64 @@ def _wildlife_rules(P: Path, scenes: list, words: list, total: float) -> list:
     return probs
 
 
+def _fed_case_rules(P: Path, scenes: list) -> list:
+    """fed_case: the footage is real TV news of the case (the `news` tool), not stock. At most a third of the footage
+    scenes may be stock, and never two news scenes on the same moment of the same report."""
+    try:
+        nj = json.loads((P / "media" / "news.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        nj = {}
+    foot = [s for s in scenes if s.get("kind") in ("footage", "photo") and s.get("media")]
+    stock = [s for s in foot if Path(str(s["media"])).name not in nj and not str(s.get("source", "")).strip()]
+    probs = []
+    if foot and len(stock) > len(foot) / 3:
+        probs.append(f"footage: {len(stock)} of {len(foot)} footage scenes are stock ({', '.join(s['name'] for s in stock[:6])}); fed_case "
+                     "footage is real TV news of this case: call `news` with the case's names, place and year and that scene's line "
+                     "(stock only where it finds nothing; set \"source\" on a scene that uses the owner's own clip)")
+    seen = {}
+    for s in foot:
+        nm = Path(str(s["media"])).name
+        if nm in seen:
+            probs.append(f"{s['name']}: the same news clip as {seen[nm]}; fetch another moment (`news` with this line) or another report")
+        seen[nm] = s["name"]
+    return probs
+
+
+_SHOTS = ("wide", "medium", "close", "insert", "top", "low", "card", "cctv")
+
+
+def _payback_rules(scenes: list, words: list, total: float) -> list:
+    """payback: all drawn, a new shot every few seconds, cut to whoever speaks, and the payoff shown first."""
+    probs = []
+    foot = [s["name"] for s in scenes if s.get("kind", "graphic") != "graphic"]
+    if foot:
+        probs.append(f"footage: {', '.join(foot[:6])}: payback is drawn only (3D set + cast + cards), no stock clips or photos")
+    for i, s in enumerate(scenes):
+        nm, d = s.get("name", f"#{i + 1}"), float(s["end"]) - float(s["start"])
+        if s.get("shot") not in _SHOTS or not s.get("place"):
+            probs.append(f"{nm}: give it `shot` ({'|'.join(_SHOTS)}) and `place` (the set it is in)")
+            continue
+        if d > 5.5:
+            probs.append(f"{nm}: {d:.1f}s on one shot; cut to a new angle, a face or an insert (2-5 s a shot)")
+        prev = scenes[i - 1] if i else {}
+        if i and (s["shot"], s["place"], s.get("who")) == (prev.get("shot"), prev.get("place"), prev.get("who")) and s["shot"] != "card":
+            probs.append(f"{nm}: the same shot of the same place and people as the scene before; change the size, the angle or the person")
+        if i > 1 and s["shot"] == "card" == prev.get("shot") == scenes[i - 2].get("shot"):
+            probs.append(f"{nm}: a third card in a row; go back to the people")
+        on = {str(x).lower() for x in ([s["who"]] if isinstance(s.get("who"), str) else s.get("who") or [])}
+        talk = [w.get("who") for w in words if float(s["start"]) - 0.05 <= w["s"] < float(s["end"]) and w.get("who") not in (None, "Narrator")]
+        for name in dict.fromkeys(talk):
+            if talk.count(name) > 3 and name.lower() not in on:
+                probs.append(f"{nm}: {name} is speaking but is not in `who`; show the person who talks")
+    if total > 240:
+        days = [s for s in scenes if s.get("day")]
+        if len(days) < 3:
+            probs.append(f"acts: {len(days)} day cards; open each new day with V.dayCard (set \"day\": \"DAY 1\" on that scene), at least 3")
+        if not any(s.get("payoff") for s in scenes if float(s["start"]) < 15):
+            probs.append("cold open: start with 5-12 s of the payoff moment (set \"payoff\": true on it), then go back to day one")
+    return probs
+
+
 def check_plan(project: str) -> str:
     """Check <project>/plan.json against the voice before any scene is made: timing (gaps, overlaps, coverage, scene
     lengths), graphics share, bare footage, hooks on spoken words, and names/places/numbers that are said but not shown.
@@ -1448,6 +1706,10 @@ def check_plan(project: str) -> str:
     probs += _mix_rules(scenes, total, str(plan.get("look", "")).strip(), wild)
     if str(plan.get("look", "")).strip() in DRAW_PER_LINE:
         probs += _geo_brief_rules(P, scenes, words, total, str(plan.get("look", "")).strip())
+    if str(plan.get("look", "")).strip() == "fed_case":
+        probs += _fed_case_rules(P, scenes)
+    if str(plan.get("look", "")).strip() == "payback":
+        probs += _payback_rules(scenes, words, total)
     if str(plan.get("look", "")).strip() == "small_print":
         probs += _cold_open_rules(P, plan, scenes, words, total)
     probs += _visual_rules(P, scenes, words)
@@ -1799,3 +2061,56 @@ def join(project: str, clips: list, voice: str = "", music: str = "", music_db: 
 if __name__ == "__main__":       # quick manual use:  python3 agent_kit/kit.py look clip.mp4
     fn = {"align": align, "find": find, "scene": scene, "look": look, "join": join, "check_plan": check_plan}[sys.argv[1]]
     print(fn(*sys.argv[2:]))
+
+# ---- cutout (rembg, MIT: github.com/danielgatis/rembg) -----------------------------------------------------------
+
+_REMBG = None
+def cutout(project: str, photo: str, min_cover: float = 0.3) -> str:
+    """Cut the subject out of a photo (rembg, isnet model) -> media/cut/<name>.png (transparent, cropped), cached.
+    Returns the png path, or "" when the cut is weak (camouflaged or busy photos: the subject covers < min_cover of
+    its box, or bits are scattered), so a scene never shows a ragged cutout."""
+    global _REMBG
+    from PIL import Image
+    P = _project(project)
+    src = Path(photo) if Path(photo).is_absolute() else P / "media" / photo
+    out = P / "media" / "cut" / (src.stem + ".png")
+    if out.exists():
+        return str(out) if out.stat().st_size > 0 else ""
+    from rembg import remove, new_session
+    if _REMBG is None:
+        _REMBG = new_session("isnet-general-use")
+    im = Image.open(src).convert("RGB"); im.thumbnail((1600, 1600))
+    o = remove(im, session=_REMBG)
+    a = o.getchannel("A").point(lambda v: 255 if v > 140 else 0)     # hard edge: no ghost haze
+    import numpy as np
+    from scipy import ndimage
+    m = np.array(a) > 0
+    lab, n = ndimage.label(ndimage.binary_closing(m, iterations=3))
+    if n:                                                                     # keep the biggest piece only (no scraps)
+        sizes = ndimage.sum(m, lab, range(1, n + 1)); big = int(np.argmax(sizes)) + 1
+        main = sizes.max() / max(1, m.sum())
+        if main < 0.8:                                                         # subject broken into pieces: reject
+            out.parent.mkdir(parents=True, exist_ok=True); out.write_bytes(b""); return ""
+        a = Image.fromarray(((lab == big) & m).astype("uint8") * 255)
+    o.putalpha(a)
+    box = a.getbbox()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if not box:
+        out.write_bytes(b""); return ""
+    o = o.crop(box); a = o.getchannel("A")
+    cover = sum(a.histogram()[255:]) / max(1, a.width * a.height)
+    small = a.resize((64, 64)); rows = [sum(1 for x in range(64) if small.getpixel((x, y)) > 0) for y in range(64)]
+    gaps = sum(1 for y in range(1, 63) if rows[y] == 0 and rows[y - 1] > 0)  # separate horizontal islands
+    if cover < min_cover or gaps > 2:
+        out.write_bytes(b""); return ""
+    o.save(out)
+    return str(out)
+
+
+def cutout_facing(png: str) -> int:
+    """+1 when the cut animal's head points right, -1 left: the head end of a side-on animal is taller (head, body)
+    than the tail end. A guess; scenes pass it as face so the animal travels head first."""
+    from PIL import Image
+    a = Image.open(png).getchannel("A").resize((64, 32))
+    col = [sum(1 for y in range(32) if a.getpixel((x, y)) > 0) for x in range(64)]
+    return 1 if sum(col[40:]) > sum(col[:24]) else -1

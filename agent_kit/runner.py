@@ -262,6 +262,23 @@ PACKS = {
                   "   draws in `draw`. Every number said counts up on screen (in £); red marks the one thing that matters. Keep it\n"
                   "   moving: windows go dark, pylons spark, candles light, tins stack, water rises, the host reacts on words. Never the\n"
                   "   same picture twice. Sound: the voice + short pops/clicks/whooshes only. NO music, NO ambience."),
+    "fed_case": ("true-crime federal case files (fed_case): dark cards, yellow chips, subject files, court papers, news footage, word captions",
+                 "Use the fed_case look pack (its rules come with the guide). Every person named gets a subject file, every\n"
+                 "   document an F.doc with the spoken line highlighted, every date an F.date, every number an F.bigNum, every place\n"
+                 "   a dark map with a yellow pin; lists of charges and teasers are F.list, turns are F.statement cards. Footage is\n"
+                 "   REAL TV news of this case from the `news` tool (stock only when it finds nothing), always an overlay with F.news. Chapter cards per act, a subscribe card ~1 min in, a verdict\n"
+                 "   question every 4-6 min and at the end. Captions and the brand bug are automatic. Never invent case numbers or\n"
+                 "   quotes. What is said is what is seen."),
+    "payback": ("cartoon neighbour-justice story (payback): 3D cartoon places, a flat cartoon cast that talks, yellow stamps, evidence papers",
+                "Use the payback look pack (its rules come with the guide). First design THIS story's own cast (each person's look and\n"
+                "   colours) and its places (makeSet functions) in scenes/common.js, then use the SAME people and places in every scene.\n"
+                "   Every person, place and object comes from this script: never reuse the example's names, houses or hot tub. A place with\n"
+                "   no ready part (court, office, hospital) is built from S.room, S.box, S.table, S.sign with the things that place has.\n"
+                "   Paint the cast once the plan is checked: write cast_art.json with the poses the shots need, call paint_cast with\n"
+                "   sample=true for the main person, look at it, then paint_cast for everyone. If Flow cannot paint, keep the drawn cast.\n"
+                "   A new shot every 2-5 s: wide, medium, close on whoever is speaking (align says who says each sentence), inserts of the\n"
+                "   thing named, evidence papers, receipts, phones, day cards. Numbers and facts are V.stamp (1-4 words). Open on the\n"
+                "   payoff moment, then go back to day one. Captions and moving mouths are automatic. All drawn, no footage."),
     "doodle_dark": ("flat doodle story at night (doodle_dark)",
                     "Use the doodle_dark look pack (its rules come with the guide). Everything is\n"
                     "   drawn, no footage; draw every sentence new. What is said is what is seen."),
@@ -290,6 +307,12 @@ def prepare(project: str | Path, script: str | Path, voice: str | Path = "", edg
         raise FileNotFoundError(f"no script file: {src}")
     if src.resolve() != (P / "script.txt").resolve():
         shutil.copyfile(src, P / "script.txt")
+    tagged = src
+    if pack == "payback":                  # "Preston: ..." lines: keep who speaks (cast.json), take the tags out of the spoken script
+        from agent_kit import voices
+        if src.resolve() == (P / "script.txt").resolve() and (P / "script_tagged.txt").exists():
+            tagged = P / "script_tagged.txt"      # this project again: script.txt has no tags any more
+        voices.split(tagged, P)
     if voice:
         v = Path(voice).expanduser()
         if not v.is_file():
@@ -299,7 +322,10 @@ def prepare(project: str | Path, script: str | Path, voice: str | Path = "", edg
             shutil.copyfile(v, dst)
     else:
         dst = next((P / f"voice{e}" for e in (".mp3", ".wav", ".m4a") if (P / f"voice{e}").exists()), None)
-        if dst is None:
+        if dst is None and pack == "payback":
+            log("making the voiceover, one free Edge voice per character…")
+            dst = voices.make(tagged, P, edge_voice or voices.VOICES["andrew"], log=log)
+        elif dst is None:
             dst = make_voice(P / "script.txt", P / "voice.mp3", edge_voice, log=log)
     scope = ("Scope: the WHOLE script and voice." if not minutes else
              f"Scope: a TEST of the first ~{minutes:g} minutes only. Plan and make scenes only up to the end of the sentence "

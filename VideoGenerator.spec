@@ -256,6 +256,9 @@ datas.append((str(ROOT / "agent_kit_mcp.py"), "."))
 for _p in sorted((ROOT / "agent_kit" / "looks").glob("*/*.*")):
     if _p.is_file() and _p.suffix in (".jpg", ".png"):
         datas.append((str(_p), str(_p.parent.relative_to(ROOT))))
+# ...and each look pack's own music bed (join reads <pack>/sound/bed.opus)
+for _p in sorted((ROOT / "agent_kit" / "looks").glob("*/sound/*.opus")):
+    datas.append((str(_p), str(_p.parent.relative_to(ROOT))))
 hiddenimports += ["doodle_ai", "doodle_ai.runner", "ui.doodle_section"]
 # Food Files: foodfiles/ (CSV + script prompts, samples, the Anton font) on the Prepper Host spine; imported inside its page's handlers
 for _p in sorted((ROOT / "foodfiles").rglob("*")):

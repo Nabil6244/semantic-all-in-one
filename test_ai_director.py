@@ -512,3 +512,148 @@ def test_prep_desk_pack_is_money_desk_for_uk_prepping(tmp_path):
         scenes.append({"name": f"s{i}", "start": i * 4.0, "end": i * 4.0 + 4.0, "kind": "graphic", "draw": f"picture {i} of its line"})
     probs = "\n".join(kit._geo_brief_rules(P, scenes, [], 80.0, "prep_desk"))
     assert "s1: the same pylon as the scene before" in probs and "variety: pylon is drawn in 5 scenes" in probs
+
+
+def test_fed_case_pack_is_wired(tmp_path):
+    """The true-crime federal case look (case-file cards, chips, subject files, auto captions) is offered everywhere a pack is chosen."""
+    from agent_kit import kit, runner
+    from ui import ai_director_section as S
+    from ui import style_registry as R
+    import agent_kit_mcp as M
+    import studio_mcp
+    pack = ROOT / "agent_kit" / "looks" / "fed_case"
+    for f in ("look.css", "palette.js", "case.js", "README.md", "thumb.png", "preview.jpg", "sound.json", "sound/bed.opus",
+              "fonts/Anton-Regular.ttf", "examples/plan.json"):
+        assert (pack / f).exists(), f
+    assert "fed_case" in S.PACKS.values() and "fed_case" in runner.PACKS and "fed_case" in kit._PACK_IMPORTS
+    assert "fed_case" in kit.SHORT_FORM_NAMES and "fed_case" in kit.GRADES and "fed_case" in studio_mcp.AI_PACKS
+    assert S.PRESETS["Fed Case Files"] == "fed_case" and R.BUILT_ON["Fed Case Files"] == "AI Director"
+    assert any("Fed Case Files" in names for title, names in R.GROUPS if title == "Documentary")
+    g = M.guide("fed_case")
+    assert "Your look pack: fed_case" in g and "\n## 3D first" not in g
+    P = tmp_path / "p"
+    (P / "scenes").mkdir(parents=True)
+    (P / "plan.json").write_text(json.dumps({"look": "fed_case", "brand": "My Channel"}), encoding="utf-8")
+    (P / "scenes" / "a.html").write_text("window.renderAt = async (t) => {};", encoding="utf-8")
+    page = kit._page(P / "scenes" / "a.html", P).read_text(encoding="utf-8")
+    assert "fed_case/case.js" in page and 'window.BRAND = "My Channel"' in page and "F.chrome(t)" in page
+
+
+def test_fed_case_news_clips_not_stock(tmp_path):
+    """fed_case footage is real TV news: captions are read without the rolling repeats, only real outlets are taken,
+    and check_plan refuses a film whose footage is mostly stock or reuses one news moment."""
+    from agent_kit import kit
+    vtt = tmp_path / "a.en.vtt"
+    vtt.write_text("WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nseven officers were\n\n00:00:03.000 --> 00:00:05.000\nseven officers were\n"
+                   "indicted &gt;&gt; today\n\n00:00:05.000 --> 00:00:07.000\nindicted &gt;&gt; today\nin Baltimore\n", encoding="utf-8")
+    said = " ".join(t for _, _, t in kit._vtt_segments(vtt))
+    assert said == "seven officers were indicted today in Baltimore"
+    for chan in ("WMAR-2 News", "WJZ", "CBS News", "The Baltimore Sun", "Associated Press"):
+        assert kit._NEWS_CHANNEL.search(chan) and kit._NEWS_OUTLET.search(chan) and not kit._GENERIC_NEWS.search(chan), chan
+    for chan in ("Breaking News", "Latest News Today", "USA News"):
+        assert kit._GENERIC_NEWS.search(chan), chan
+    assert kit._NOT_NEWS.search("FBI Arrests 7 Cops — The True Story Behind We Own This City documentary")
+    P = tmp_path / "p"
+    (P / "media").mkdir(parents=True)
+    (P / "media" / "news.json").write_text(json.dumps({"n1.mp4": {"channel": "WJZ"}}), encoding="utf-8")
+    sc = [{"name": "a", "kind": "footage", "media": "media/n1.mp4"}, {"name": "b", "kind": "footage", "media": "media/stock_pexels1.mp4"},
+          {"name": "c", "kind": "footage", "media": "media/stock_pexels2.mp4"}, {"name": "d", "kind": "graphic"}]
+    probs = " | ".join(kit._fed_case_rules(P, sc))
+    assert "2 of 3 footage scenes are stock" in probs
+    probs = " | ".join(kit._fed_case_rules(P, [sc[0], {"name": "e", "kind": "footage", "media": "media/n1.mp4"}]))
+    assert "e: the same news clip as a" in probs and "are stock" not in probs
+    import agent_kit_mcp as M
+    assert "news" in M.TOOLS and "line" in M.TOOLS["news"][2]
+
+
+def test_payback_pack_is_wired(tmp_path):
+    """Payback Stories (cartoon neighbour-justice) is offered everywhere a pack is chosen, and its page draws the captions."""
+    from agent_kit import kit, runner
+    from ui import ai_director_section as S
+    from ui import style_registry as R
+    import agent_kit_mcp as M
+    import studio_mcp
+    pack = ROOT / "agent_kit" / "looks" / "payback"
+    for f in ("look.css", "palette.js", "set3d.js", "actor.js", "pay.js", "README.md", "thumb.png", "preview.jpg", "sound.json", "sound/bed.opus",
+              "fonts/Anton-Regular.ttf", "fonts/Outfit-ExtraBold.ttf", "examples/plan.json", "examples/common.js"):
+        assert (pack / f).exists(), f
+    assert "payback" in S.PACKS.values() and "payback" in runner.PACKS and "payback" in kit._PACK_IMPORTS
+    assert "payback" in kit.SHORT_FORM_NAMES and "payback" in kit.GRADES and "payback" in studio_mcp.AI_PACKS
+    assert S.PRESETS["Payback Stories"] == "payback" and R.BUILT_ON["Payback Stories"] == "AI Director"
+    assert any("Payback Stories" in names for title, names in R.GROUPS if title == "Stories")
+    g = M.guide("payback")
+    assert "Your look pack: payback" in g and "\n## 3D first" not in g
+    P = tmp_path / "p"
+    (P / "scenes").mkdir(parents=True)
+    (P / "plan.json").write_text(json.dumps({"look": "payback"}), encoding="utf-8")
+    (P / "scenes" / "a.html").write_text("window.renderAt = async (t) => {};", encoding="utf-8")
+    page = kit._page(P / "scenes" / "a.html", P).read_text(encoding="utf-8")
+    assert "payback/set3d.js" in page and "V.chrome(t)" in page
+
+
+def test_payback_script_speakers_and_prices(tmp_path):
+    """Speaker tags give each person a voice and never reach the spoken text; misheard prices come back from the script."""
+    from agent_kit import voices
+    src = tmp_path / "s.txt"
+    src.write_text("@cast\nPreston = roger, rate +6%\n@end\nPreston: Turn it back on!\nRuth (woman): He did it.\n[DAY 1]\n"
+                   "My power bill came. $412. It's usually $90.\nOne rule: touch nothing.\n", encoding="utf-8")
+    p = voices.split(src, tmp_path)
+    assert [t["who"] for t in p["turns"]] == ["Preston", "Ruth", "Narrator"]
+    spoken = (tmp_path / "script.txt").read_text(encoding="utf-8")
+    assert "Preston" not in spoken and "@cast" not in spoken and "DAY 1" not in spoken and "One rule: touch nothing." in spoken
+    cast = voices.assign(p, voices.VOICES["andrew"])
+    assert cast["Preston"]["voice"] == voices.VOICES["roger"] and cast["Preston"]["rate"] == "+6%"
+    assert cast["Ruth"]["voice"] in {voices.VOICES[n] for n in voices._WOMEN} and len({c["voice"] for c in cast.values()}) == 3
+    heard = "Turn it back on! He did it. My power bill came. For $112. It's usually 90. One rule, touch nothing.".split()
+    words = voices.tag_words([{"w": w, "s": i * 0.5, "e": i * 0.5 + 0.4} for i, w in enumerate(heard)], p["turns"])
+    text = " ".join(w["w"] for w in words)
+    assert "$412." in text and "$112" not in text and "For" not in text
+    assert words[0]["who"] == "Preston" and words[4]["who"] == "Ruth" and words[-1]["who"] == "Narrator"
+    assert all(a["s"] <= b["s"] for a, b in zip(words, words[1:]))
+
+
+def test_payback_rules():
+    from agent_kit import kit
+    base = {"kind": "graphic", "place": "yard", "who": ["Gus"]}
+    words = [{"w": "x", "s": 6 + i * 0.2, "e": 6.1 + i * 0.2, "who": "Preston"} for i in range(6)]
+    sc = [{**base, "name": "a", "start": 0, "end": 3, "shot": "wide"}, {**base, "name": "b", "start": 3, "end": 6, "shot": "wide"},
+          {**base, "name": "c", "start": 6, "end": 12, "shot": "close"}, {**base, "name": "d", "start": 12, "end": 15}]
+    probs = " | ".join(kit._payback_rules(sc, words, 15))
+    assert "b: the same shot" in probs and "c: 6.0s on one shot" in probs and "Preston is speaking" in probs and "d: give it `shot`" in probs
+    assert any("cold open" in p for p in kit._payback_rules(sc, [], 600))
+
+
+def test_payback_paint_cast_tool(tmp_path):
+    """The app's own AI run can paint a new story's cast: the tool is there, cuts poses, and never prints on the JSON-RPC channel."""
+    import contextlib
+    import io
+    import json as _j
+
+    from PIL import Image, ImageDraw
+
+    import agent_kit_mcp as M
+    from agent_kit import runner
+    assert "paint_cast" in M.TOOLS and "paint_cast" in runner.PACKS["payback"][1] and "paint_cast" in M.guide("payback")
+    poses = [["stand_calm", "a"], ["stand_calm_talk", "b"], ["walk_a", "c"], ["point_calm", "d"]]
+    (tmp_path / "cast_art.json").write_text(_j.dumps({"dana": {"look": "x", "sheets": [poses]}}))
+    (tmp_path / "cast").mkdir()
+    im = Image.new("RGB", (800, 400), (0, 255, 0))
+    for i in range(4):
+        ImageDraw.Draw(im).rectangle((40 + i * 200, 40, 140 + i * 200, 360), fill=(120, 40, 140), outline=(0, 0, 0), width=4)
+    im.save(tmp_path / "cast" / "dana_1.png")              # already painted: Flow must not be asked
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        msg = M.paint_cast(str(tmp_path))
+    assert buf.getvalue() == "" and "dana 4" in msg and "NOT PAINTED" not in msg and (tmp_path / "cast" / "check.jpg").exists()
+    art = _j.loads((tmp_path / "scenes" / "cast" / "art.js").read_text().split("=", 1)[1].rstrip().rstrip(";"))
+    assert set(art["dana"]) == {p for p, _ in poses} and abs(art["dana"]["stand_calm"]["h"] - 400) < 2
+    af = tmp_path / "scenes" / "cast" / "art.js"
+    old, before = af.read_text(), af.stat().st_mtime_ns
+    M.paint_cast(str(tmp_path))
+    assert af.stat().st_mtime_ns == before                 # nothing repainted: clips stay valid
+    ImageDraw.Draw(im).rectangle((60, 60, 100, 100), fill=(250, 200, 0))
+    im.save(tmp_path / "cast" / "dana_1.png")
+    M.paint_cast(str(tmp_path))
+    assert af.read_text() != old                           # repainted, same size: scenes are drawn again
+    px = Image.open(tmp_path / "scenes" / "cast" / "dana_stand_calm.png")
+    assert px.mode == "RGBA" and px.getpixel((px.width // 2, px.height // 2)) == (120, 40, 140, 255)

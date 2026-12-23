@@ -1,0 +1,6 @@
+// "So here's my question for you. When a unit brings in more guns than anyone else, does anyone really check how?"
+const tW = K.when('when', 1.4);
+window.renderAt = async (t) => {
+  h.innerHTML = F.verdict('When a unit brings in more guns than anyone else, does anyone really check how?', { k: K.prog(t, 0.1, 0.5) });
+  cam.style.transform = K.drift(t, 6.7, { zoom: 0.06, x: 0, y: -8 });
+};

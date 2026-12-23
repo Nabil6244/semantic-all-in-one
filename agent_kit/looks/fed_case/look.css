@@ -1,0 +1,30 @@
+/* LOOK PACK fed_case: true-crime federal case files ("FBI raids...", "DEA agent arrested...").
+   Near-black charcoal cards, tall condensed white caps, yellow tag chips, red accents, cream subject files and court
+   documents, framed news footage with a source line, word captions with the key word in yellow, a brand bug top right.
+   Use: <link rel="stylesheet" href="/agent_kit/looks/fed_case/look.css">
+   Parts: import * as F from "/agent_kit/looks/fed_case/case.js"   Colours: import { P } from ".../fed_case/palette.js"
+   Fonts are OFL (Anton, Inter, JetBrains Mono). */
+@font-face { font-family: 'FC Head'; src: url('/agent_kit/looks/fed_case/fonts/Anton-Regular.ttf'); }
+@font-face { font-family: 'FC Sans'; font-weight: 400; src: url('/agent_kit/looks/fed_case/fonts/Inter-Regular.ttf'); }
+@font-face { font-family: 'FC Sans'; font-weight: 600; src: url('/agent_kit/looks/fed_case/fonts/Inter-SemiBold.ttf'); }
+@font-face { font-family: 'FC Sans'; font-weight: 800; src: url('/agent_kit/looks/fed_case/fonts/Inter-Bold.ttf'); }
+@font-face { font-family: 'FC Serif'; src: url('/agent_kit/looks/fed_case/fonts/CormorantGaramond-VF.ttf'); }
+@font-face { font-family: 'FC Mono'; src: url('/agent_kit/looks/fed_case/fonts/JetBrainsMono-Bold.ttf'); }
+:root { --black:#0c0c0d; --char:#151517; --line:#2c2c31; --mute:#8a8a90; --ink:#f1efe9; --yellow:#f5c518; --red:#e0322b;
+        --cream:#ece7dc; --creamInk:#1a1a1c; }
+html, body { margin:0; width:1920px; height:1080px; overflow:hidden; }
+body { background: radial-gradient(ellipse at 50% 40%, #1c1c1f 0%, #111113 60%, #0a0a0b 100%); color: var(--ink);
+       font-family: 'FC Sans', 'Helvetica Neue', Arial, sans-serif; }
+body.over { background: transparent; }
+.abs { position:absolute; }
+.head { font-family:'FC Head', Impact, sans-serif; text-transform:uppercase; line-height:1.0; letter-spacing:.5px; color:#fff;
+        text-shadow: 0 6px 24px rgba(0,0,0,.55); }
+.mono { font-family:'FC Mono', Menlo, monospace; text-transform:uppercase; letter-spacing:3px; }
+.chip { display:inline-block; padding:6px 14px 5px; background:var(--yellow); color:#16130a; font-family:'FC Head', Impact, sans-serif;
+        font-size:30px; letter-spacing:1px; text-transform:uppercase; line-height:1.1; white-space:nowrap; }
+.chip.red { background:var(--red); color:#fff; }
+.y { color: var(--yellow); } .r { color: var(--red); }
+.grain { position:absolute; inset:0; pointer-events:none; opacity:.06; mix-blend-mode:overlay;
+         background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>"); }
+.vignette { position:absolute; inset:0; pointer-events:none; background: radial-gradient(ellipse at center, transparent 58%, rgba(0,0,0,.6)); }
+.flash { position:absolute; inset:0; background:rgba(255,240,200,.25); pointer-events:none; opacity:0; }

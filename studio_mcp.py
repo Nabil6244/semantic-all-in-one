@@ -118,7 +118,7 @@ def job_status(job: str, log_lines: int = 15) -> str:
         info = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         info = {}
-    if info.get("kind") in ("ai_director", "home_countdown"):
+    if info.get("kind") in ("ai_director", "home_countdown", "storm_desk"):
         return json.dumps(_ai_status(p, info, max(0, min(int(log_lines), 80))), indent=2)
     st = M.read_status(p) or {"state": "starting"}
     st["job"] = p.name
@@ -180,7 +180,7 @@ def stop_job(job: str) -> str:
     return f"stopped {p.name} (pid {pid})"
 
 
-AI_PACKS = ("doodle_dark", "history_toon", "city_lens", "doc_teal", "geo_brief", "small_print", "money_desk", "prep_desk")
+AI_PACKS = ("doodle_dark", "history_toon", "city_lens", "doc_teal", "geo_brief", "small_print", "money_desk", "prep_desk", "fed_case", "payback")
 AI_AGENTS = ("claude", "gemini", "antigravity")
 
 
@@ -291,7 +291,7 @@ def _alive(pid: int) -> bool:
 
 
 def _ai_status(p: Path, info: dict, log_lines: int) -> dict:
-    final = Path(info["project"]) / "final.mp4"
+    final = Path(info.get("result") or Path(info["project"]) / "final.mp4")
     pf = _pid_file(p)
     running = pf.is_file() and _alive(int(pf.read_text().strip() or 0))
     tail = _tail(p.with_suffix(".log"), log_lines)
@@ -339,6 +339,56 @@ def queue_overnight(videos: list, max_hours: float = 6.0, skip_bad: bool = False
                        "next": "read the report or call list_jobs to follow it"}, indent=2)
 
 
+def _storm_job(cmd: list, project: Path, result: Path, tag: str) -> dict:
+    JOBS_DIR.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    job = JOBS_DIR / f"ai_sd_{tag}_{stamp}.json"
+    log = job.with_suffix(".log")
+    job.write_text(json.dumps({"kind": "storm_desk", "project": str(project), "result": str(result), "started": time.time(),
+                               "command": cmd}, indent=2), encoding="utf-8")
+    proc = _spawn(cmd, env=dict(os.environ, PYTHONUNBUFFERED="1"), log=log)
+    _pid_file(job).write_text(str(proc.pid), encoding="utf-8")
+    time.sleep(3)
+    if proc.poll() not in (None, 0):
+        raise ValueError("Storm Desk did not start:\n" + "\n".join(_tail(log, 20)))
+    return {"job": job.name, "log": str(log), "pid": proc.pid}
+
+
+def storm_desk_hunt(event: dict) -> str:
+    """Storm Desk step 1: find the event's real material (articles, official photos, local TV clips). No stock ever."""
+    need = [k for k in ("slug", "headline", "event_date", "must", "queries") if not event.get(k)]
+    if need:
+        raise ValueError("event needs: " + ", ".join(need) + " (see stormdesk/story_prompt.md and stormdesk/hunt.py EXAMPLE)")
+    folder = HERE / "out" / "stormdesk" / "".join(c if c.isalnum() or c == "_" else "_" for c in event["slug"])
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "event.json").write_text(json.dumps(event, indent=1), encoding="utf-8")
+    cmd = [sys.executable, "-u", "-m", "stormdesk.runner", "hunt", str(folder / "event.json")]
+    info = _storm_job(cmd, folder, folder / "manifest.json", "hunt")
+    info.update(folder=str(folder), next="when job_status says done: read manifest.json and look at contact.jpg, then write "
+                "story.json in that folder with get_storm_desk_prompt's rules and call start_storm_desk")
+    return json.dumps(info, indent=2)
+
+
+def get_storm_desk_prompt() -> str:
+    return (HERE / "stormdesk" / "story_prompt.md").read_text(encoding="utf-8")
+
+
+def start_storm_desk(story: str) -> str:
+    """Storm Desk step 2: render story.json (written from the hunt's articles) into the finished video."""
+    sp = Path(_path(story))
+    if not sp.is_file():
+        raise ValueError(f"story.json not found: {story}")
+    if not (sp.parent / "manifest.json").is_file():
+        raise ValueError("no manifest.json next to the story: run storm_desk_hunt first")
+    json.loads(sp.read_text(encoding="utf-8"))
+    cmd = [sys.executable, "-u", "-m", "stormdesk.runner", "render", str(sp)]
+    slug = json.loads(sp.read_text(encoding="utf-8")).get("slug", sp.parent.name)
+    info = _storm_job(cmd, sp.parent, sp.parent / f"{slug}.mp4", "render")
+    info.update(video=str(sp.parent / f"{slug}.mp4"), copy_to=str(Path.home() / "Downloads" / "Storm Desk"),
+                next="check it with job_status")
+    return json.dumps(info, indent=2)
+
+
 S, I, B, N = {"type": "string"}, {"type": "integer"}, {"type": "boolean"}, {"type": "number"}
 TOOLS = {
     "list_styles": (list_styles, "List the video styles Semantic YT Studio can make without clicks, and whether each needs a CSV and a voiceover.", {}, []),
@@ -349,7 +399,7 @@ TOOLS = {
     "start_ai_director": (start_ai_director, "Start the AI Director (the app's Visual Director / AI Director page) headless, with "
                           "no window and no screen control: an AI agent (Claude Code by default) plans, draws and renders the whole "
                           "video from a script (.txt) and an optional voiceover (else a free Edge voice is made). look_pack: "
-                          "doodle_dark (Doodle night story, drawn), history_toon, city_lens, doc_teal, geo_brief (geopolitics news, drawn from every line) or small_print (the full story of a claim on old paper). minutes>0 = a test of the "
+                          "doodle_dark (Doodle night story, drawn), history_toon, city_lens, doc_teal, geo_brief (geopolitics news, drawn from every line) small_print (the full story of a claim on old paper) payback (cartoon neighbour revenge stories, one voice per character from 'Name: line' scripts) or fed_case (true-crime federal case files: FBI/DEA raids, subject files, court papers). minutes>0 = a test of the "
                           "first N minutes. model: fast (Sonnet, the default: use it) or best (Opus, many times slower and dearer: only when the user asks for Opus or best drawings). Only call this when the user asked for the video. Returns a job id "
                           "for job_status / stop_job.",
                           {"script": S, "voice": S, "look_pack": S, "agent": S, "minutes": N, "model": S, "notes": S, "out": S},
@@ -360,6 +410,17 @@ TOOLS = {
                              "own lines, uses Flow video credits), clips, or off. Only call this when the user asked for the video. Returns a "
                              "job id for job_status / stop_job.",
                              {"topic": S, "links": S, "folder": S, "count": I, "talking": S, "preview": B, "out": S}, []),
+    "storm_desk_hunt": (storm_desk_hunt, "Storm Desk (same-day US breaking disaster news, real event material only, never stock), step 1: "
+                        "find the event's articles (screenshots + text), official photos and local-TV clips. event: {slug, headline, "
+                        "event_date YYYY-MM-DD, state, place, must: [words a source must name, e.g. 'I-64', 'Afton'], queries: [news "
+                        "searches], days}. Only call this when the user asked for the video. Returns a job id for job_status.",
+                        {"event": {"type": "object"}}, ["event"]),
+    "get_storm_desk_prompt": (get_storm_desk_prompt, "Storm Desk step 2 rules: how to write story.json (title, lower thirds, ticker, "
+                              "lines with what each shows: footage, map, radar, number, quote, timeline, article, alert) from the "
+                              "hunt's manifest.json articles. Read before writing story.json.", {}, []),
+    "start_storm_desk": (start_storm_desk, "Storm Desk step 3: render story.json (path) into the finished video (Edge voice, maps, "
+                         "radar, cards, HUD); a copy lands in ~/Downloads/Storm Desk. Only call this when the user asked for the video.",
+                         {"story": S}, ["story"]),
     "techhelp_script_prompt": (techhelp_script_prompt, "The writer prompt for a long (8-15 min) Tech Help script in the Call Spencer style: the recipe "
                                "(hook with a payoff saved for the end, a tour of every related setting in order, re-hook, short outro), the word budget "
                                "and the exact settings stops the film can show for the topic. Write the script from it yourself, then call "

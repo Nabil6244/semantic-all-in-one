@@ -403,6 +403,35 @@ EXTRA_CARDS[PREP_DESK] = ("\u26a1", "UK prepping explainers with a suited host",
                           "Power cuts, blackouts, floods, food shortages, winters, off-grid homes")
 
 
+# Fed Case Files: the AI Director page with the fed_case look set (true-crime federal cases); appended so nothing above changes
+FED_CASE = "Fed Case Files"
+STANDALONE = STANDALONE + (FED_CASE,)
+GROUPS = tuple((title, names + (FED_CASE,) if title == "Documentary" else names) for title, names in GROUPS)
+BUILT_ON[FED_CASE] = AI_DIRECTOR
+EXTRA_BLURBS[FED_CASE] = ("True-crime federal case documentaries (FBI raids a police HQ, a DEA agent on the cartel's payroll, the "
+                          "lawyer whose firm was a Ponzi scheme): dark case-file cards with tall white caps and yellow tag chips, "
+                          "cream subject files for every person, the indictment with the spoken line highlighted and a red FALSE "
+                          "stamp, huge date cards, numbered 'what a jury will hear' lists, dark maps with pins, framed news footage "
+                          "with source lines, word captions with the key word in yellow, chapter, subscribe and verdict cards. "
+                          "Claude or Gemini makes it from your script and voiceover; test the first 2 minutes first.")
+EXTRA_CARDS[FED_CASE] = ("\u2696", "True-crime federal case files", "A script (+ your voiceover, or a free voice)",
+                         "FBI/DEA raids, corrupt cops and politicians, bribery, fraud, Ponzi schemes")
+
+
+# Payback Stories: the AI Director page with the payback look set (cartoon neighbour-justice stories); appended so nothing above changes
+PAYBACK = "Payback Stories"
+STANDALONE = STANDALONE + (PAYBACK,)
+GROUPS = tuple((title, names + (PAYBACK,) if title == "Stories" else names) for title, names in GROUPS)
+BUILT_ON[PAYBACK] = AI_DIRECTOR
+EXTRA_BLURBS[PAYBACK] = ("Cartoon neighbour-justice stories (the neighbour who flooded my yard, the HOA president who towed my truck, "
+                         "and the cheap legal trap that got them): 3D cartoon houses, yards and shops, a flat cartoon cast whose "
+                         "mouths move as they speak, a different free voice for every character (write 'Preston: ...' in the "
+                         "script), tilted yellow stamps, day cards, highlighted rules, receipts, phones, camera footage, the final "
+                         "bill and word captions. Claude or Gemini makes it from your script; test the first 2 minutes first.")
+EXTRA_CARDS[PAYBACK] = ("\u2692", "Cartoon revenge stories, one voice each", "A script with speaker names (+ your voiceover, or free voices)",
+                        "Bad neighbours, HOA fights, landlords, bosses, legal traps")
+
+
 # Home Countdown (ui/home_countdown_section.py, home_countdown/): appended here so nothing above changes
 HOME_COUNTDOWN = "Home Countdown"
 STANDALONE = STANDALONE + (HOME_COUNTDOWN,)

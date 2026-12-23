@@ -1,0 +1,7 @@
+import { yard } from '/@scene/common.js';
+const S = yard('day'), l = K.when('lawn', 1.9), p = K.when('pay', 2.6);
+window.renderAt = async (t) => {
+  const k = K.easeInOutSine(K.clamp(t / 3.4));
+  S.render(t, { pos: [K.lerp(3.4, -2.6, k), 7.4, 8.6], look: [K.lerp(2.6, -2.8, k), 0, 0.4], fov: 38 });
+  const a = S.at(-1.6, 1.4); tags.innerHTML = V.tag(t, K.when('cord', 0.8), 'HIS CORD', a.x + 170, a.y - 190, { tx: a.x, ty: a.y, c: '#e8641a' }) + V.stamp(t, p, 'MY BILL', { bad: true });
+};

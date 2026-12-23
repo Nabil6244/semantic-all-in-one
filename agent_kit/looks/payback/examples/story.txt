@@ -1,0 +1,16 @@
+@cast
+Narrator = andrew
+Gus = andrew
+Preston = roger, rate +6%
+@end
+Preston: Turn it back on! I have forty guests out here!
+Gus: It's my outlet, Preston. It goes to bed at nine.
+That's Preston Vale, sitting in a hot tub that just went ice cold. He ran an orange cord across my lawn and let me pay for it. All it took to stop him was a $9 timer.
+[DAY 1]
+Back up two weeks. I'm Gus. Small house, paid off, quiet street. Then my power bill came. $412. It's usually $90.
+I followed an orange cord through the hedge, and there it was, plugged into my wall.
+Gus: Preston, your hot tub is running on my house.
+Preston: Relax, buddy. It's a little electricity. Send me a bill.
+So I did. Certified mail. He laughed, and invited forty people to a party.
+A hothead would have cut that cord. I went to the hardware store and bought one outdoor timer. $8.99.
+Saturday, nine o'clock sharp. Click.

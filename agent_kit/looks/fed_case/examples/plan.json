@@ -1,0 +1,249 @@
+{
+ "look": "fed_case",
+ "brand": "CASE FILES",
+ "story": {
+  "question": "How did Baltimore's elite gun unit end up in federal prison?",
+  "beats": [
+   "hook: 7 officers arrested in one day",
+   "setup: the elite unit",
+   "turn: the charges",
+   "payoff: 25 years",
+   "verdict question"
+  ],
+  "threads": [
+   "Wayne Jenkins subject file"
+  ]
+ },
+ "scenes": [
+  {
+   "name": "s01_date",
+   "start": 0.0,
+   "end": 3.32,
+   "kind": "graphic",
+   "overlay": false,
+   "shows": [
+    "March 1, 2017",
+    "Baltimore"
+   ],
+   "hooks": [
+    "slam:march",
+    "pop:2017"
+   ]
+  },
+  {
+   "name": "s02_raid",
+   "start": 3.32,
+   "end": 7.38,
+   "kind": "footage",
+   "overlay": true,
+   "shows": [
+    "FBI",
+    "seven Baltimore police officers",
+    "single day",
+    "police lights"
+   ],
+   "hooks": [
+    "pop:seven",
+    "pop:single"
+   ],
+   "media": "media/news_7_baltimore_police_officers_indicted_rac_ikBJwdUM0EY_137.mp4"
+  },
+  {
+   "name": "s03_notbad",
+   "start": 7.38,
+   "end": 9.54,
+   "kind": "graphic",
+   "overlay": false,
+   "shows": [
+    "street cops",
+    "gone bad"
+   ],
+   "hooks": [
+    "slam:not",
+    "punch:bad"
+   ]
+  },
+  {
+   "name": "s04_unit",
+   "start": 9.54,
+   "end": 13.44,
+   "kind": "graphic",
+   "overlay": false,
+   "shows": [
+    "Gun Trace Task Force",
+    "elite gun unit"
+   ],
+   "hooks": [
+    "pop:elite",
+    "slam:gun"
+   ]
+  },
+  {
+   "name": "s05_charges",
+   "start": 13.44,
+   "end": 21.28,
+   "kind": "graphic",
+   "overlay": false,
+   "shows": [
+    "indictment",
+    "robbed people they stopped",
+    "cash from homes",
+    "warrants",
+    "overtime never worked"
+   ],
+   "hooks": [
+    "stagger:robbed",
+    "stagger:took",
+    "punch:billed"
+   ]
+  },
+  {
+   "name": "s06_jenkins",
+   "start": 21.28,
+   "end": 24.04,
+   "kind": "graphic",
+   "overlay": false,
+   "shows": [
+    "Sergeant Wayne Jenkins",
+    "subject file"
+   ],
+   "hooks": [
+    "rise:sergeant",
+    "stamp:jenkins"
+   ]
+  },
+  {
+   "name": "s07_guns",
+   "start": 24.04,
+   "end": 28.04,
+   "kind": "footage",
+   "overlay": true,
+   "shows": [
+    "Jenkins",
+    "guns off the street",
+    "federal courthouse"
+   ],
+   "hooks": [
+    "pop:guns"
+   ],
+   "media": "media/news_sergeant_wayne_jenkins_gun_trace_task_fo_84tQTq7mCP8_37.mp4"
+  },
+  {
+   "name": "s08_doc",
+   "start": 28.04,
+   "end": 31.9,
+   "kind": "graphic",
+   "overlay": false,
+   "shows": [
+    "prosecutors",
+    "leader",
+    "racketeering conspiracy",
+    "indictment"
+   ],
+   "hooks": [
+    "highlight:leader",
+    "rise:racketeering"
+   ]
+  },
+  {
+   "name": "s09_jury",
+   "start": 31.9,
+   "end": 33.6,
+   "kind": "graphic",
+   "overlay": false,
+   "shows": [
+    "jury"
+   ],
+   "hooks": [
+    "slam:here",
+    "punch:jury"
+   ]
+  },
+  {
+   "name": "s10_evidence",
+   "start": 33.6,
+   "end": 38.56,
+   "kind": "graphic",
+   "overlay": false,
+   "shows": [
+    "cash taken from safes",
+    "drugs taken from dealers",
+    "sold back on the street"
+   ],
+   "hooks": [
+    "stagger:cash",
+    "stagger:drugs",
+    "stagger:sold"
+   ]
+  },
+  {
+   "name": "s11_overtime",
+   "start": 38.56,
+   "end": 43.58,
+   "kind": "footage",
+   "overlay": true,
+   "shows": [
+    "overtime",
+    "taxpayers of Baltimore",
+    "hours nobody worked",
+    "cash"
+   ],
+   "hooks": [
+    "pop:taxpayers",
+    "pop:nobody"
+   ],
+   "media": "media/news_7_baltimore_police_officers_indicted_rac_9waCSXZ5y9E_73.mp4"
+  },
+  {
+   "name": "s12_trial",
+   "start": 43.58,
+   "end": 48.76,
+   "kind": "graphic",
+   "overlay": false,
+   "shows": [
+    "two officers",
+    "trial",
+    "February 2018",
+    "convicted"
+   ],
+   "hooks": [
+    "pop:february",
+    "shake:convicted"
+   ]
+  },
+  {
+   "name": "s13_sentence",
+   "start": 48.76,
+   "end": 55.2,
+   "kind": "graphic",
+   "overlay": false,
+   "shows": [
+    "Jenkins pleaded guilty",
+    "June 2018",
+    "twenty-five years",
+    "federal prison"
+   ],
+   "hooks": [
+    "slam:guilty",
+    "countUp:twenty"
+   ]
+  },
+  {
+   "name": "s14_verdict",
+   "start": 55.2,
+   "end": 62.34,
+   "kind": "graphic",
+   "overlay": false,
+   "shows": [
+    "question",
+    "unit",
+    "more guns",
+    "check how"
+   ],
+   "hooks": [
+    "rise:question",
+    "pop:when"
+   ]
+  }
+ ]
+}

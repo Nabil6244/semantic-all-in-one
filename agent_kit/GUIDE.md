@@ -150,6 +150,13 @@ The owner's documentary rules replace the 70 % graphics rule below. `check_plan`
   torch, candles, radio, tins, water, empty shelves, generator, wood burner, UK map, day counter, blackout). All drawn,
   no footage, no templates. `<link rel="stylesheet" href="/agent_kit/looks/prep_desk/look.css">`. Read
   `agent_kit/looks/prep_desk/README.md` and `agent_kit/looks/money_desk/README.md` (the md.js parts).
+- **payback**: cartoon neighbour-justice stories (bad neighbours, HOA fights, legal traps). Toon 3D houses and yards, a flat
+  cartoon cast that talks with one voice each (`Name: line` in the script), yellow stamps, evidence papers, day cards, word
+  captions. Read `agent_kit/looks/payback/README.md` before the first scene.
+- **fed_case**: true-crime federal case files (FBI/DEA raids, corrupt cops and politicians, fraud). Near-black cards,
+  condensed caps, yellow chips, red accents, cream subject files and court papers, framed news footage, automatic word
+  captions with the key word in yellow and a brand bug. `<link rel="stylesheet" href="/agent_kit/looks/fed_case/look.css">`.
+  Read `agent_kit/looks/fed_case/README.md` before the first scene.
 - A new look: copy a pack's folder, change colours and fonts, keep the class names.
 
 ## Scene page rules (the renderer depends on these)

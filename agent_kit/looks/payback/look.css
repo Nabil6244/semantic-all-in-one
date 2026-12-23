@@ -1,0 +1,13 @@
+/* LOOK PACK payback: cartoon neighbour-justice stories. Toon-shaded 3D places with ink outlines, flat cartoon people on
+   them, tilted yellow stamps, day cards, paper evidence, word captions with the spoken word in yellow. Fonts OFL. */
+@font-face { font-family: 'PB Head'; src: url('/agent_kit/looks/payback/fonts/Anton-Regular.ttf'); }
+@font-face { font-family: 'PB Sans'; src: url('/agent_kit/looks/payback/fonts/Outfit-ExtraBold.ttf'); }
+html, body { margin:0; width:1920px; height:1080px; overflow:hidden; background:#10131c; font-family:'PB Sans', Arial, sans-serif; }
+body.over { background: transparent; }
+.abs { position:absolute; }
+#set3d { position:absolute; inset:0; width:1920px; height:1080px; }
+.card { background:#fdfbf4; color:#15130f; border:5px solid #15130f; border-radius:14px; box-shadow:0 26px 50px rgba(0,0,0,.45); }
+.head { font-family:'PB Head', Impact, sans-serif; text-transform:uppercase; line-height:1.05; letter-spacing:.5px; }
+.grain { display:none; }
+.vignette { position:absolute; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 68%, rgba(0,0,0,.22)); }
+.flash { position:absolute; inset:0; background:#fff; pointer-events:none; opacity:0; }

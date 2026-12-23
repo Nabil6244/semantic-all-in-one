@@ -1,0 +1,7 @@
+// "The indictment said they robbed the people they stopped, took cash from homes without warrants, and billed the city for overtime..."
+const t1 = K.when('robbed', 1.1), t2 = K.when('took', 2.8), t3 = K.when('billed', 5.1);
+window.renderAt = async (t) => {
+  const shown = K.prog(t, Math.min(t1, 0.1), 0.4, K.linear) + K.prog(t, t2, 0.4, K.linear) + K.prog(t, t3, 0.4, K.linear);
+  h.innerHTML = F.list(['ROBBED THE PEOPLE THEY STOPPED', 'CASH FROM HOMES · NO WARRANTS', 'OVERTIME NOBODY WORKED'], { kicker: 'PER THE FEDERAL INDICTMENT', shown, size: 56 });
+  cam.style.transform = `${K.drift(t, 7.8, { zoom: 0.1, x: -30, y: -10 })} scale(${K.punch(t, t3, 0.03)})`;
+};

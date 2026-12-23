@@ -1,0 +1,8 @@
+// "At the center of it was Sergeant Wayne Jenkins."
+const tS = K.when('sergeant', 0.9), tJ = K.when('jenkins', 1.7);
+window.renderAt = async (t) => {
+  h.innerHTML = F.file({ name: 'WAYNE JENKINS', role: 'SERGEANT · BALTIMORE POLICE DEPARTMENT', facts: ['LED THE GUN TRACE TASK FORCE', 'ARRESTED MARCH 1, 2017 · PER DOJ'],
+    badge: 'UNIT LEADER', k: K.prog(t, 0, 0.5), kb: K.prog(t, tJ, 0.3, K.easeOutExpo) });
+  const [dx, dy] = K.shake(t, tJ + 0.15, 6, 0.3);
+  cam.style.transform = `${K.drift(t, 2.8, { zoom: 0.04, x: 0, y: 0 })} translate(${dx}px,${dy}px)`;
+};

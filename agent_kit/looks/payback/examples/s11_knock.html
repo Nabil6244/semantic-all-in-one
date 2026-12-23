@@ -1,0 +1,7 @@
+import { yard, GUS, PRESTON, TUB } from '/@scene/common.js';
+const S = yard('day'), h = K.when('house', 1.9);
+window.renderAt = async (t) => {
+  S.render(t, { pos: [3.6 + t * 0.12, 1.9, 7.6], look: [4.1, 1.25, 0.5], fov: 34 });
+  s.innerHTML = cast(S, t, [{ who: 'Gus', look: GUS, at: [2.9, 1.9], pose: t > K.when('hot', 0.8) ? 'point' : 'stand', face: 'calm' }, { who: 'Preston', look: PRESTON, at: [TUB[0], TUB[1], 0.1], cut: 1.05, pose: 'mug', prop: 'tumbler', face: 'smug', facing: -1 }]) + V.steam(t, S.at(5.2, 1.2, 1.1).x, S.at(5.2, 1.2, 1.1).y, 0.9);
+  tags.innerHTML = V.stamp(t, h, 'ON MY POWER');
+};

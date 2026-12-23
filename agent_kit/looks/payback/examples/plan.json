@@ -1,0 +1,371 @@
+{
+ "look": "payback",
+ "story": {
+  "question": "How does Gus stop a rich neighbour stealing his power for $9?",
+  "beats": [
+   "payoff: the tub goes cold",
+   "damage: a $412 bill",
+   "turn: send me a bill",
+   "trap: a $9 timer",
+   "click"
+  ]
+ },
+ "scenes": [
+  {
+   "name": "s01_payoff",
+   "start": 0,
+   "end": 3.1,
+   "kind": "graphic",
+   "shot": "medium",
+   "place": "yard night",
+   "who": [
+    "Preston"
+   ],
+   "shows": [
+    "Preston yelling",
+    "hot tub",
+    "forty guests"
+   ],
+   "hooks": [
+    "shake:back",
+    "slam:forty"
+   ],
+   "payoff": true
+  },
+  {
+   "name": "s02_gus",
+   "start": 3.1,
+   "end": 5.95,
+   "kind": "graphic",
+   "shot": "close",
+   "place": "yard night",
+   "who": [
+    "Gus"
+   ],
+   "shows": [
+    "Gus with mug",
+    "outlet",
+    "nine"
+   ],
+   "hooks": [
+    "pop:outlet",
+    "punch:nine"
+   ]
+  },
+  {
+   "name": "s03_tub",
+   "start": 5.95,
+   "end": 9.45,
+   "kind": "graphic",
+   "shot": "wide",
+   "place": "yard night",
+   "who": [
+    "Preston"
+   ],
+   "shows": [
+    "Preston Vale name bar",
+    "hot tub",
+    "ice cold"
+   ],
+   "hooks": [
+    "rise:preston",
+    "slam:ice"
+   ]
+  },
+  {
+   "name": "s04_cord",
+   "start": 9.45,
+   "end": 12.9,
+   "kind": "graphic",
+   "shot": "top",
+   "place": "yard day",
+   "who": [],
+   "shows": [
+    "orange cord across my lawn",
+    "pay"
+   ],
+   "hooks": [
+    "draw:orange",
+    "pop:pay"
+   ]
+  },
+  {
+   "name": "s05_timer",
+   "start": 12.9,
+   "end": 15.5,
+   "kind": "graphic",
+   "shot": "card",
+   "place": "yard night",
+   "who": [],
+   "shows": [
+    "$9 timer",
+    "stop him"
+   ],
+   "hooks": [
+    "pop:stop",
+    "slam:$9"
+   ]
+  },
+  {
+   "name": "s06_day1",
+   "start": 15.5,
+   "end": 17.05,
+   "kind": "graphic",
+   "shot": "card",
+   "place": "day card",
+   "who": [],
+   "shows": [
+    "back two weeks",
+    "Day 1"
+   ],
+   "hooks": [
+    "slam:back",
+    "rise:weeks"
+   ],
+   "day": "DAY 1"
+  },
+  {
+   "name": "s07_home",
+   "start": 17.05,
+   "end": 20.6,
+   "kind": "graphic",
+   "shot": "wide",
+   "place": "gus house",
+   "who": [
+    "Gus"
+   ],
+   "shows": [
+    "Gus",
+    "small house",
+    "paid off",
+    "quiet street"
+   ],
+   "hooks": [
+    "pop:small",
+    "pop:paid"
+   ]
+  },
+  {
+   "name": "s08_bill",
+   "start": 20.6,
+   "end": 24.95,
+   "kind": "graphic",
+   "shot": "insert",
+   "place": "kitchen",
+   "who": [
+    "Gus"
+   ],
+   "shows": [
+    "power bill",
+    "$412",
+    "usually $90"
+   ],
+   "hooks": [
+    "slam:$412",
+    "pop:$90"
+   ]
+  },
+  {
+   "name": "s09_follow",
+   "start": 24.95,
+   "end": 27.6,
+   "kind": "graphic",
+   "shot": "medium",
+   "place": "hedge day",
+   "who": [
+    "Gus"
+   ],
+   "shows": [
+    "Gus follows the orange cord",
+    "hedge"
+   ],
+   "hooks": [
+    "draw:orange",
+    "pop:hedge"
+   ]
+  },
+  {
+   "name": "s10_outlet",
+   "start": 27.6,
+   "end": 30.0,
+   "kind": "graphic",
+   "shot": "insert",
+   "place": "gus wall",
+   "who": [],
+   "shows": [
+    "plugged into my wall",
+    "outlet"
+   ],
+   "hooks": [
+    "punch:plugged",
+    "slam:wall"
+   ]
+  },
+  {
+   "name": "s11_knock",
+   "start": 30.0,
+   "end": 32.45,
+   "kind": "graphic",
+   "shot": "medium",
+   "place": "preston tub day",
+   "who": [
+    "Gus",
+    "Preston"
+   ],
+   "shows": [
+    "Preston",
+    "hot tub",
+    "my house"
+   ],
+   "hooks": [
+    "point:hot",
+    "pop:house"
+   ]
+  },
+  {
+   "name": "s12_relax",
+   "start": 32.45,
+   "end": 37.2,
+   "kind": "graphic",
+   "shot": "close",
+   "place": "preston tub day",
+   "who": [
+    "Preston"
+   ],
+   "shows": [
+    "Preston smug",
+    "little electricity",
+    "bill"
+   ],
+   "hooks": [
+    "pop:electricity",
+    "punch:bill"
+   ]
+  },
+  {
+   "name": "s13_letter",
+   "start": 37.2,
+   "end": 39.5,
+   "kind": "graphic",
+   "shot": "insert",
+   "place": "mail",
+   "who": [],
+   "shows": [
+    "certified mail",
+    "bill to Preston"
+   ],
+   "hooks": [
+    "rise:so",
+    "stamp:certified"
+   ]
+  },
+  {
+   "name": "s14_party",
+   "start": 39.5,
+   "end": 42.6,
+   "kind": "graphic",
+   "shot": "medium",
+   "place": "preston tub day",
+   "who": [
+    "Preston"
+   ],
+   "shows": [
+    "laughed",
+    "forty people",
+    "party invite on his phone"
+   ],
+   "hooks": [
+    "pop:laughed",
+    "slam:forty"
+   ]
+  },
+  {
+   "name": "s15_hothead",
+   "start": 42.6,
+   "end": 44.5,
+   "kind": "graphic",
+   "shot": "insert",
+   "place": "lawn cord",
+   "who": [],
+   "shows": [
+    "cut that cord",
+    "hothead"
+   ],
+   "hooks": [
+    "pop:hothead",
+    "slam:cut"
+   ]
+  },
+  {
+   "name": "s16_store",
+   "start": 44.5,
+   "end": 47.6,
+   "kind": "graphic",
+   "shot": "wide",
+   "place": "hardware store",
+   "who": [
+    "Gus"
+   ],
+   "shows": [
+    "hardware store",
+    "outdoor timer"
+   ],
+   "hooks": [
+    "pop:hardware",
+    "rise:timer"
+   ]
+  },
+  {
+   "name": "s17_receipt",
+   "start": 47.6,
+   "end": 49.6,
+   "kind": "graphic",
+   "shot": "card",
+   "place": "hardware store",
+   "who": [],
+   "shows": [
+    "$8.99 receipt"
+   ],
+   "hooks": [
+    "print:$8.99",
+    "slam:$8.99"
+   ]
+  },
+  {
+   "name": "s18_saturday",
+   "start": 49.6,
+   "end": 52.0,
+   "kind": "graphic",
+   "shot": "wide",
+   "place": "yard night",
+   "who": [
+    "Preston"
+   ],
+   "shows": [
+    "Saturday nine o'clock",
+    "party lights"
+   ],
+   "hooks": [
+    "slam:saturday",
+    "pop:nine"
+   ]
+  },
+  {
+   "name": "s19_click",
+   "start": 52.0,
+   "end": 53.8,
+   "kind": "graphic",
+   "shot": "insert",
+   "place": "gus wall night",
+   "who": [],
+   "shows": [
+    "click",
+    "timer off"
+   ],
+   "hooks": [
+    "punch:click",
+    "slam:click"
+   ]
+  }
+ ]
+}

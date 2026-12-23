@@ -123,8 +123,10 @@ def direct(rows, words, duration, *, size=(1920, 1080), fps=30, host_meta=None, 
 
     def pic_for(prompt):
         full = f"{prompt}. {LOOK}."
-        k = key_of(f"{hname}|{full}")
-        pictures.setdefault(k, {"prompt": full, "host": shows_host(prompt)})
+        hosty = shows_host(prompt, host_meta)
+        # "|host2": pictures with a person made before every person became the host are painted again, with him
+        k = key_of(f"{hname}|{full}" + ("|host2" if hosty else ""))
+        pictures.setdefault(k, {"prompt": full, "host": hosty})
         return k
 
     def product_pic(name):

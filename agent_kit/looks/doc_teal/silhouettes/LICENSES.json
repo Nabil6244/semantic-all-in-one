@@ -8,7 +8,7 @@
  "lion_1.svg": {
   "species": "panthera leo",
   "license": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "source": "https://www.phylopic.org/images/cb70ae6c-345f-4aaf-a262-1e5eeac67400",
+  "source": "https://www.phylopic.org/images/78dbe564-bcba-4dc3-8bdc-fb95fc288580",
   "contributor": "Margot Michaud"
  },
  "lion_2.svg": {
@@ -736,5 +736,173 @@
   "license": "https://creativecommons.org/licenses/by/4.0/",
   "source": "https://www.phylopic.org/images/c5d6db0e-d21e-4d4b-b582-d5d1ddb50d7c",
   "contributor": "Kai Caspar"
+ },
+ "rat_0.svg": {
+  "species": "rattus norvegicus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/43bb7956-1630-4ef4-928e-f129c5722f20",
+  "contributor": ""
+ },
+ "rat_1.svg": {
+  "species": "rattus norvegicus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/6b8ecf3f-a5c2-4ca4-adbc-1c7280c380d4",
+  "contributor": "Arcadia Science"
+ },
+ "rat_2.svg": {
+  "species": "rattus norvegicus",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/00d12cef-0904-4bf8-a915-901feeecbb2e",
+  "contributor": "Rebecca Groom"
+ },
+ "rat_3.svg": {
+  "species": "rattus norvegicus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/53f8f372-adc0-4247-bc66-0075e241fc95",
+  "contributor": "Ryan Cupo"
+ },
+ "mouse_0.svg": {
+  "species": "mus musculus",
+  "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://www.phylopic.org/images/0f6af3d8-49d2-4d75-8edf-08598387afde",
+  "contributor": "David Liao"
+ },
+ "mouse_1.svg": {
+  "species": "mus musculus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/36dc0476-ae7d-49ed-85c4-220139930bfc",
+  "contributor": "Cagri CEVRIM"
+ },
+ "mouse_2.svg": {
+  "species": "mus musculus",
+  "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "source": "https://www.phylopic.org/images/6b2b98f6-f879-445f-9ac2-2c2563157025",
+  "contributor": "Madeleine Price Ball"
+ },
+ "mouse_3.svg": {
+  "species": "mus musculus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/92989e35-4e68-4a2d-b3a2-191ba9da671a",
+  "contributor": "Daniel Jaron"
+ },
+ "alligator_0.svg": {
+  "species": "alligator mississippiensis",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/915421ea-c637-4974-bddc-61ef2421a8e4",
+  "contributor": "Edwin Price"
+ },
+ "alligator_1.svg": {
+  "species": "alligator mississippiensis",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/7c1737a3-6f4e-408d-b8ef-eecd9f895ba6",
+  "contributor": "Edwin Price"
+ },
+ "alligator_2.svg": {
+  "species": "alligator mississippiensis",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/eefc0a4d-24b5-4c91-b687-8bd28c414295",
+  "contributor": "Ferran Sayol"
+ },
+ "alligator_3.svg": {
+  "species": "alligator mississippiensis",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/05e4b218-a6cf-4267-9eb4-1533675fdc89",
+  "contributor": "Dan Folkes"
+ },
+ "deer_0.svg": {
+  "species": "odocoileus virginianus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/09e12cc6-4885-402c-95df-f331608e27c1",
+  "contributor": "Caleb M. Gordon"
+ },
+ "deer_1.svg": {
+  "species": "odocoileus virginianus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/4b474bdd-24e0-428d-b1f0-6d221ffc6367",
+  "contributor": ""
+ },
+ "deer_2.svg": {
+  "species": "odocoileus virginianus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/5294755c-e43a-45b9-84c7-2a7069b6de1d",
+  "contributor": ""
+ },
+ "deer_3.svg": {
+  "species": "odocoileus virginianus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/ccdfd1a8-f83b-43a2-8307-bf0338290150",
+  "contributor": ""
+ },
+ "boar_0.svg": {
+  "species": "sus scrofa",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/14a64a2f-166e-4bb4-b108-adc085cbcb7a",
+  "contributor": "Gabriela Palomo-Munoz"
+ },
+ "boar_1.svg": {
+  "species": "sus scrofa",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/3d8acaf6-4355-491e-8e86-4a411b53b98b",
+  "contributor": "Steven Traver"
+ },
+ "boar_2.svg": {
+  "species": "sus scrofa",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/48d65919-38f6-4bd0-bb8a-57872900ed18",
+  "contributor": "Gabriela Palomo-Munoz"
+ },
+ "boar_3.svg": {
+  "species": "sus scrofa",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/5cf39625-0de7-4ffe-a28f-9c88670af448",
+  "contributor": "Kai Caspar"
+ },
+ "tiger_1.svg": {
+  "species": "panthera tigris",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/cb44ff49-165e-4c97-9a94-98f512dda64f",
+  "contributor": "Margot Michaud"
+ },
+ "tiger_3.svg": {
+  "species": "panthera tigris",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/f55a2c9f-c106-4dbb-97a8-63bc76e1c8fb",
+  "contributor": "Margot Michaud"
+ },
+ "rabbit_0.svg": {
+  "species": "oryctolagus cuniculus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/1e15411c-5394-4a9d-a209-76c8ac0c331d",
+  "contributor": "Steven Traver"
+ },
+ "rabbit_1.svg": {
+  "species": "oryctolagus cuniculus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/ad7d2a9d-ef0d-46f2-895d-7c67bb8e6355",
+  "contributor": "Ferran Sayol"
+ },
+ "rabbit_2.svg": {
+  "species": "oryctolagus cuniculus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/d71fcd12-90f6-40c4-b918-0dac0ba3e809",
+  "contributor": "Anthony Caravaggi"
+ },
+ "crocodile_0.svg": {
+  "species": "crocodylus niloticus",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://www.phylopic.org/images/1746c09a-b19d-4c86-bd05-184868caacbe",
+  "contributor": "Photograph by Caleb M. Gordon of YPM.HERR.008198, a fluid-preserved C. niloticus juvenile specimen at the Yale Peabody Museum."
+ },
+ "crocodile_1.svg": {
+  "species": "crocodylus niloticus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/2fa0c118-f96c-407e-91eb-522065829f14",
+  "contributor": ""
+ },
+ "crocodile_2.svg": {
+  "species": "crocodylus niloticus",
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://www.phylopic.org/images/b43ea475-18b3-44d5-8ab9-7a08266e6d62",
+  "contributor": "Ananth Srinivas"
  }
 }

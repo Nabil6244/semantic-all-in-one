@@ -1,0 +1,6 @@
+// overlay — WMAR-2 News, March 1, 2017: "And overtime, paid by the taxpayers of Baltimore, for hours nobody worked."
+const tT = K.when('taxpayers', 1.5), tN = K.when('nobody', 3.6);
+window.renderAt = async (t) => {
+  h.innerHTML = F.news({ source: 'WMAR-2 NEWS', dateText: 'MAR 1, 2017', who: 'BALTIMORE POLICE', chip: 'OVERTIME · PAID BY BALTIMORE TAXPAYERS', kc: K.prog(t, tT - 0.2, 0.35),
+    chip2: 'FOR HOURS NOBODY WORKED', kc2: K.prog(t, tN, 0.35) });
+};
