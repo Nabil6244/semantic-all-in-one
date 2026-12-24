@@ -15,7 +15,7 @@ import customtkinter as ctk
 
 from . import theme as T
 from .style_registry import BUILT_ON
-from .widgets import button_style
+from .widgets import button_style, link_search
 
 # (key, title, tint token, styles in order). A style no family names lands in "More", so a new style always shows.
 FAMILIES: Tuple[Tuple[str, str, str, Tuple[str, ...]], ...] = (
@@ -178,10 +178,11 @@ def _build_toolbar(app: Any, grid: Any) -> None:
     bar = ctk.CTkFrame(grid, fg_color="transparent")
     bar.grid_columnconfigure(1, weight=1)
     app._vd_query = ctk.StringVar(value="")
-    entry = ctk.CTkEntry(bar, textvariable=app._vd_query, placeholder_text="⌕  Search styles, topics or inputs", width=300,
+    entry = ctk.CTkEntry(bar, placeholder_text="⌕  Search styles, topics or inputs", width=300,
                          height=T.CONTROL_H, font=_font(T.FONT_BODY))
     entry.grid(row=0, column=0, sticky="w")
     app._vd_search_entry = entry
+    link_search(entry, app._vd_query)
     app._vd_count = ctk.CTkLabel(bar, text="", font=_font(T.FONT_METADATA), text_color=T.TEXT_TERTIARY, anchor="e")
     app._vd_count.grid(row=0, column=1, sticky="e", padx=(12, 0))
     families = ["All"] + [title for _k, title, _t, _n in FAMILIES]

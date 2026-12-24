@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import threading
+import time
 from typing import List, Optional, Set
 
 from providers.base import AssetResult, SceneRow
@@ -38,6 +39,40 @@ def _tokens(text: str) -> Set[str]:
 _MAX_VISION_IMAGE_BYTES = 4_000_000
 # Longest a vision QA call may hold a finished scene before it is skipped (seconds).
 _VISION_TIMEOUT_S = 30
+
+
+
+class _VisionPause:
+    """One pause shared by every scene. When Gemini answers "too many requests" or not at all twice in a row, asking again for
+    each scene only holds finished scenes back (a 56-picture run made 56 calls and none succeeded). The checks stop for a minute,
+    then two, up to ten; one good answer ends it. Metadata scoring stands meanwhile, as for any skipped check."""
+
+    FIRST_S, MAX_S, AFTER = 60.0, 600.0, 2
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._bad, self._until, self._next = 0, 0.0, self.FIRST_S
+
+    def active(self) -> bool:
+        with self._lock:
+            return time.monotonic() < self._until
+
+    def good(self) -> None:
+        with self._lock:
+            self._bad, self._until, self._next = 0, 0.0, self.FIRST_S
+
+    def bad(self) -> None:
+        with self._lock:
+            if time.monotonic() < self._until:
+                return                                   # a call that was already on its way when the pause began
+            self._bad += 1
+            if self._bad >= self.AFTER:
+                self._until = time.monotonic() + self._next
+                self._next = min(self.MAX_S, self._next * 2)
+                self._bad = self.AFTER - 1               # after the pause, one more failure pauses again
+
+
+_vision_pause = _VisionPause()
 
 _VISION_MIME_TYPES = {
     ".png": "image/png",
@@ -173,7 +208,7 @@ def vision_semantic_score(
         from visual_director.llm import resolve_gemini_api_key
 
         api_key = resolve_gemini_api_key(settings)
-    if not api_key:
+    if not api_key or _vision_pause.active():
         return None, []
 
     try:
@@ -207,7 +242,6 @@ def vision_semantic_score(
             return None, []
 
         import os
-        import time
 
         from visual_director.llm import DEFAULT_GEMINI_MODEL, _record_ai_call
 
@@ -243,15 +277,20 @@ def vision_semantic_score(
         worker.join(_VISION_TIMEOUT_S + 5)
         if worker.is_alive():
             _record_ai_call(model, started, ok=False, error="timeout", task="vision_qa")
+            _vision_pause.bad()
             return None, []
         if "error" in box:
             _record_ai_call(model, started, ok=False, error=box["error"], task="vision_qa")
+            _vision_pause.bad()
             raise box["error"]
         resp = box["resp"]
         if resp.status_code != 200:
             _record_ai_call(model, started, ok=False, error=f"HTTP {resp.status_code}", task="vision_qa")
+            if resp.status_code == 429 or resp.status_code >= 500:
+                _vision_pause.bad()
             return None, []
         _record_ai_call(model, started, ok=True, task="vision_qa")
+        _vision_pause.good()
         from visual_director.llm import extract_gemini_text
 
         text = extract_gemini_text(resp.json())  # skips the model's thought parts

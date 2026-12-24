@@ -228,7 +228,7 @@ class FoodDrawer(R.Drawer):
         if z > 1.001:
             W, H = self.size
             w, h = W / z, H / z
-            lay = lay.transform(self.size, Image.EXTENT, ((W - w) / 2, (H - h) / 2, (W + w) / 2, (H + h) / 2), Image.BILINEAR)
+            lay = lay.resize(self.size, Image.BILINEAR, box=((W - w) / 2, (H - h) / 2, (W + w) / 2, (H + h) / 2))
         base.alpha_composite(lay)
         head = shot.get("card", {}).get("header")
         if head and kind not in ("title", "number", "next"):

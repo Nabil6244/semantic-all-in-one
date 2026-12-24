@@ -33,6 +33,7 @@ SHORTLIST = 5
 CAPTURE_TRIES = 2               # a failed capture costs about a minute: two tries, then the scene goes to Flow or a card
 CAPTURE_LIMIT_S = 30.0          # aviation's own limit per capture (+2 s per clip second: 46 s for an 8 s clip; War waits 69 s)
 SCENE_WORKERS = 3               # scenes captured at the same time (the shared browser pool records several clips at once)
+EMPTY_LIMIT = 8            # empty captures in a row, with none good, before YouTube capture is given up for the run
 EXTRA_PER_NEWS = 2
 MAX_PER_VIDEO = 2
 CLIP_S = 8.0
@@ -289,7 +290,7 @@ def run(scenes: Sequence[Dict[str, Any]], images_dir: Any, state_dir: Any, *, se
         ok.sort(key=lambda x: -x[0])
         tries = 0
         for _score, cand in ok[:SHORTLIST]:
-            if cancel() or tries >= CAPTURE_TRIES:
+            if cancel() or empty["off"] or tries >= CAPTURE_TRIES:
                 break
             tl = frames_of(cand)
             if not tl:
@@ -301,8 +302,22 @@ def run(scenes: Sequence[Dict[str, Any]], images_dir: Any, state_dir: Any, *, se
             if not win:
                 log(f"scene {no}: '{cand.title[:50]}' has no clean filmed stretch (studio, text, graphics or stills)")
                 continue
+            if empty["off"]:                # noticed while this scene was choosing its window
+                with lock:
+                    used.drop(held)
+                break
             tries += 1
             got = capture(cand.video_id, float(win["start"]), float(win["end"]) - float(win["start"]), dest, tl)
+            with lock:
+                if got.get("ok"):
+                    empty["run"] = 0
+                    empty["ever_ok"] = True
+                elif any("(0 bytes)" in str(r) for r in got.get("reasons") or []):
+                    empty["run"] += 1
+                    if empty["run"] >= EMPTY_LIMIT and not empty["ever_ok"] and not empty["off"]:
+                        empty["off"] = True
+                        log(f"YouTube capture is giving back empty files ({EMPTY_LIMIT} in a row, none good): it is not tried again in "
+                            "this run; the remaining scenes use their other pictures")
             if not got.get("ok"):
                 with lock:
                     used.drop(held)
@@ -311,6 +326,8 @@ def run(scenes: Sequence[Dict[str, Any]], images_dir: Any, state_dir: Any, *, se
             return {"cand": cand, "win": win, "path": got["path"], "score": _score}
         return None
 
+    # capture itself broken (not one clip's fault): 2026-11-23 tried 112 scenes for 20 minutes and every file was empty
+    empty: Dict[str, Any] = {"run": 0, "ever_ok": False, "off": False}
     pools: Dict[str, List[Any]] = {}
 
     def discover(sc: Dict[str, Any]) -> None:

@@ -546,8 +546,9 @@ class FlowProvider(AssetProvider):
                             client.send({"type": "RUN_EVENTS", "outputDir": str(run_dir.resolve())})
                             # on_message (subscribed above, before the request) records the answer: a listener added only
                             # after sending could miss a fast reply and wait the full 20 s for nothing.
-                            deadline = time.monotonic() + 20
-                            while not replay_end and time.monotonic() < deadline:
+                            # Its own limit: reusing the batch's ``deadline`` here ended the whole batch 20 s after a reconnect.
+                            replay_deadline = time.monotonic() + 20
+                            while not replay_end and time.monotonic() < replay_deadline:
                                 time.sleep(0.05)
                             if not replay_end:
                                 raise FlowClientError("Timed out waiting for the Flow engine to respond.")

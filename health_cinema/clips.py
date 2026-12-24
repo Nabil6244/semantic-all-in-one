@@ -120,7 +120,7 @@ def _with_overlay(src: str, ov, W: int, H: int, frames: int, out: Path, ffmpeg: 
     try:
         args, chain, last = _overlay_inputs(ov, W, H, frames / FPS, work, accent, 1, "0:v")
         cmd = [ffmpeg, "-y", "-v", "error", "-i", src] + args + ["-filter_complex", chain.lstrip(";") + f";[{last}]format=yuv420p[vout]", "-map", "[vout]", "-frames:v", str(frames), "-an",
-                                                                   "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)]
+                                                                   "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)]
         RJ.run_cancellable(cmd, cancel, 1800); tmp.replace(out)
     finally:
         tmp.unlink(missing_ok=True); shutil.rmtree(work, ignore_errors=True)
@@ -141,7 +141,7 @@ def _footage_clip(path: str, W: int, H: int, frames: int, out: Path, ffmpeg: str
             chain += f";[{last}][{i + 1}:v]overlay=0:0:enable='between(t,{a:.3f},{b:.3f})'[v{i + 1}]"; last = f"v{i + 1}"
         args, ochain, last = _overlay_inputs(overlay, W, H, dur, work, accent, len(captions or []) + 1, last); cmd += args; chain += ochain
         chain += f";[{last}]fade=t=in:st=0:d={fade}:color=black,fade=t=out:st={max(0.0, dur - fade):.3f}:d={fade}:color=black[vout]"
-        cmd += ["-filter_complex", chain, "-map", "[vout]", "-frames:v", str(frames), "-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)]
+        cmd += ["-filter_complex", chain, "-map", "[vout]", "-frames:v", str(frames), "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)]
         RJ.run_cancellable(cmd, cancel, 1800)
         tmp.replace(out)
     finally:

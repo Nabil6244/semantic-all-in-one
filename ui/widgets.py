@@ -8,7 +8,7 @@ switch repaint them.
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 import customtkinter as ctk
 
@@ -43,7 +43,8 @@ def button_style(variant: str = "secondary", size: str = "md") -> dict:
         text_color_disabled=T.TEXT_TERTIARY,
     )
     if variant == "primary":
-        base.update(fg_color=T.ACCENT, hover_color=T.ACCENT_HOV, text_color=T.ACCENT_DARK, border_width=0)
+        base.update(fg_color=T.ACCENT, hover_color=T.ACCENT_HOV, text_color=T.ACCENT_DARK, border_width=0,
+                    text_color_disabled=T.mix(T.ACCENT_DARK, T.ACCENT, 0.72))      # grey on the accent could not be read
     elif variant == "ghost":
         base.update(fg_color="transparent", hover_color=T.CARD_HOVER, text_color=T.MUTED, border_width=0)
     elif variant == "danger":
@@ -53,6 +54,21 @@ def button_style(variant: str = "secondary", size: str = "md") -> dict:
         base.update(fg_color=T.CARD, hover_color=T.CARD_HOVER, text_color=T.TEXT,
                     border_width=1, border_color=T.BORDER_STRONG)
     return base
+
+
+def link_search(entry: Any, var: Any) -> None:
+    """Keeps a search box and its variable the same without textvariable=, which makes CustomTkinter hide the placeholder
+    (the box then looks like a blank field)."""
+    entry.bind("<KeyRelease>", lambda _e: var.get() != entry.get() and var.set(entry.get()), add="+")
+    entry.bind("<<Paste>>", lambda _e: entry.after(10, lambda: var.set(entry.get())), add="+")
+
+    def from_var(*_a) -> None:
+        if var.get() != entry.get():
+            entry.delete(0, "end")
+            if var.get():
+                entry.insert(0, var.get())
+
+    var.trace_add("write", from_var)
 
 
 def make_button(master, text: str, command: Optional[Callable] = None, *, variant: str = "secondary",
@@ -239,6 +255,12 @@ class StatTile(ctk.CTkFrame):
                                        progress_color=T.ACCENT, border_width=0)
         self._bar.set(0)
 
+    def on_click(self, command: Callable[[], None]) -> None:
+        """The whole tile acts as a button: it opens the page where its number is fixed."""
+        for w in (self, self._caption, self._value, self._detail):
+            w.bind("<Button-1>", lambda _e: command())
+            w.configure(cursor="hand2")
+
     def set(self, value: str, detail: str = "", tone: str = "", progress: Optional[float] = None) -> None:
         """``progress`` 0..1 shows a thin bar under the value (the mockup's tiles); None hides it."""
         color = _tone_colors(tone)[0] if tone else T.TEXT
@@ -274,8 +296,8 @@ class Card(ctk.CTkFrame):
             head = ctk.CTkFrame(self, fg_color="transparent")
             head.grid(row=0, column=0, sticky="ew", padx=16, pady=(14, 0))
             head.grid_columnconfigure(0, weight=1)
-            ctk.CTkLabel(head, text=title, font=font(T.FONT_CARD_TITLE), text_color=T.TEXT,
-                         anchor="w").grid(row=0, column=0, sticky="w")
+            self.title_label = ctk.CTkLabel(head, text=title, font=font(T.FONT_CARD_TITLE), text_color=T.TEXT, anchor="w")
+            self.title_label.grid(row=0, column=0, sticky="w")
             if subtitle:
                 ctk.CTkLabel(head, text=subtitle, font=font(T.FONT_SECONDARY_LABEL), text_color=T.MUTED,
                              anchor="w", justify="left", wraplength=640).grid(row=1, column=0, sticky="w",

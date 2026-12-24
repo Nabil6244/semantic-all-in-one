@@ -8,8 +8,11 @@ independent of the folder name.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
+import threading
+import time
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
@@ -57,6 +60,29 @@ def path_is_inside(path: Path, root: Path) -> bool:
         return True
     except (ValueError, OSError):
         return False
+
+
+def _write_text_atomic(path: Path, text: str) -> None:
+    """Write next to the file, then swap it in: a full disk or a crash mid-write leaves the old file whole."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        for attempt in range(6):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:      # Windows: another program is reading the file this instant
+                if attempt == 5:
+                    raise
+                time.sleep(0.05 * (attempt + 1))
+    finally:
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 @dataclass
@@ -287,7 +313,16 @@ class ProjectWorkspace:
 
     def _write_meta(self, data: Dict[str, Any]) -> None:
         self.ensure_dirs()
-        self.meta_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        if not data.get("project_id"):
+            # A setting saved over a project.json that could not be read must not leave a file without the project's
+            # identity (the project then never loads again). The unreadable file is kept next to it.
+            if self.meta_path.is_file() and not self.read_meta():
+                try:
+                    shutil.copyfile(self.meta_path, self.meta_path.with_name(self.meta_path.name + ".damaged"))
+                except OSError:
+                    pass
+            data = {**self.to_dict(), **data}
+        _write_text_atomic(self.meta_path, json.dumps(data, indent=2))
         try:
             st = self.meta_path.stat()
         except OSError:
@@ -463,14 +498,12 @@ class ProjectWorkspace:
 
     def save_script(self, text: str) -> Path:
         self.ensure_dirs()
-        self.script_path.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
+        _write_text_atomic(self.script_path, text if text.endswith("\n") else text + "\n")
         return self.script_path
 
     def save_visual_plan_json(self, payload: Any) -> Path:
         self.ensure_dirs()
-        self.visual_plan_json_path.write_text(
-            json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
+        _write_text_atomic(self.visual_plan_json_path, json.dumps(payload, indent=2, ensure_ascii=False))
         return self.visual_plan_json_path
 
     def copy_csv_in(self, src: Path) -> Path:

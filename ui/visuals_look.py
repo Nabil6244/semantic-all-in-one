@@ -8,16 +8,31 @@ keys, same callbacks: nothing about what a row does changes. Installed from ui.h
 from __future__ import annotations
 
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import Any
 
 import customtkinter as ctk
 
 from . import scene_list
 from . import theme as T
-from .widgets import segmented_style
+from .widgets import link_search, segmented_style
 
 THUMB_W, THUMB_H = 64, 36
 NARRATION_CHARS = 140
+OTHER_COLS_W = 725         # everything in a finished row (with its Open button) except the narration
+HIDDEN_COLS = (6, 7, 8)    # Camera, Transition, Ambience: mostly dashes here, and all three are in the scene's details panel
+
+
+def narration_width(app: Any) -> int:
+    """The room the narration really has in this window, so its two lines wrap inside the cell instead of being cut."""
+    try:
+        box = app._scenes_list
+        wide = box._parent_canvas.winfo_width() / box._get_widget_scaling()
+    except Exception:
+        wide = 0
+    return int(max(140, min(420, wide - OTHER_COLS_W)))
 
 
 def _pill(widget: Any, color: Any) -> None:
@@ -34,17 +49,62 @@ def _thumb(app: Any, label: Any, scene_number: Any) -> None:
         result = app._asset_results.get(mod._scene_key(scene_number))
         if result is None or not getattr(result, "ok", False):
             return
-        img = mod._scene_thumbnail_image(result.path, size=THUMB_W)
-        if img is not None:
-            label.configure(image=img, text="")
+        path = Path(result.path)
+        if path.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
+            return
+        key = mod._video_identity(path)
+        if key is None:
+            return
+        key = key + (THUMB_W,)
+        cached = mod._SCENE_THUMB_CACHE.get(key)
+        if cached is not None:
+            label.configure(image=cached, text="")
+            return
     except Exception:
+        return
+
+    def show(picture: Any) -> None:       # Tk thread
+        try:
+            img = mod._SCENE_THUMB_CACHE.get(key)
+            if img is None:
+                img = ctk.CTkImage(light_image=picture, dark_image=picture, size=picture.size)
+                mod._SCENE_THUMB_CACHE[key] = img
+            if label.winfo_exists():
+                label.configure(image=img, text="")
+        except Exception:
+            pass
+
+    def decode() -> None:                 # a 2K picture took up to 70 ms: never on the Tk thread
+        try:
+            picture = _decode_thumb(path)
+            app.after(0, lambda: show(picture))
+        except Exception:
+            pass                          # unreadable picture, or the window is closing: the plain tile stays
+
+    try:
+        _POOL.submit(decode)
+    except RuntimeError:
         pass
+
+
+_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="scene-thumb")
+
+
+def _decode_thumb(path: Path) -> Any:
+    from PIL import Image
+
+    with Image.open(path) as im:
+        im.draft("RGB", (THUMB_W * 2, THUMB_W * 2))     # a JPEG is read at a reduced size straight away
+        im = im.convert("RGB")
+    im.thumbnail((THUMB_W, THUMB_W))
+    return im
 
 
 def restyle_row(app: Any, widgets: dict) -> None:
     row, scene = widgets.get("row"), widgets.get("scene")
     if row is None or scene is None:
         return
+    row._rebuilt_on_theme = True      # a theme switch rebuilds the rows, so ui/theme.py need not recolour the old ones first
     row.configure(height=scene_list.SCENE_ROW_HEIGHT, corner_radius=8)
     row.grid_propagate(False)
     row.grid_rowconfigure(0, weight=1)
@@ -71,16 +131,18 @@ def restyle_row(app: Any, widgets: dict) -> None:
     narr_col = row.grid_slaves(row=0, column=3)
     if narr_col:
         text = " ".join(str(getattr(scene, "script_segment", "") or "").split())
-        if len(text) > NARRATION_CHARS:
-            text = text[:NARRATION_CHARS - 1].rstrip() + "…"
+        width = narration_width(app)
+        room = min(NARRATION_CHARS, int(width / 6.6 * 2) - 6)      # two lines of 12 px text
+        if len(text) > room:
+            text = text[:room - 1].rstrip() + "…"
         narr = narr_col[0]
-        narr.configure(text=text, font=ctk.CTkFont(size=12), justify="left", wraplength=280)
+        narr.configure(text=text, font=ctk.CTkFont(size=12), justify="left", wraplength=width)
     vis_col = row.grid_slaves(row=0, column=4)
     if vis_col:
         vis_col[0].configure(font=ctk.CTkFont(size=11))
-    for col in (6, 7, 8):
+    for col in HIDDEN_COLS:
         for w in row.grid_slaves(row=0, column=col):
-            w.configure(font=ctk.CTkFont(size=10))
+            w.grid_remove()
     for name, btn in (widgets.get("buttons") or {}).items():
         try:
             btn.configure(height=26, corner_radius=6, font=ctk.CTkFont(size=11))
@@ -96,7 +158,7 @@ def _restyle_header(app: Any) -> None:
     header = getattr(app, "_scene_header", None)
     if header is None:
         return
-    widths = {"#": THUMB_W + 44, "Narration": 280, "Src": 72, "Status": 118}
+    widths = {"#": THUMB_W + 44, "Narration": narration_width(app), "Src": 72, "Status": 118}
     for w in header.winfo_children():
         if isinstance(w, ctk.CTkLabel):
             title = w.cget("text")
@@ -104,6 +166,8 @@ def _restyle_header(app: Any) -> None:
                         text_color=T.TEXT_TERTIARY)
             if title in widths:
                 w.configure(width=widths[title])
+            if title in ("Cam", "Tr", "Amb"):
+                w.grid_remove()
 
 
 # ---- filter pills + search ------------------------------------------------------------------------------------------------------
@@ -200,9 +264,10 @@ def build_filter_bar(app: Any) -> None:
     state["count_label"] = ctk.CTkLabel(bar, text="", font=ctk.CTkFont(size=12), text_color=T.MUTED, anchor="e")
     state["count_label"].grid(row=0, column=1, sticky="e", padx=(12, 10))
     query = ctk.StringVar(value="")
-    entry = ctk.CTkEntry(bar, textvariable=query, width=220, height=30, placeholder_text="\u2315  Search scenes",
+    entry = ctk.CTkEntry(bar, width=220, height=30, placeholder_text="\u2315  Search scenes",
                          font=ctk.CTkFont(size=12))
     entry.grid(row=0, column=2, sticky="e")
+    link_search(entry, query)
 
     def on_pick(value: str) -> None:
         state["pick"] = value
@@ -292,13 +357,70 @@ def install(app: Any) -> None:
         except Exception:
             pass
 
-    def refresh_window(force=False):
+    settle = {"id": None}
+
+    def build_window(force=False):
         window(force)
         try:
             apply_filter(app)
         except Exception:
             pass
 
+    def grow(steps):
+        settle["id"] = None
+        scene_list.set_buffer(steps[0])
+        build_window()
+        if steps[1:]:
+            settle["id"] = app.after(40, lambda: grow(steps[1:]))
+
+    def refresh_window(force=False):
+        """Scrolling a long plan: the visible rows now, the spare rows above and below in small steps once it stops."""
+        total = len(getattr(app, "_scene_rows", None) or [])
+        if not scene_list.should_window(total):
+            build_window(force)
+            return
+        if settle["id"] is not None:
+            try:
+                app.after_cancel(settle["id"])
+            except Exception:
+                pass
+            settle["id"] = None
+        top, view_h = app._scene_viewport_metrics()
+        first, last = scene_list.window_bounds(total=total, scroll_top_px=top, viewport_h=view_h, buffer=0)
+        have = (getattr(app, "_scene_window_first", -1), getattr(app, "_scene_window_last", -1))
+        full = scene_list.window_bounds(total=total, scroll_top_px=top, viewport_h=view_h, buffer=scene_list.SCENE_WINDOW_BUFFER)
+        built = bool(getattr(app, "_scene_row_widgets", None))
+        if have == full and built and not force:
+            return      # nothing to add: building rows moves the list, which asks again, so this ends that round trip
+        steps = [scene_list.SCENE_WINDOW_BUFFER]
+        if force or not built or not (have[0] <= first and last <= have[1]):
+            scene_list.set_buffer(scene_list.SCENE_SCROLL_BUFFER)
+            build_window(force)
+            steps = [5, scene_list.SCENE_WINDOW_BUFFER]
+        settle["id"] = app.after(150, lambda: grow(steps))
+
+    # app.py also makes a tiny thumbnail this look replaces at once: skip decoding that one
+    small, thumbnail = getattr(mod, "_SCENE_THUMB_SIZE", None), getattr(mod, "_scene_thumbnail_image", None)
+    if callable(thumbnail) and small is not None and small != THUMB_W and not getattr(thumbnail, "_vl_wrapped", False):
+        def scene_thumbnail(path, size=small):
+            return None if size == small else thumbnail(path, size=size)
+
+        scene_thumbnail._vl_wrapped = True
+        mod._scene_thumbnail_image = scene_thumbnail
+
+    # every busy update of a scene started one more 1 s timer for it; a second timer for the same wait ends itself here
+    tick, ticked = getattr(app, "_tick_scene_elapsed", None), {}
+    if callable(tick):
+        def tick_once(scene_number):
+            key = mod._scene_key(scene_number)
+            started, now = getattr(app, "_scene_started", {}).get(key), time.monotonic()
+            last = ticked.get(key)
+            if started is not None and last is not None and last[0] == started and now - last[1] < 0.9:
+                return
+            ticked[key] = (started, now)
+            tick(scene_number)
+
+        app._tick_scene_elapsed = tick_once
     app._decorate_scene_row = decorate_row
     if callable(render):
         app._render_scene_rows = render_rows

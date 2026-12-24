@@ -98,8 +98,8 @@ def kenburns(src, size, move, f):
     cx = src.width / 2 + dx * (src.width - sw) / 2 * (2 * e - 1)
     cy = src.height / 2 + dy * (src.height - sh) / 2 * (e if dy > 0 else (2 * e - 1))
     x0, y0 = cx - sw / 2, cy - sh / 2
-    a = sw / W
-    return src.transform((W, H), Image.AFFINE, (a, 0, x0, 0, sh / H, y0), resample=Image.BILINEAR)
+    # resize(box=...) reads the same sub-pixel window as an affine transform in about half the time
+    return src.resize((W, H), Image.BILINEAR, box=(max(0.0, x0), max(0.0, y0), min(float(src.width), x0 + sw), min(float(src.height), y0 + sh)))
 
 
 def headroom(path, size):

@@ -488,7 +488,7 @@ def run(agent: str, job: dict, log: Callable = print, cancel: Callable[[], bool]
     with open(P / "agent.log", "a", encoding="utf-8") as raw:
         raw.write(f"\n===== {time.strftime('%Y-%m-%d %H:%M:%S')} {agent}\n")
         proc = subprocess.Popen(cmd, cwd=str(P), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, bufsize=1, **kw)
+                                text=True, encoding="utf-8", errors="replace", bufsize=1, **kw)
         try:
             for line in proc.stdout:
                 raw.write(line)
@@ -530,6 +530,7 @@ def run(agent: str, job: dict, log: Callable = print, cancel: Callable[[], bool]
 
 def main() -> int:
     import argparse
+    signal.signal(signal.SIGTERM, lambda n, _f: sys.exit(128 + n))      # Stop: run()'s finally then ends the agent too
     ap = argparse.ArgumentParser(description="An AI agent makes the video itself with the Video Kit.")
     ap.add_argument("--agent", choices=AGENTS, default="claude")
     ap.add_argument("--script", required=True)

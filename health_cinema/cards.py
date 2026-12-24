@@ -188,8 +188,8 @@ def _draw_compare(d, p, sz, W, H, t, m, acc, a):
 def render_card_clip(kind: str, params: dict, prof: P.Profile, W: int, H: int, fps: int, frames: int, out: Path, ffmpeg: str,
                      cancel: Optional[Callable[[], bool]] = None) -> None:
     out = Path(out); out.parent.mkdir(parents=True, exist_ok=True); tmp = out.with_suffix(".part.mp4")
-    cmd = [ffmpeg, "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium",
-           "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)]
+    cmd = [ffmpeg, "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
+           "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     try:
         last = None; last_key = None

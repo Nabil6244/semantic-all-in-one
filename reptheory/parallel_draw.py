@@ -22,7 +22,7 @@ MIN_FRAMES = 24 * 45            # under ~45 s one process is quicker than starti
 MAX_WORKERS = 12
 MIN_CHUNK = 240                 # frames in one stretch, at least (10 s)
 CHUNKS_PER_WORKER = 3           # a few stretches each, so a core that finishes early takes the next one
-WORKER_RAM_GB = 1.2             # free memory one worker may need (its pictures + the encoder)
+WORKER_RAM_GB = 0.8             # free memory one worker needs: measured 0.34 GB drawing + 0.40 GB encoder at 1080p
 ENV = "REP_THEORY_WORKERS"      # "1" = one process; a number = that many workers (tests, a machine that needs it lower)
 
 
@@ -39,7 +39,9 @@ def workers(n_frames: int) -> int:
     n = min(MAX_WORKERS, max(1, (os.cpu_count() or 1) - 1))
     try:
         import psutil
-        n = min(n, max(1, int(psutil.virtual_memory().available / (WORKER_RAM_GB * 1024 ** 3))))
+        vm = psutil.virtual_memory()
+        fits = int(vm.available / (WORKER_RAM_GB * 1024 ** 3))
+        n = min(n, max(2 if vm.total >= 15 * 1024 ** 3 else 1, fits))      # a 16 GB machine always has room for two
     except Exception:
         pass
     return n
@@ -122,6 +124,8 @@ def render(scenes: List[dict], starts: List[int], n_narr: int, n_frames: int, ca
     from . import engine as E, theme as T
     n = workers(n_frames)
     if n < 2:
+        if n_frames >= MIN_FRAMES:
+            log("[REP THEORY SPEED] drawing on one core: too little free memory (or one core) for more; closing other apps makes this faster")
         return False
     work = Path(str(out_tmp) + ".frames"); shutil.rmtree(work, ignore_errors=True); work.mkdir(parents=True, exist_ok=True)
     try:

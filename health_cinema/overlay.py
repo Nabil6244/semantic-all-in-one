@@ -143,7 +143,7 @@ def run(frames_json, frame_dir, out_mp4, fps, ffmpeg=None):
                 (w, h), buf = got
                 if proc is None:
                     proc = subprocess.Popen([ff, "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-framerate", str(fps), "-i", "-",
-                                             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out_mp4)],
+                                             "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out_mp4)],
                                             stdin=subprocess.PIPE)
                 proc.stdin.write(buf)
         if proc is None: raise RuntimeError("no frames to encode")

@@ -189,7 +189,7 @@ def follow(job: Path, proc, *, max_s: float = 0, say=print, on_status=None) -> d
             time.sleep(2)
             st = read_status(job)
             if st.get("state") not in ("done", "failed"):
-                st = dict(st, state="failed", message="the app closed before the job finished; see the log")
+                st = dict(st, state="failed", message="the app closed before the job finished; see the log" + _app_log_tail(job))
             break
         if max_s and time.time() - t0 > max_s:
             stop_app(proc)
@@ -230,8 +230,34 @@ def stop_app(proc) -> None:
 
 def start_app(app: list, job: Path):
     env = dict(os.environ, SYT_AUTORUN=str(job))
-    return subprocess.Popen(app, env=env, cwd=str(Path(app[-1]).parent), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                            **({"creationflags": 0x00000200} if os.name == "nt" else {"start_new_session": True}))
+    with open(app_log(job), "ab") as out:                 # an app that dies while starting leaves its reason here
+        proc = subprocess.Popen(app, env=env, cwd=str(Path(app[-1]).parent), stdout=out, stderr=subprocess.STDOUT,
+                                **({"creationflags": 0x00000200} if os.name == "nt" else {"start_new_session": True}))
+    _APPS.append(proc)
+    return proc
+
+
+_APPS: list = []      # the apps this command started
+
+
+def app_log(job: Path) -> Path:
+    return job.with_name(job.stem + ".app.log")
+
+
+def _app_log_tail(job: Path, n: int = 6) -> str:
+    try:
+        lines = app_log(job).read_text(encoding="utf-8", errors="replace").strip().splitlines()[-n:]
+    except OSError:
+        return ""
+    return "\n" + "\n".join(lines) if lines else ""
+
+
+def _stop_with_app(signum, _frame) -> None:
+    """Stopping this command stops the app it started: the app is in its own process group and would render (and spend) on."""
+    for proc in _APPS:
+        if proc.poll() is None:
+            stop_app(proc)
+    raise SystemExit(128 + signum)
 
 
 def cmd_run(a) -> int:
@@ -295,7 +321,8 @@ def read_batch(path: Path) -> list:
             rows = rows.get("videos") or rows.get("jobs") or []
     else:
         import csv as _csv
-        rows = list(_csv.DictReader(text.splitlines()))
+        import io
+        rows = list(_csv.DictReader(io.StringIO(text, newline="")))
     out = []
     for r in rows:
         r = {k: str((r or {}).get(k) or "").strip() for k in JOB_FIELDS + UPLOAD_FIELDS}
@@ -339,7 +366,7 @@ def update_batch_project(path: Path, index: int, project: str) -> str:
     import csv as _csv
     import io
     text = path.read_text(encoding="utf-8-sig")
-    reader = _csv.DictReader(text.splitlines())
+    reader = _csv.DictReader(io.StringIO(text, newline=""))
     fieldnames = list(reader.fieldnames or [])
     if "project" not in fieldnames:
         fieldnames.append("project")
@@ -537,6 +564,9 @@ def cmd_batch(a) -> int:
 
 
 def main(argv=None) -> int:
+    if argv is None:                                     # the real command (tests pass argv): Ctrl+C or a stop closes the app too
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, _stop_with_app)
     p = argparse.ArgumentParser(prog="make_video.py", description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("styles", help="styles that run without clicks")

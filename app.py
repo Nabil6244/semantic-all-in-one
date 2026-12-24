@@ -17690,6 +17690,8 @@ class VideoGeneratorApp(ctk.CTk):
     _RUN_FLAGS = _RUN_FLAGS + ("_kl_running",)   # Kids Learn likewise
     _RUN_FLAGS = _RUN_FLAGS + ("_rh_running",)   # Rules Horror likewise
     _RUN_FLAGS = _RUN_FLAGS + ("_rs_running",)   # Reddit Shorts likewise
+    # Food Files, Skin Care, Kids Stories, Prepper Host, Home Countdown, Doodle, Stickman, Senior Trivia, AI Director likewise
+    _RUN_FLAGS = _RUN_FLAGS + ("_ff_running", "_sk_running", "_ks_running", "_ph_running", "_hcd_running", "_ds_running", "_sm_running", "_st_running", "_ad_running")
 
     def _heartbeat(self) -> None:
         """Every 30 s while a Generate runs: when nothing was logged for 30 s, say it is still working and for how long

@@ -336,7 +336,7 @@ async function setup() {
     map.triggerRepaint();
   });
 
-  window.renderFrame = async (t) => {
+  const composeFrame = async (t) => {
     const c = camera.at(t);
     map.jumpTo({ center: [((c.lon + 540) % 360) - 180, c.lat], zoom: c.zoom, pitch: 0, bearing: 0 });
     const { sel, wipe } = applyState(t, c);
@@ -379,6 +379,26 @@ async function setup() {
         sel.map((s) => `${s.id.replace('nasa_', '')} ${(s.opacity * 100).toFixed(0)}%`).join('  ')];
       lines.forEach((ln, i) => { ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(10, 10 + i * OH * 0.03, ctx.measureText(ln).width + 12, OH * 0.03); ctx.fillStyle = '#fff'; ctx.fillText(ln, 16, 12 + i * OH * 0.03); });
     }
+  };
+  // As in pakmap-engine/page.js: drawFrame(t) draws and starts the JPEG encode off the main thread, takeFrame() hands back the
+  // oldest encoded frame, so a frame is encoded while the next one is drawn. renderFrame(t) is both at once.
+  const encoded = [];
+  const toBase64 = (blob) => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).slice(String(r.result).indexOf(',') + 1));
+    r.onerror = () => reject(r.error || new Error('could not read the encoded frame'));
+    r.readAsDataURL(blob);
+  });
+  window.drawFrame = async (t) => {
+    await composeFrame(t);
+    encoded.push(new Promise((resolve, reject) => out.toBlob((b) => (b ? resolve(b) : reject(new Error('the frame could not be encoded'))), 'image/jpeg', 0.92)).then(toBase64));
+  };
+  window.takeFrame = async () => {
+    if (!encoded.length) throw new Error('no frame was drawn');
+    return encoded.shift();
+  };
+  window.renderFrame = async (t) => {
+    await composeFrame(t);
     return out.toDataURL('image/jpeg', 0.92).slice('data:image/jpeg;base64,'.length);
   };
   window.__ready = true;

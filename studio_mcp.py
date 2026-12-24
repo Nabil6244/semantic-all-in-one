@@ -42,7 +42,31 @@ def _pid_file(job: Path) -> Path:
 def _spawn(cmd: list, env: dict | None = None, log: Path | None = None) -> subprocess.Popen:
     out = open(log, "a", encoding="utf-8") if log else subprocess.DEVNULL
     kw = {"creationflags": 0x00000200} if os.name == "nt" else {"start_new_session": True}   # survives this server closing
-    return subprocess.Popen(cmd, env=env, cwd=str(HERE), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, **kw)
+    proc = subprocess.Popen(cmd, env=env, cwd=str(HERE), stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, **kw)
+    _STARTED[proc.pid] = proc
+    return proc
+
+
+_STARTED: dict = {}      # pid -> Popen: polled in _alive, or a finished child stays a zombie that looks alive
+
+
+def _closed_state(p: Path, st: dict) -> dict:
+    """A job whose app is gone never writes its own end: say so instead of "running" forever."""
+    if st.get("state") in ("done", "failed"):
+        return st
+    pf = _pid_file(p)
+    try:
+        pid = int(pf.read_text().strip()) if pf.is_file() else int(st.get("pid") or 0)
+        seen = float(st.get("updated") or p.stat().st_mtime)
+    except (OSError, ValueError):
+        return st
+    gone = not _alive(pid) if pid else time.time() - seen > 24 * 3600      # a job file from before pids were saved
+    if gone:
+        again = M.read_status(p)                         # it may have finished between the two reads
+        if again.get("state") in ("done", "failed"):
+            return again
+        return dict(st, state="failed", message="the app closed before the job finished; see the log")
+    return st
 
 
 def _tail(p: Path, n: int) -> list:
@@ -120,7 +144,7 @@ def job_status(job: str, log_lines: int = 15) -> str:
         info = {}
     if info.get("kind") in ("ai_director", "home_countdown", "storm_desk"):
         return json.dumps(_ai_status(p, info, max(0, min(int(log_lines), 80))), indent=2)
-    st = M.read_status(p) or {"state": "starting"}
+    st = _closed_state(p, M.read_status(p) or {"state": "starting"})
     st["job"] = p.name
     st["log_tail"] = _tail(p.with_name(p.stem + ".log"), max(0, min(int(log_lines), 80)))
     return json.dumps(st, indent=2)
@@ -133,7 +157,7 @@ def list_jobs(limit: int = 10) -> str:
     for p in jobs:
         if p.name.startswith("ai_"):
             continue
-        st = M.read_status(p)
+        st = _closed_state(p, M.read_status(p))
         rows.append({"job": p.name, "state": st.get("state", "unknown"), "step": st.get("step", st.get("message", "")),
                      "video": st.get("video", "")})
     for p in sorted(JOBS_DIR.glob("ai_*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:5]:
@@ -278,6 +302,9 @@ def start_home_countdown(topic: str = "", links: str = "", folder: str = "", cou
 
 
 def _alive(pid: int) -> bool:
+    child = _STARTED.get(pid)
+    if child is not None and child.poll() is not None:
+        return False
     if os.name == "nt":
         out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}"], capture_output=True, text=True, timeout=20).stdout
         return str(pid) in out

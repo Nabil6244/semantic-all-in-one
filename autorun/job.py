@@ -143,7 +143,7 @@ class Status:
     def __init__(self, job_path: "str | Path"):
         self.path = status_path(job_path)
         self._lock = threading.RLock()
-        self.data: Dict[str, Any] = {"state": "starting", "step": "", "message": "", "video": "", "project": "", "questions": [], "errors": [], "started": time.time()}
+        self.data: Dict[str, Any] = {"state": "starting", "step": "", "message": "", "video": "", "project": "", "questions": [], "errors": [], "started": time.time(), "pid": os.getpid()}
         self.write()
 
     def set(self, **kw: Any) -> None:

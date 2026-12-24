@@ -499,6 +499,8 @@ def recolor_widget_tree(root, maps: dict) -> int:
     stack, seen = [root], 0
     while stack:
         widget = stack.pop()
+        if getattr(widget, "_rebuilt_on_theme", False):
+            continue        # rebuilt from the new palette right after this (the Visuals rows)
         seen += 1
         _recolor_one(widget, maps)
         try:

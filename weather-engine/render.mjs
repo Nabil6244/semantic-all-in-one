@@ -221,28 +221,42 @@ async function main() {
     const wxAll = (spec.weather && spec.weather.events) || [];
     const clipOnly = footageShortcut(spec, spec.events, media, { busy: (t) => activeAt(wxAll, t).some((e) => onFootage.has(e.type)) });
     let fromClips = 0;
+    const frameError = (err) => {
+      const why = tileFailures.size ? ` Last download error: ${[...tileFailures.values()].pop()}` : '';
+      const msg = String((err && err.message) || err).replace(/^page\.evaluate: (Error: )?/, '').split('\n    at ')[0];   // no page stack trace in the message
+      return new Error(`${msg}${why}`);
+    };
+    // The page encodes frame i while it draws frame i+1 (page.js drawFrame/takeFrame): at most one frame is waiting.
+    let waiting = null;
+    const flush = async () => {
+      if (!waiting) return;
+      const p = waiting; waiting = null;
+      let b64;
+      try { b64 = await p; } catch (err) { throw frameError(err); }
+      if (!ffmpeg.stdin.write(Buffer.from(b64, 'base64'))) await new Promise((r) => ffmpeg.stdin.once('drain', r));
+    };
     for (let i = 0; i < total; i++) {
       const direct = clipOnly(i / fps);
       if (direct) {
         fromClips++;
+        await flush();   // frames stay in order
         if (!ffmpeg.stdin.write(fs.readFileSync(direct))) await new Promise((r) => ffmpeg.stdin.once('drain', r));
         if (i % 15 === 0 || i === total - 1) emit({ event: 'progress', frame: i + 1, total });
         if (i % 30 === 0 && spec.media_lazy === true) releaseClips(media.files, i / fps);
         continue;
       }
-      let b64;
       try {
-        b64 = await page.evaluate((t) => window.renderFrame(t), i / fps);
+        await page.evaluate((t) => window.drawFrame(t), i / fps);
       } catch (err) {
-        const why = tileFailures.size ? ` Last download error: ${[...tileFailures.values()].pop()}` : '';
-        const msg = String((err && err.message) || err).replace(/^page\.evaluate: (Error: )?/, '').split('\n    at ')[0];   // no page stack trace in the message
-        throw new Error(`${msg}${why}`);
+        throw frameError(err);
       }
-      const jpg = Buffer.from(b64, 'base64');
-      if (!ffmpeg.stdin.write(jpg)) await new Promise((r) => ffmpeg.stdin.once('drain', r));
+      await flush();   // the previous frame, encoded while this one was drawn
+      waiting = page.evaluate(() => window.takeFrame());
+      waiting.catch(() => {});   // handled in flush
       if (i % 15 === 0 || i === total - 1) emit({ event: 'progress', frame: i + 1, total });
       if (i % 30 === 0 && spec.media_lazy === true) releaseClips(media.files, i / fps);
     }
+    await flush();
     ffmpeg.stdin.end();
     const code = await ffDone;
     if (code !== 0) throw new Error(`ffmpeg exited ${code}: ${ffErr.trim().slice(-500)}`);

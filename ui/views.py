@@ -460,7 +460,7 @@ class ScriptView(ctk.CTkFrame):
         )
         self._header.grid(row=0, column=0, sticky="ew", padx=T.PAD, pady=(22, 10))
         self._workflow = ctk.CTkFrame(self, fg_color="transparent")
-        self._workflow.grid(row=1, column=0, sticky="ew", padx=T.PAD, pady=(0, 10))
+        # not shown: the sidebar has the same steps with ticks, in the order the work is done (this strip had Voiceover fourth)
         self._step_labels = []
         self._step_badges = []
         for i, name in enumerate(self.STEPS):
@@ -498,7 +498,6 @@ class ScriptView(ctk.CTkFrame):
             return
         self._side_pad = side
         self._header.grid_configure(padx=side)
-        self._workflow.grid_configure(padx=side)
         self.content.grid_configure(padx=(max(0, side - 16), max(0, side - 20)))
 
     def on_show(self) -> None:
@@ -2498,7 +2497,7 @@ def _style_voice(app) -> tuple:
     audio = app.audio_var.get().strip()
     if audio and Path(audio).is_file():
         return "Loaded", Path(audio).name[:34], "ok"
-    return "Missing", "Add it on Audio & Effects", "warn"
+    return "Missing", "Add it on Voiceover", "warn"
 
 
 def _probe_video(path: str):
@@ -2536,6 +2535,21 @@ class RenderView(_BaseView):
         ("Final mix", 1.0),
     )
 
+    def _open_scenes(self) -> None:
+        """The Scenes tile: the Visuals page, on the scenes that still need something."""
+        app = self.app
+        app._shell.navigate("visual_plan")
+        state = getattr(app, "_vl_filter", None)
+        try:
+            if state and app._qa_snapshot().needs_action:
+                state["seg"].set("Needs attention")
+                state["pick"] = "Needs attention"
+                from .visuals_look import apply_filter
+
+                apply_filter(app)
+        except Exception:
+            pass   # the page is open; only the filter was not set
+
     def __init__(self, master, app: Any, **kwargs):
         super().__init__(master, app, **kwargs)
         SectionHeader(self, "Export", "Render the final video and follow its progress.").grid(
@@ -2547,6 +2561,7 @@ class RenderView(_BaseView):
         ready_card = Card(self._body, title="Ready to export",
                           subtitle="Everything the render needs, and what to do next.")
         ready_card.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+        self._ready_title = ready_card.title_label
         body = ready_card.body
         tiles = ctk.CTkFrame(body, fg_color="transparent")
         tiles.grid(row=0, column=0, sticky="ew")
@@ -2557,6 +2572,8 @@ class RenderView(_BaseView):
         self._voice_tile.grid(row=0, column=1, sticky="ew", padx=6)
         self._output_tile = StatTile(tiles, "Last output")
         self._output_tile.grid(row=0, column=2, sticky="ew", padx=(6, 0))
+        self._scenes_tile.on_click(self._open_scenes)
+        self._voice_tile.on_click(lambda: app._shell.navigate("voiceover"))
 
         actions = ctk.CTkFrame(body, fg_color="transparent")
         actions.grid(row=1, column=0, sticky="ew", pady=(14, 0))
@@ -2704,7 +2721,10 @@ class RenderView(_BaseView):
             self._scenes_tile.set(f"{snap.ready}/{snap.total}", detail, tone)
         else:
             self._scenes_tile.set("—", "No scenes yet", "")
-        self._voice_tile.set(*_style_voice(app))
+        voice = _style_voice(app)
+        self._voice_tile.set(*voice)
+        left = int(snap is None or not snap.total or snap.ready < snap.total) + int(voice[2] != "ok")
+        self._ready_title.configure(text="Ready to export" if not left else f"Not ready yet: {left} thing{'s' if left > 1 else ''} to fix")
         # A style's render (pakMap, Hybrid, StarMap, What If, Weather, Overscaled): shown from its own job, not the Normal-video
         # pipeline's progress bar and steps (which stay at 0 / "Waiting" during a style's render).
         job = getattr(app, "_export_job", None)
