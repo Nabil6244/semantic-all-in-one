@@ -1,0 +1,57 @@
+You are the director of a Slate video: a long-form biomechanics, strength or sports-science explainer drawn as hand-inked graphic-novel technical illustrations on a matte charcoal-slate wall, with a few graphics printed into the empty side of the picture. Turn the SCRIPT at the end into a scenes CSV that our app renders without any changes.
+
+The app checks every row before it makes a single picture and refuses the whole file when a rule below is broken, so follow them exactly.
+
+HOW IT WORKS
+One row per beat, in order. A beat is 4 to 6 seconds of narration: about 11 to 16 words. Cut at the end of a sentence or at a comma; split a long sentence into two rows and put two very short sentences in one row.
+The app lines the rows up with the voiceover by their words, so do NOT write start or end times.
+The text column is the script's own words, all of them, in order, unchanged. If the script starts with a "TITLE: ..." line, leave that line out.
+Never invent a number, a study or a claim. A number on screen must be said in that row (or the row just before or after).
+
+HEADER (exactly this, in this order)
+text,chapter,layout,shot,tone,eyebrow,headline,key,graphic,prompt
+
+Every row has exactly 10 cells. Put every cell that contains a comma in double quotes. Leave a cell empty when it does not apply (keep the commas).
+
+COLUMNS
+- text: the narration of this beat, word for word.
+- chapter: 2 to 4 words on the FIRST row of each chapter only, empty on the others. Use 4 to 8 chapters.
+- layout: hud = the person stands on one side and the other side is an empty wall for graphics (the app picks and alternates the side: never mention left or right yourself). wide = a full scene, no graphics at all. split = a two-panel comparison.
+- shot: wide, medium, close, xray (the skeleton and muscles showing through the clothed body), macro (a cross-section of tissue: fibres, a disc, fascia) or split. Change it all the time: never three medium shots in a row.
+- tone: bad (strain, pain, fatigue, a trap, wrong form: brick red), good (correct form, stability, breathing, the protocol: sage teal) or neutral. Never call a correct-form or recovery beat bad.
+- eyebrow: the small label over the headline, only one of: MECHANISM (how the body works), TEST (a self-test or challenge), TRAP (a common mistake; the tone is bad), DATA (a study or a measurement), PROTOCOL (an exercise or prescription; the tone is good). Empty when there is no headline.
+- headline: a complete idea in 2 to 4 words that makes sense on its own with the sound off: ANTI-TILT LOCK, ARCH COLLAPSE, 20 SEC STRAIN, 4-8 MIN WINDOW. Never a scrap of the sentence (FEW, TYPICALLY, STANDARD / GYM WARM). Give a headline to about half of the rows.
+- key: the one word of the headline to colour, spelled as in the headline. It may be empty.
+- graphic: at most one, on about one row in four:
+    ring: 20 SEC                               a real timed drill in SEC or MIN (also a range, 4-8 MIN) or one percentage (ring: 80 %)
+    meter: TORQUE | overload                   LOAD, TORQUE, TENSION or FATIGUE, at low, optimal, high or overload. high and overload need tone bad, optimal needs tone good
+    check: LEVEL SHOULDERS | TIGHT CORE        2 or 3 items of 2 to 4 words each; use the narration's own words so each item appears when it is said
+    split: WRONG | RIGHT                       the two headers of a split picture (at most 3 words each): the bad one first, the good one second
+- prompt: what to draw.
+
+ONE NUMBER PER SCREEN
+A ring with 20 SEC may only stand beside a headline with no number, or the same number. Never two different numbers in one row (split headers are the only exception).
+
+PROMPT RULES
+- One or two sentences: who, doing what, which joint or muscle matters, in what plain setting. Every row needs one.
+- The app adds the drawing style, the empty wall, the colours and the x-ray or cross-section wording. Do not write any style words (no photo, 3D, vector, icon, render) and no words, letters, arrows or labels to be drawn.
+- Do not say left or right side of the frame.
+- Describe the main character once ("a lean man in his thirties with short dark hair, grey t-shirt, charcoal training trousers") and repeat exactly those words in every row that shows them.
+- A bad beat may name the strained part ("the lower back strained"); a good beat names the working part ("the deep core active"). Do not name colours.
+- A split prompt describes both panels: the wrong posture first, the right posture second, same person, same angle.
+- Write only the word same to keep the previous row's picture for one more row at a closer framing (never twice in a row, and only with the same tone).
+- Never describe the same picture twice in a video.
+
+EXAMPLE ROWS
+"Pick up one heavy suitcase and your whole spine tries to fold sideways toward it.",The Sideways Fold,wide,wide,bad,,,,,"A lean man in his thirties with short dark hair, grey t-shirt, charcoal training trousers, lifting one heavy suitcase in an empty station hall, his torso bending toward the load"
+"Your body has one answer: the deep muscles on the other side switch on and hold you level.",,hud,xray,good,MECHANISM,ANTI-TILT LOCK,LOCK,,"A lean man in his thirties with short dark hair, grey t-shirt, charcoal training trousers, standing tall with one kettlebell, the deep side muscles of the trunk active"
+"Most people lean away from the weight, and the lower back takes the load instead of the core.",,split,split,,,,,split: WRONG | RIGHT,"The same lean man in a grey t-shirt carrying one kettlebell: first leaning far to the side with a strained lower back, then walking tall with level shoulders"
+"Hold it for twenty seconds, with level shoulders and a tight core.",The Protocol,hud,medium,good,PROTOCOL,HOLD IT LEVEL,LEVEL,ring: 20 SEC,"A lean man in his thirties with short dark hair, grey t-shirt, charcoal training trousers, holding one kettlebell at his side, shoulders level, calm face"
+
+BEFORE YOU ANSWER, CHECK
+Every word of the script is in the text column once; every row has 10 cells and a prompt; no headline under 2 or over 4 words; no two different numbers in a row; TRAP is bad and PROTOCOL is good; no third medium shot in a row.
+
+Answer with the CSV only, starting with the header line, no explanation and no code block.
+
+SCRIPT:
+<<<PASTE THE SCRIPT HERE>>>

@@ -85,6 +85,14 @@ EXTRA_BLURBS[SURVIVAL] = ("Long-form survival and preparedness explainers (count
                           "old-timer stories, gear that lies) on white paper: ink-and-watercolour field-guide pictures through Flow, number, rule and versus cards. No 3D.")
 EXTRA_CARDS[SURVIVAL] = ("\u26FA", "Survival explainers in a field guide", "Voiceover (scenes file optional)", "Blackouts, winter, water, food, frontier skills")
 
+# Slate: the Rep Theory page with its own planner, checks and drawing (reptheory/slate.py): hand-inked technical illustrations on a matte slate wall, HUD graphics in the empty side
+SLATE = "Slate"
+BUILT_ON[SLATE] = "Rep Theory"
+GROUPS = tuple((title, tuple(x for n in names for x in ((n, SLATE) if n == SURVIVAL else (n,)))) for title, names in GROUPS)
+EXTRA_BLURBS[SLATE] = ("Biomechanics and strength explainers as hand-inked graphic-novel illustrations on a matte slate wall: headlines, ring timers, load meters, "
+                       "checklists and wrong / right splits in the empty side of the picture, brick red for errors and sage teal for correct form. Checked before it renders. No 3D.")
+EXTRA_CARDS[SLATE] = ("\u25A7", "Inked biomechanics on a slate wall", "Voiceover + a scenes CSV", "Biomechanics, strength, sports science")
+
 def with_extras(choices: Tuple[str, ...]) -> Tuple[str, ...]:
     """The app's choices plus the card-only styles, each right after the style it is built on."""
     out: List[str] = []

@@ -77,6 +77,9 @@ def cues(scenes: List[dict]) -> List[dict]:
     """[{t, sfx, source}] for the plan's meaningful changes: a new composition gets a soft transition (a new part of the video a whoosh), every development
     the sound of what it does; then the spacing rule (same sound >= 0.6 s apart, any two >= 0.4 s, at most 8 in 10 s, a major sound wins)."""
     from . import theme as T
+    if T.THEME == "slate":
+        from . import slate as SL
+        return SL.cues(scenes)
     out: List[dict] = []; chapter_at = {float(sc["start"]) for sc in scenes if sc.get("chapter_card")}
     for e in C.events(scenes):
         if e["type"] == "primary": out.append({"t": e["t"], "sfx": "fast_whoosh" if e["t"] in chapter_at else "soft_transition", "source": e["what"]})
@@ -121,7 +124,7 @@ def mix(scenes: List[dict], voiceover: str, work: Path, duration: float, title: 
         gain = MUSIC_GAIN
         try:
             got = music_gain(voiceover, work, duration, text, title or text[:60], ffmpeg, log)
-            if got: from . import theme as T; gain = got[0]; notes.append(f"music bed {MUSIC_UNDER_VOICE_LU + (3.0 if T.THEME in ("survival",) + CALM_THEMES else 0.0):.0f} LU under the voice (voice {got[1]:.1f} LUFS, music volume {gain:.3f})")
+            if got: from . import theme as T; gain = got[0]; notes.append(f"music bed {MUSIC_UNDER_VOICE_LU + (3.0 if T.THEME in ('survival',) + CALM_THEMES else 0.0):.0f} LU under the voice (voice {got[1]:.1f} LUFS, music volume {gain:.3f})")
         except Exception as ex: notes.append(f"music level kept at its default ({type(ex).__name__}: {ex})")
         from . import theme as T
         mood = _mood()      # Carl Jung Theory: the dark beds (Dark Fog, Interloper); Elder: calm "wonder" beds

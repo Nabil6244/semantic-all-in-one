@@ -30,8 +30,11 @@ _ELDER = dict(BG_TOP=(250, 251, 249), BG_BOT=(236, 242, 241), WHITE=(28, 44, 70)
 _SURVIVAL = dict(BG_TOP=(250, 248, 242), BG_BOT=(240, 236, 226), WHITE=(34, 32, 30), SOFT_WHITE=(92, 86, 78), GREY=(150, 142, 130), DIM=(226, 220, 206),
                  ORANGE=(178, 64, 38), ORANGE_DEEP=(140, 46, 26), RED=(196, 52, 40), PLATE=(255, 254, 250), GREEN=(86, 128, 74),
                  HEAD_FONT="sys:Marker Felt", BODY_FONT="PlusJakartaSans-Bold.ttf")
-THEMES = {"": _BASE, "cat": _CAT, "jung": _JUNG, "elder": _ELDER, "survival": _SURVIVAL}
-NO_GYM = ("cat", "jung", "elder", "survival")
+# the slate look (slate.py, its own planner and drawing): matte charcoal-slate, bone type, brick red = strain / error only, sage teal = correct form only; condensed capitals, 30 fps
+_SLATE = dict(BG_TOP=(47, 54, 58), BG_BOT=(47, 54, 58), WHITE=(234, 230, 223), SOFT_WHITE=(234, 230, 223), GREY=(154, 165, 171), DIM=(36, 42, 46), ORANGE=(92, 142, 137), ORANGE_DEEP=(92, 142, 137),
+              RED=(196, 75, 59), PLATE=(36, 42, 46), GREEN=(92, 142, 137), HEAD_FONT="sys:DIN Condensed", BODY_FONT="sys:DIN Condensed", FPS=30)
+THEMES = {"": _BASE, "cat": _CAT, "jung": _JUNG, "elder": _ELDER, "survival": _SURVIVAL, "slate": _SLATE}
+NO_GYM = ("cat", "jung", "elder", "survival", "slate")
 LIGHT = ("cat", "elder", "survival")      # light canvases: pictures drawn on white paper, multiplied onto the canvas; dark ink type
 HAND_FONT = "sys:Marker Felt"      # Elder Health Theory's handwriting board (a marker on a whiteboard)      # niches with no 3D body and no gym trainee art: every picture is the niche's own (Flow)
 THEME = ""
@@ -40,7 +43,7 @@ def set_theme(name: str = "") -> str:
     """Switches every colour and font above for this process ("", "cat" or "jung"; anything else is ""); returns the theme now in force."""
     global THEME
     THEME = str(name or "").strip().lower(); THEME = THEME if THEME in THEMES else ""
-    globals().update(THEMES[THEME]); return THEME
+    globals().update({"FPS": 24, **THEMES[THEME]}); return THEME
 
 NICHE_KICKERS = {"CUE": "", "TEST": "TRY THIS", "ROUTINE": "PRACTICE", "PROGRESSION": "", "LIMIT": ""}      # Rep Theory's gym labels, as a cat or Jung video says them ("" = no label)
 
@@ -67,7 +70,8 @@ def font(name: str, px: int):
     try: return ImageFont.truetype(str(FONT_DIR / name), int(px), index=int(idx or 0))
     except OSError: return ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", int(px))
 
-SYSTEM_FONTS = {"Georgia Bold": ("/System/Library/Fonts/Supplemental/Georgia Bold.ttf", "C:/Windows/Fonts/georgiab.ttf", "/Library/Fonts/Georgia Bold.ttf"),
+SYSTEM_FONTS = {"DIN Condensed": ("/System/Library/Fonts/Supplemental/DIN Condensed Bold.ttf", "C:/Windows/Fonts/ARIALNB.TTF", "C:/Windows/Fonts/impact.ttf"),
+                "Georgia Bold": ("/System/Library/Fonts/Supplemental/Georgia Bold.ttf", "C:/Windows/Fonts/georgiab.ttf", "/Library/Fonts/Georgia Bold.ttf"),
                 "Georgia Italic": ("/System/Library/Fonts/Supplemental/Georgia Italic.ttf", "C:/Windows/Fonts/georgiai.ttf", "/Library/Fonts/Georgia Italic.ttf"),
                 "Marker Felt": ("/System/Library/Fonts/MarkerFelt.ttc", "/System/Library/Fonts/Noteworthy.ttc", "C:/Windows/Fonts/segoeprb.ttf", "C:/Windows/Fonts/Inkfree.ttf",
                                 "/System/Library/Fonts/Supplemental/ChalkboardSE.ttc")}

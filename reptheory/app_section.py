@@ -72,18 +72,19 @@ JUNG_PROMPT_FILE = Path(__file__).with_name("jung_scenes_csv_prompt.txt")      #
 ELDER_PROMPT_FILE = Path(__file__).with_name("elder_scenes_csv_prompt.txt")      # Elder Health Theory's own CSV prompt (older people, organs, whiteboard)
 
 SURVIVAL_PROMPT_FILE = Path(__file__).with_name("survival_scenes_csv_prompt.txt")      # Survival's own CSV prompt (field-guide pictures, countdown / ranking / timeline cards)
+SLATE_PROMPT_FILE = Path(__file__).with_name("slate_scenes_csv_prompt.txt")      # Slate's own CSV prompt (slate.py: inked pictures on a slate wall, HUD graphics)
 SURVIVAL_SCRIPT_PROMPT_FILE = Path(__file__).with_name("survival_script_prompt.txt")      # Survival's script blueprint: six formats, openings, item grammar, endings (docs/survival/NICHE_STUDY.md)
 
 def theme_of(app) -> str: return getattr(app, "_rt_theme", "") or ""      # "" Rep Theory, "cat" Cat Theory, "jung" Carl Jung Theory (app._on_style_pick sets it)
 
-def style_name(app) -> str: return {"cat": "Cat Theory", "jung": "Carl Jung Theory", "elder": "Elder Health Theory", "survival": "Survival"}.get(theme_of(app), STYLE_NAME)
+def style_name(app) -> str: return {"cat": "Cat Theory", "jung": "Carl Jung Theory", "elder": "Elder Health Theory", "survival": "Survival", "slate": "Slate"}.get(theme_of(app), STYLE_NAME)
 
-def is_cat(app) -> bool: return theme_of(app) in ("cat", "jung", "elder", "survival")      # a niche on this engine: Flow pictures always, never the 3D body
+def is_cat(app) -> bool: return theme_of(app) in ("cat", "jung", "elder", "survival", "slate")      # a niche on this engine: Flow pictures always, never the 3D body
 
 def prompt_text(script: str = "", cat=False) -> str:
     """The CSV prompt with the script in it. cat: True / "cat" for Cat Theory, "jung" for Carl Jung Theory, False / "" for Rep Theory."""
     from app_csv_prompts import SCRIPT_PLACEHOLDER
-    f = {"jung": JUNG_PROMPT_FILE, "elder": ELDER_PROMPT_FILE, "survival": SURVIVAL_PROMPT_FILE, "cat": CAT_PROMPT_FILE, True: CAT_PROMPT_FILE}.get(cat, PROMPT_FILE)
+    f = {"jung": JUNG_PROMPT_FILE, "elder": ELDER_PROMPT_FILE, "survival": SURVIVAL_PROMPT_FILE, "slate": SLATE_PROMPT_FILE, "cat": CAT_PROMPT_FILE, True: CAT_PROMPT_FILE}.get(cat, PROMPT_FILE)
     text = f.read_text(encoding="utf-8"); script = (script or "").strip()
     return text.replace(SCRIPT_PLACEHOLDER, script) if script else text
 
@@ -349,6 +350,7 @@ def on_render_click(app) -> None:
     voiceover = app._current_voiceover_path()
     if voiceover is None: M.messagebox.showerror("Cannot start", "Select or import a voiceover first."); return
     scenes_path = app._rt_scenes_var.get().strip()
+    if theme_of(app) == "slate" and not scenes_path: M.messagebox.showerror("Choose the scenes file", "Slate needs its scenes CSV: every picture, headline and graphic comes from it.\n\nClick Copy the CSV prompt, then choose the saved file as the Scenes file."); return
     if scenes_path and not Path(scenes_path).is_file(): M.messagebox.showerror("Cannot start", f"The scenes file was not found:\n{scenes_path}"); return
     out_path = ws.next_final_path(); app.output_var.set(str(out_path)); project_dir = Path(ws.root); model = app.model_var.get().strip() or "base"; state_dir = getattr(ws, "state_dir", None)
     quality = "preview" if app._rt_preview_var.get() else "final"; title = app._rt_title_var.get().strip(); end_card = end_card_settings(app)
@@ -480,15 +482,17 @@ def fetch_pictures(manager, folder: Path, requests: list, cancelled, log, on_lis
         if still: log(f"refused again: scenes {', '.join(still)} keep their card or text (or use Change source / Use local clip in the Visuals tab)")
     qc_nos = {str(r["no"]) for r in requests if r.get("qc")}
     if qc_nos and not cancelled():      # Elder Health Theory's quality check (elder_art.check, pixels only): redrawn once in stronger wording; the first picture is kept unless the new one is better
-        from . import elder_art as EA
+        from . import elder_art as EA, theme as T
+        if T.THEME == "slate": from . import slate as SL; check, stronger = SL.picture_problems, SL.stronger      # Slate: full bleed, no black border, a clean wall side, the right accent colour
+        else: check, stronger = (lambda path, _prompt: EA.check(path)), EA.stronger
         redo = []
         for row in rows:
             rec = man.get(row.scene_number) or {}
             if row.scene_number in qc_nos and rec.get("status") == "complete" and not rec.get("user_override") and rec.get("local_path") and Path(rec["local_path"]).is_file():
-                probs = EA.check(rec["local_path"])
+                probs = check(rec["local_path"], row.prompt)
                 if probs:
                     keep = Path(rec["local_path"]).with_name(Path(rec["local_path"]).stem + ".qc_first" + Path(rec["local_path"]).suffix); shutil.copyfile(rec["local_path"], keep)
-                    redo.append((row, dict(rec), probs, keep)); row.prompt = EA.stronger(row.prompt, probs)
+                    redo.append((row, dict(rec), probs, keep)); row.prompt = stronger(row.prompt, probs)
         if redo:
             log(f"quality check: {len(redo)} picture(s) redrawn once ({'; '.join(sorted({p for _, _, ps, _ in redo for p in ps}))})")
             batch = [x[0] for x in redo]
@@ -501,7 +505,7 @@ def fetch_pictures(manager, folder: Path, requests: list, cancelled, log, on_lis
                 if ctx: ctx.__exit__(None, None, None)
             for row, old, probs, keep in redo:
                 rec = man.get(row.scene_number) or {}; new = rec.get("local_path")
-                if not (rec.get("status") == "complete" and new and Path(new).is_file() and len(EA.check(new)) < len(probs)):      # no better: the first picture back
+                if not (rec.get("status") == "complete" and new and Path(new).is_file() and len(check(new, row.prompt)) < len(probs)):      # no better: the first picture back
                     shutil.copyfile(keep, old["local_path"]); man.set(row.scene_number, old); row.prompt = old.get("prompt", row.prompt)
                 try: keep.unlink()
                 except OSError: pass

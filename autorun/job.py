@@ -41,6 +41,7 @@ STYLES: Dict[str, Dict[str, Any]] = {
     "carl-jung-theory": _s("Carl Jung Theory", "optional", _RT + "jung_scenes_csv_prompt.txt", fields={"csv": "_rt_scenes_var"}),
     "elder-health-theory": _s("Elder Health Theory", "optional", _RT + "elder_scenes_csv_prompt.txt", fields={"csv": "_rt_scenes_var"}),
     "survival": _s("Survival", "optional", _RT + "survival_scenes_csv_prompt.txt", fields={"csv": "_rt_scenes_var"}),
+    "slate": _s("Slate", "required", _RT + "slate_scenes_csv_prompt.txt", fields={"csv": "_rt_scenes_var"}),
     "product-trailer": _s("Product Trailer", "required", "docs/product_trailer/CSV_prompt.txt", voice="optional",
                           fields={"csv": "_pt_csv_var", "voice": "_pt_voice_var", "music": "_pt_music_var"}),
     "war": _s("War Documentary", "optional", "cinematic_explainer/war/data/war_csv_prompt.txt", fields={"csv": "_war_scenes_var"}),

@@ -42,6 +42,9 @@ def scene_at(starts: List[int], f: int, n: int) -> int:
 
 def draw_frame(f: int, scenes: List[dict], starts: List[int], n_narr: int, ctx, card: Optional[dict]) -> Image.Image:
     """Frame f of the video, from the plan alone (no state from earlier frames), so any process can draw any stretch of frames (parallel_draw.py)."""
+    if T.THEME == "slate":
+        from . import slate as SL
+        return SL.draw_frame(f, scenes, starts, ctx.W, ctx.H)
     cur = scene_at(starts, f, len(scenes)); sc = scenes[cur]; t = f / T.FPS - sc["start"]; changed = bool(cur) and scenes[cur - 1]["section"] != sc["section"]
     if f >= n_narr:      # the optional end card: the last scene's final state pushes out into it
         tc = (f - n_narr) / T.FPS; cv = ctx.backdrop(); D.ghost_word(cv, ctx, sc.get("topic", ""), t); D.end_card(cv, ctx, card["title"], card["url"], card["image"], tc)
@@ -87,6 +90,10 @@ def run_rep_theory(project_dir, sentences: List[dict], voiceover_path: str, out_
     t0 = time.time(); cancelled = cancel_check or (lambda: False); prog = progress_cb or (lambda k, m: None)
     if quality not in T.SIZES: raise ValueError(f"quality must be one of {list(T.SIZES)} (16:9 landscape only)")
     W, H = T.SIZES[quality]; total = _probe(voiceover_path) if voiceover_path else 0.0; sents = timeline(sentences, total)
+    if T.THEME == "slate":      # Slate (slate.py): its own planner, checks and drawing; nothing below runs for it
+        from . import slate as SL
+        return SL.run(sents, voiceover_path, out_path, quality=quality, title=title, cancelled=cancelled, prog=prog, log=log, media_only=media_only, table=table, generate=illustrate and table is None,
+                      flow_mode=flow_mode, flow_settings=flow_settings, flow_accounts=flow_accounts, max_seconds=max_seconds, sound=sound, write_report=write_report, ff=_ff())
     need = ["rep_stand_v1"]; miss = L.missing(need)
     if miss: raise RuntimeError(f"Rep Theory art missing: {', '.join(miss)} (looked in: {L.where()}). It ships with the app in assets/reptheory, so this install is incomplete; to add your own pictures use reptheory.library.register (nothing is generated automatically)")
     scenes, plan_info = None, {"planner": "legacy"}

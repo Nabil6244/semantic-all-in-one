@@ -57,6 +57,7 @@ STYLES = {   # kept in step with autorun/job.py (test_autorun.py checks it): nam
     "carl-jung-theory": ("optional", "required", "reptheory/jung_scenes_csv_prompt.txt", "Carl Jung Theory"),
     "elder-health-theory": ("optional", "required", "reptheory/elder_scenes_csv_prompt.txt", "Elder Health Theory"),
     "survival": ("optional", "required", "reptheory/survival_scenes_csv_prompt.txt", "Survival"),
+    "slate": ("required", "required", "reptheory/slate_scenes_csv_prompt.txt", "Slate"),
     "product-trailer": ("required", "optional", "docs/product_trailer/CSV_prompt.txt", "Product Trailer"),
     "war": ("optional", "required", "cinematic_explainer/war/data/war_csv_prompt.txt", "War Documentary"),
     "enoch-template": ("required", "required", "composition_styles/enoch_template_csv_prompt.txt", "Enoch Template"),
