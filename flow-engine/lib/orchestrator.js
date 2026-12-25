@@ -8,6 +8,7 @@ import {
   addVideoLoad,
   markOutOfCredits,
   isOutOfCredits,
+  creditRestMs,
 } from "./store.js";
 import {
   openAccountBrowser,
@@ -99,6 +100,16 @@ export function exhaustsAccount(reason) {
   return reason === "quota" || reason === "restricted" || reason === "layout";
 }
 
+/**
+ * Signed-in accounts outside this job's choice that can take scenes its own accounts can no longer pay for, least-used first.
+ * The same rule as at the start of a run, where other accounts step in when every chosen one is empty.
+ */
+export function spareAccounts(all, selected, kind, loads = new Map()) {
+  const chosen = new Set(selected.map((a) => a.id));
+  return all.filter((a) => a.authenticated && !chosen.has(a.id) && !isOutOfCredits(a, kind))
+    .sort((a, b) => (loads.get(a.id) || 0) - (loads.get(b.id) || 0));
+}
+
 export function failMessageForPending(item, selected = [], exhaustedAccounts = new Set()) {
   const reason = String(item?.reason || "");
   if (reason === "layout") {
@@ -111,7 +122,7 @@ export function failMessageForPending(item, selected = [], exhaustedAccounts = n
     return "Flow signed out during generation. Sign in again in Accounts, then Retry this scene.";
   }
   if (reason === "quota") {
-    return "Flow quota reached on every available account — skipping";
+    return "Flow credits or daily quota are used up on every signed-in account. Nothing was made for this scene. Add an account with credits (or wait for the daily refresh), then Retry.";
   }
   return "Rate limit / quota persists after account rotation — skipping";
 }
@@ -830,6 +841,8 @@ async function runGenerate({ prompts, settings, accountIds, promptKeys = null })
   const triedByIndex = new Map();
   /** Accounts that hit hard quota and should not receive more work this run. */
   const exhaustedAccounts = new Set();
+  /** An account ran out of credits during this run: its scenes may go to signed-in accounts outside the job's choice. */
+  let ranOutOfCredits = false;
   const total = prompts.length;
   let caught = null;
 
@@ -1067,7 +1080,8 @@ async function runGenerate({ prompts, settings, accountIds, promptKeys = null })
           if (exhaustsAccount(item.reason)) exhaustedAccounts.add(a.id);
           if (item.reason === "quota" && !benched) {
             benched = true;
-            try { markOutOfCredits(a.id, isVideoBatch ? "video" : "image"); } catch {}
+            ranOutOfCredits = true;
+            try { markOutOfCredits(a.id, isVideoBatch ? "video" : "image", creditRestMs(result?.creditsBackAt)); } catch {}
           }
           reassign.push({ ...item, fromAccountId: a.id });
         }
@@ -1208,6 +1222,16 @@ async function runGenerate({ prompts, settings, accountIds, promptKeys = null })
         try {
           rotationLoads = getVideoLoads();
         } catch {}
+      }
+      // The accounts chosen for this job ran dry mid-run: other signed-in accounts with credits join in, a few at a time.
+      const stranded = ranOutOfCredits ? pending.filter((it) => !remainingAccountsFor(it.index).length).length : 0;
+      if (stranded) {
+        const spare = spareAccounts(listAccounts(), selected, runKind, rotationLoads);
+        const join = spare.slice(0, computeFlowWorkerCount(stranded, spare.length, timing.maxParallelAccounts));
+        if (join.length) {
+          selected.push(...join);
+          broadcast({ type: "status", message: `The chosen Flow account(s) ran out of credits; ${join.map((a) => a.label).join(", ")} take(s) the remaining ${stranded} scene(s)` });
+        }
       }
       /** @type {{ index: number, prompt: string }[]} */
       const noAccountLeft = [];

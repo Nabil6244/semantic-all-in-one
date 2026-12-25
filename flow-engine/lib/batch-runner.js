@@ -212,6 +212,8 @@ export async function runBatchSlice({
   const quotaRetries = timing.quotaRetrySeconds || [60, 120];
   const sessRetries = timing.sessionRetrySeconds || [5, 15, 30];
   const reassign = [];
+  /** When Flow said this account's credits come back (ms), if it said so. */
+  let creditsBackAt = null;
 
   const failPrompt = (abs, prompt, message, extra = {}) => {
     failed++;
@@ -407,9 +409,19 @@ export async function runBatchSlice({
   // The clips come back in arrival order, not prompt order: each result says `unordered: true` and the caller maps clips to lines.
   if (settingsLocal.mediaKind === "video" && settingsLocal.agentVideoBatch && prompts.length) {
     const refs = Array.isArray(settingsLocal.referenceImages) ? settingsLocal.referenceImages.filter(Boolean) : [];
-    for (let i0 = 0; i0 < prompts.length && !shouldStop?.(); i0 += AGENT_VIDEO_MAX) {
-      const part = prompts.slice(i0, i0 + AGENT_VIDEO_MAX);
-      const idx = promptIndices.slice(i0, i0 + AGENT_VIDEO_MAX);
+    let size = AGENT_VIDEO_MAX;
+    let lastPaid = false;                // the account's last affordable clips are being made: the rest goes to other accounts
+    const handOver = (from) => {
+      for (let j = from; j < prompts.length; j++) {
+        reassign.push({ index: promptIndices[j], prompt: prompts[j], promptKey: promptKeys?.[j] ?? null, reason: "quota" });
+      }
+      emit("BATCH_PROGRESS", { index: promptIndices[from], total: totalAbsolute, status: "waiting",
+        message: "This Flow account has not enough credits left — handing its clips to another account…", completed, failed });
+    };
+    for (let i0 = 0, step = 0; i0 < prompts.length && !shouldStop?.(); i0 += step) {
+      const part = prompts.slice(i0, i0 + size);
+      const idx = promptIndices.slice(i0, i0 + size);
+      step = part.length;
       const names = idx.map((abs) => `${pad(abs + 1)}.mp4`);
       emit("BATCH_PROGRESS", { index: idx[0], total: totalAbsolute, status: "running",
         message: `Agent: ${part.length} clip(s) in one message (${i0 + 1}-${i0 + part.length} of ${prompts.length})` });
@@ -427,35 +439,39 @@ export async function runBatchSlice({
         emit("PROMPT_RESULT", { index: idx[k], prompt: part[k], status: "done", mediaIds: [v.mediaId], path: v.path,
           submitted: true, unordered: true, batch: idx });
       });
-      if (!res.videos.length && res.diag?.outcome === "out_of_credits") {
-        // Nothing was made or billed: this clip and every later one go to the next account (the orchestrator also remembers
-        // this account as empty, so later runs skip it) instead of failing here and being sent back to this account again.
-        for (let j = i0; j < prompts.length; j++) {
-          reassign.push({ index: promptIndices[j], prompt: prompts[j], promptKey: promptKeys?.[j] ?? null, reason: "quota" });
+      const noCredits = Boolean(res.diag?.outOfCredits) || res.diag?.outcome === "out_of_credits";
+      if (noCredits) creditsBackAt = res.diag?.credits?.backAt || creditsBackAt;
+      if (!res.videos.length && noCredits) {
+        // Nothing was made or billed. 41 credits cannot pay 3 clips of 15 but can pay 2: ask once more for what fits.
+        const fits = Math.min(Number(res.diag?.credits?.affordable) || 0, part.length - 1);
+        if (fits > 0 && !lastPaid) {
+          lastPaid = true;
+          size = fits;
+          step = 0;
+          emit("status", { message: `Only ${res.diag.credits.have} credits left: making ${fits} of ${part.length} clip(s) here, the rest on other accounts` });
+          continue;
         }
-        emit("BATCH_PROGRESS", { index: idx[0], total: totalAbsolute, status: "waiting",
-          message: "This Flow account has no credits left — handing its clips to another account…", completed, failed });
+        // This clip and every later one go to the next account (the orchestrator also remembers this account as empty, so
+        // later runs skip it) instead of failing here and being sent back to this account again.
+        handOver(i0);
         break;
       }
       for (let k = res.videos.length; k < part.length; k++) {
-        const noCredits = res.diag?.outcome === "out_of_credits";
         const refused = res.diag?.refused;
-        const why = noCredits ? "This Flow account has no credits left; nothing was made or billed"
+        const why = noCredits ? "This Flow account ran out of credits before this clip; nothing was made or billed for it"
           : refused ? "Flow refused this clip (it said the prompt might violate its policies, e.g. on prominent people); refunded"
           : err ? (err.notSent ? `Not sent: ${err.message}` : `Agent request failed after sending: ${err.message}`)
           : `The agent made ${res.videos.length} of ${part.length} clips in this message`;
         const notSent = noCredits || Boolean(err && err.notSent);
         failPrompt(idx[k], part[k], why, { submitted: !notSent, needsAction: !notSent, batch: idx });
       }
-      if (res.diag?.outcome === "out_of_credits") {      // the rest of this account's clips would fail the same way: next account
-        for (let j = i0 + AGENT_VIDEO_MAX; j < prompts.length; j++) {
-          reassign.push({ index: promptIndices[j], prompt: prompts[j], promptKey: promptKeys?.[j] ?? null, reason: "quota" });
-        }
+      if ((noCredits || lastPaid) && i0 + step < prompts.length) {      // the rest would only get the same card: next account
+        handOver(i0 + step);
         break;
       }
     }
     emit("BATCH_DONE", { completed, failed, total: totalAbsolute, sliceTotal: prompts.length, folder: outDir, reassign });
-    return { completed, failed, folder: outDir, reassign, authExpired, restricted };
+    return { completed, failed, folder: outDir, reassign, authExpired, restricted, creditsBackAt };
   }
 
   for (let i = 0; i < prompts.length && !stopBatch; i++) {
@@ -654,7 +670,8 @@ export async function runBatchSlice({
             await waitThenRefresh(quotaRetries[rateAttempt++], "Quota hit — retrying in");
             continue;
           }
-          const nxt = nextModel(settingsLocal.model);
+          creditsBackAt = activeErr.creditsBackAt || creditsBackAt;
+          const nxt = mediaKind === "video" ? null : nextModel(settingsLocal.model);   // picture models only
           if (nxt) {
             settingsLocal.model = nxt;
             rateAttempt = 0;
@@ -766,5 +783,5 @@ export async function runBatchSlice({
   }
 
   emit("BATCH_DONE", { completed, failed, total: totalAbsolute, sliceTotal: prompts.length, folder: outDir, reassign });
-  return { completed, failed, folder: outDir, reassign, authExpired, restricted };
+  return { completed, failed, folder: outDir, reassign, authExpired, restricted, creditsBackAt };
 }

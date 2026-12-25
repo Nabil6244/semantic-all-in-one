@@ -130,3 +130,9 @@ export function isOutOfCredits(account, kind, now = Date.now()) {
   const k = kind === "video" ? "video" : "image";
   return Number(account?.outOfCredits?.[k] || 0) > now;
 }
+
+/** How long to rest an account: until the refresh time Flow named, else NO_CREDIT_REST_MS. */
+export function creditRestMs(backAt, now = Date.now()) {
+  const ms = Number(backAt || 0) - now;
+  return ms > 0 && ms <= 48 * 60 * 60 * 1000 ? Math.max(ms, 10 * 60 * 1000) : NO_CREDIT_REST_MS;
+}

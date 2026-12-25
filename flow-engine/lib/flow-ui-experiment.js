@@ -26,7 +26,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { waitForFlowReady, MissingMediaIdError } from "./flow-api.js";
+import { waitForFlowReady, MissingMediaIdError, QuotaError } from "./flow-api.js";
+import { creditReplies, newestShortage } from "./credit-card.js";
 import { Submission, tagSubmission } from "./generation-state.js";
 import { attachReferenceImages, attachVoice, clearBlockingOverlay, closePicker } from "./flow-references.js";
 import { collectAllStillUrls, collectAllVideoUrls, readPromptsForStillUrls } from "./flow-ui-agent.js";
@@ -36,7 +37,14 @@ import { wordsOf } from "./agent-api.js";
  * A UI generation that produced nothing: if Generate was clicked (or the click was attempted) the job may still finish on
  * Flow, so the outcome is UNKNOWN and the page may later show this job's tile; otherwise nothing was submitted.
  */
-function uiFailure(kind, diag) {
+export function uiFailure(kind, diag) {
+  // The account cannot pay: Flow answered, made nothing and billed nothing, although Generate was clicked. As "maybe submitted"
+  // the scene was held for a manual Retry and never went to another account (Saad's Mac, 2026-12-25).
+  if (diag.outcome === "out_of_credits") {
+    const err = new QuotaError(`This Flow account has not enough credits left (${diag.agentReply || "nothing was made or billed"})`);
+    err.creditsBackAt = diag.credits?.backAt || null;
+    return tagSubmission(err, Submission.REJECTED);
+  }
   const clicked = Boolean(diag.generationClickedAt);
   const err = new MissingMediaIdError(
     `Flow UI generation did not produce ${kind === "video" ? "a video" : "an image"} (outcome: ${diag.outcome}${diag.error ? `, ${diag.error}` : ""})`,
@@ -46,12 +54,6 @@ function uiFailure(kind, diag) {
   // The page offered no settings control (Flow's agent-panel layout, or right after an agent batch): this account cannot make a
   // single picture now, and nothing was sent. batch-runner hands the scene to another account instead of looping here.
   err.layoutUnsupported = !clicked && diag.outcome === "no_visible_settings_control";
-  // No credits left on this account (Flow's agent said so; nothing was made or billed): another account takes the scene.
-  if (diag.outcome === "out_of_credits") {
-    err.layoutUnsupported = true;
-    err.outOfCredits = true;
-    err.message += ` (${diag.agentReply || "no credits left"})`;
-  }
   return tagSubmission(err, clicked ? Submission.UNKNOWN : Submission.NOT_SUBMITTED);
 }
 
@@ -566,6 +568,9 @@ async function runUiGeneration(page, prompt, opts = {}) {
       diag.outcome = "generate_button_disabled";
       return { mediaId: null, fifeUrl: null, diag };
     }
+    // Whole page text ("" when unreadable). Credit cards already in this chat before the click are not about this scene.
+    const bodyText = () => Promise.resolve().then(() => page.locator("body").innerText({ timeout: 2000 })).then((t) => String(t), () => "");
+    const creditsBefore = creditReplies(await bodyText());
     diag.generationClickedAt = Date.now();
     try {
       await genBtn.click({ timeout: 15000 });
@@ -584,16 +589,15 @@ async function runUiGeneration(page, prompt, opts = {}) {
     let unreadable = 0;
     let creditCheckAt = 0;
     while (Date.now() < deadline && !mediaUrl && !opts.shouldStop?.()) {
-      // Flow's agent answers in the chat when the account has no credits left ("... you currently have 0 credits remaining
-      // (refreshing on ...)", live 2026-11-21) and makes nothing: stop now instead of waiting out the 9-minute window.
+      // Flow's agent answers in the chat when the account cannot pay (credit-card.js) and makes nothing: stop now instead of
+      // waiting out the 9-minute window.
       if (Date.now() - creditCheckAt > 8000) {
         creditCheckAt = Date.now();
-        const said = await Promise.resolve().then(() => page.locator("body").innerText({ timeout: 2000 }))
-          .then((t) => String(t).slice(-2500), () => "");
-        const m = said.match(/[^\n]*\b0 credits remaining[^\n]*/i) || said.match(/[^\n]*(?:top up|upgrade) (?:or (?:top up|upgrade) )?(?:your )?(?:credits|plan)[^\n]*/i);
-        if (m) {
+        const said = await bodyText();
+        if (creditReplies(said) > creditsBefore) {
           diag.outcome = "out_of_credits";
-          diag.agentReply = m[0].trim().slice(0, 400);
+          diag.credits = newestShortage(said, 1);
+          diag.agentReply = `${diag.credits.have} left${diag.credits.need ? `, ${diag.credits.need} needed` : ""}`;
           return { mediaId: null, fifeUrl: null, diag };
         }
       }

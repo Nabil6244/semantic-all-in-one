@@ -13,10 +13,13 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 test("video prompts are never re-submitted after the paid Generate click", () => {
+  // Inside node --test, a child that inherits NODE_TEST_CONTEXT skips its tests and still exits 0 (this passed without running).
+  const { NODE_TEST_CONTEXT, ...env } = process.env;
   const child = spawnSync(
     process.execPath,
-    ["--experimental-test-module-mocks", "--test", path.join(here, "fixtures", "video-no-reclick.child.mjs")],
-    { encoding: "utf8", timeout: 120000 },
+    ["--experimental-test-module-mocks", "--test-reporter=tap", path.join(here, "fixtures", "video-no-reclick.child.mjs")],
+    { encoding: "utf8", timeout: 120000, env },
   );
   assert.equal(child.status, 0, `child test run failed:\n${child.stdout}\n${child.stderr}`);
+  assert.match(child.stdout, /# pass [1-9]/);
 });

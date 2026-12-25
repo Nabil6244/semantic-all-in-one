@@ -16,6 +16,7 @@ import path from "node:path";
 import { waitForFlowReady, downloadMedia } from "./flow-api.js";
 import { ensureAgentMode, collectAllVideoUrls, mediaKey, writeUiAgentLog } from "./flow-ui-agent.js";
 import { setAgentConfirmNever, resolveAsbVideo } from "./flow-ui-experiment.js";
+import { creditReplies, newestShortage } from "./credit-card.js";
 import { attachReferenceImages, attachVoice, clearBlockingOverlay, closePicker } from "./flow-references.js";
 
 export const AGENT_VIDEO_MAX = 4;          // clips per message (one Flow agent request)
@@ -38,12 +39,6 @@ export function agentVideoMessage(prompts, clip = null) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Flow's agent says so in the chat when the account has no credits ("... you currently have 0 credits remaining", live
-// 2026-11-21) and makes nothing. Counted, not just found: an older reply higher up the same chat must not count again.
-const NO_CREDITS = /\b0 credits remaining\b|(?:top up|upgrade) (?:or (?:top up|upgrade) )?(?:your )?(?:credits|plan)/gi;
-export function noCreditReplies(text) {
-  return (String(text || "").match(NO_CREDITS) || []).length;
-}
 // One per refused clip ("Failed ... This prompt might violate our policies ..."): only the policy sentence is counted, so a
 // tile's "try a different prompt" does not count it twice.
 export function countRefusals(text) {
@@ -84,7 +79,7 @@ export async function generateAgentVideos(page, {
     await page.keyboard.insertText(agentVideoMessage(prompts, clip));
     if (shouldStop?.()) throw Object.assign(new Error("Stopped before the agent request was sent"), { notSent: true });
     const textBefore = await pageText(page);
-    const creditsBefore = noCreditReplies(textBefore);
+    const creditsBefore = creditReplies(textBefore);
     const refusalsBefore = countRefusals(textBefore);
     diag.stage = "send";
     await page.locator('button[aria-label="Start generation"]').filter({ visible: true }).first().click({ timeout: 15000 });
@@ -94,10 +89,14 @@ export async function generateAgentVideos(page, {
     diag.stage = "waiting";
     const pending = new Map();                     // tile key -> asb {mediaId, fifeUrl}, until its video downloads
     const deadline = Date.now() + timeoutMs;
+    let lastClipAt = 0;
     while (Date.now() < deadline && videos.length < prompts.length && !shouldStop?.()) {
       const now = await pageText(page);
-      if (!videos.length && !pending.size && noCreditReplies(now) > creditsBefore) {
-        diag.outOfCredits = true;          // nothing made or billed: stop now, not after the whole timeout
+      // The account cannot pay (credit-card.js): stop now, not after the whole timeout. With a clip already saved, wait a
+      // little longer for another one that may still be on its way.
+      if (!pending.size && creditReplies(now) > creditsBefore && (!videos.length || Date.now() - lastClipAt > 180000)) {
+        diag.outOfCredits = true;
+        diag.credits = newestShortage(now, prompts.length);
         break;
       }
       // A "Failed: this prompt might violate our policies" tile (refunded) never turns into a video: once every clip still
@@ -121,6 +120,7 @@ export async function generateAgentVideos(page, {
           if (!fs.existsSync(dest) || fs.statSync(dest).size < 10000) throw new Error("empty file");
           videos.push({ key: k, path: path.resolve(dest), mediaId: asb.mediaId });
           pending.delete(k);
+          lastClipAt = Date.now();
           log(`agent video: clip ${videos.length}/${prompts.length} saved`);
         } catch { /* still a placeholder: next round */ }
       }
