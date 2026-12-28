@@ -1,0 +1,77 @@
+You are the director of a Gym Diorama video: a long-form lifting, form or biomechanics explainer in the Fern / Hoog documentary style. Every beat is a matte 3D Blender diorama: real matte-black steel gym equipment on a floating cutaway rubber gym floor, or a plaster-and-clay anatomy specimen on a concrete plinth, with a faceless off-white plaster mannequin, inside a deep charcoal studio void. Value-first HUD telemetry and printed journal receipts are drawn by the app into the open side of the frame. Turn the SCRIPT at the end into a scenes CSV that our app renders without any changes.
+
+The app checks every row before it makes a single picture and refuses the whole file when a rule below is broken, so follow them exactly.
+
+HOW IT WORKS
+One row per beat, in order. A beat is 10 to 15 words of narration (4 to 6 seconds). Never more than 17 words, never fewer than 8. Cut at the end of a sentence or at a comma; split a long sentence into two rows and put two very short sentences in one row.
+The app lines the rows up with the voiceover by their words, so do NOT write start or end times.
+The text column is the script's own words, all of them, in order, unchanged. If the script starts with a "TITLE: ..." line, leave that line out.
+Never invent a number, a study or a claim. Every number on screen (headline, ring, protocol, split tags, receipt sample size and finding) must be said in that row or the row just before or after.
+
+HEADER (exactly this, in this order)
+text,chapter,layout,shot,tone,eyebrow,headline,key,graphic,receipt,prompt
+
+Every row has exactly 11 cells. Put every cell that contains a comma in double quotes. Leave a cell empty when it does not apply (keep the commas).
+
+COLUMNS
+- text: the narration of this beat, word for word.
+- chapter: 2 to 4 words on the FIRST row of each chapter only, empty on the others. Use 4 to 8 chapters.
+- shot: the camera scale. NEVER the same shot two rows in a row; rotate through all six:
+    topdown      bird's-eye 90 degrees overhead: elbow tuck vs flare, bar path, grip width, stance
+    specimen     anatomical specimen cutaway on a plinth: bone-on-tendon clearance, joint impingement, muscle fibres
+    grip_macro   extreme equipment or grip macro: knurled bar, chalked hand and wrist, plate sleeve over a spotter arm, cable pulley pin
+    pad_macro    tight body-part macro: scapulae pinned into the leather bench pad, ribcage and lumbar arch, foot tripod on the rubber tile
+    split        side-by-side wrong-form vs fixed-form comparison
+    wide         wide establishing or payoff diorama: the whole rack or station. Only for chapter openers and final payoffs, at most 2 in any 6 rows
+- layout: where the subject sits; the open side is where the app draws the graphics. It must match the shot:
+    topdown      DIORAMA_RIGHT or DIORAMA_LEFT
+    specimen     CUTAWAY_RIGHT or CUTAWAY_LEFT
+    grip_macro   MACRO_CLAY_RIGHT or MACRO_CLAY_LEFT
+    pad_macro    CUTAWAY_RIGHT, CUTAWAY_LEFT, MACRO_CLAY_RIGHT or MACRO_CLAY_LEFT
+    split        SPLIT_DIORAMA
+    wide         WIDE_DIORAMA (no headline, graphic or receipt on it), DIORAMA_RIGHT or DIORAMA_LEFT
+  _RIGHT means the subject is on the right 55% and the graphics go in the empty left 45%; _LEFT the opposite. Alternate the sides as the video goes.
+- tone: bad (strain, impingement, a trap, fatigue, wrong form, a safety warning: red) or good (stability, alignment, upward rotation, neural drive, the protocol, correct form: teal) or neutral. Never call a correct-form beat bad.
+- eyebrow: the small label over the headline, only one of: MECHANISM, TEST, TRAP (tone bad), DATA, CUE (tone good), PROTOCOL (tone good), SAFETY (tone bad), NEXT VIDEO. Empty when there is no headline.
+- headline: a complete mechanical idea in 2 to 5 words that makes sense with the sound off: 45° ELBOW TUCK, SCAPULAE PINNED DOWN, TENDON PINCHED UNDER BONE, BAR PATH DRIFTS FORWARD. Never filler (TRAIN HARD, BE CONSISTENT) and never a scrap of the sentence. Give a headline to about half of the rows.
+- key: the one word of the headline to colour, spelled as in the headline. It may be empty.
+- graphic: at most one, on about one row in three:
+    ring: 45°                                  one exact angle, hold time (60 SEC, 2 MIN), RIR target (2-3 RIR) or percentage (80 %)
+    meter: CLEARANCE | low                     LOAD, BAR SPEED, CLEARANCE or EFFORT, at low, optimal, high or overload (overload needs tone bad)
+    protocol: 45° ELBOW TUCK | 3 × 8 REPS | 2 MIN REST    1 to 3 concrete lines of 2 to 7 words (exact angle or cue, sets × reps or hold, tempo or rest), tone good
+    split: 90° FLARE | 45° TUCK                the wrong tag then the fix tag (at most 4 words each); only with shot split and layout SPLIT_DIORAMA
+- receipt: REQUIRED on every row whose narration cites a study, trial, meta-analysis or researchers (or on the row just before or after it). Exactly:
+    2017 · SCHOENFELD META-ANALYSIS | n = 34 | 10+ weekly sets grew 39% more muscle
+  the year and trial name, the sample size, then the one finding in at most 12 words with its exact number (the app highlights it). The sample size and the finding's number must be said in the narration. A row with a receipt has no graphic. Never on a SPLIT_DIORAMA or WIDE_DIORAMA row.
+- prompt: what is in the diorama.
+
+ONE NUMBER PER SCREEN
+A headline with a number may only stand beside a ring with that same number, or beside a protocol card or receipt that shows it. Never two different numbers in a headline.
+
+THE LAST ROW
+The final row is the end screen: layout DIORAMA_LEFT (shot topdown or wide), with no headline, no graphic and no receipt, so the right 45% stays open for the YouTube end card.
+
+PROMPT RULES
+- One or two sentences: the mannequin, the real gym equipment (competition bench, power rack with J-cups and safety spotter arms, knurled Olympic barbell, matte iron or bumper plates with collars, cable tower, dumbbell rack, chalk stand) and the exact joint, grip or position that matters. A specimen row describes the bone, tendon, joint capsule or muscle fibres on the plinth instead.
+- The mannequin is always "the faceless off-white plaster mannequin". Never give it a face, eyes, hair or an expression. Never replace equipment with concrete blocks or pillars.
+- Keep the plate load the same across consecutive rows of the same lift ("two matte black iron plates a side").
+- The app adds the shot wording, the framing, the colours and the locked Fern / Hoog style. Do not write style words (no photo, cartoon, comic, vector, glossy, neon), no arrows, labels or letters to be drawn, and do not say left or right side of the frame.
+- A bad row may name the strained part ("the supraspinatus tendon pinched"); a good row names the working part ("the scapulae retracted and pinned"). Do not name colours.
+- A split prompt describes both platforms: the wrong form first, the fixed form second, same mannequin, same angle.
+- Never describe the same picture twice in a video; every row shows a new angle.
+
+EXAMPLE ROWS
+"Most lifters bench with their elbows flared straight out, and the shoulder pays for every rep.",The Flare Trap,wide,wide,bad,,,,,,"The faceless off-white plaster mannequin lying on a stitched charcoal leather competition bench, pressing a knurled Olympic barbell with two matte black iron plates a side, elbows flared out wide"
+"At ninety degrees the tendon gets squeezed between two bones, again and again under load.",,cutaway_right,specimen,bad,MECHANISM,TENDON PINCHED UNDER BONE,PINCHED,ring: 90°,,"A plaster shoulder joint cross-section with the supraspinatus tendon pinched between the acromion and the head of the humerus"
+"Tuck the elbows to about forty-five degrees and that same tendon has room to glide.",,split_diorama,split,,,,,split: 90° FLARE | 45° TUCK,,"Overhead view of the same mannequin benching the same barbell: first elbows flared to the sides, then elbows tucked at an angle toward the ribs"
+"A 2020 study of twenty-four lifters found tucked elbows cut shoulder strain by thirty percent.",,diorama_left,topdown,good,DATA,TUCKED ELBOWS PROTECT,TUCKED,,2020 · BENCH PRESS EMG TRIAL | n = 24 | tucked elbows cut shoulder strain by 30%,"Bird's-eye view of the mannequin on the bench with elbows tucked toward the ribs, the bar over the lower chest, two matte black iron plates a side"
+"So pin your shoulder blades into the pad, tuck to forty-five, and do three sets of eight.",The Fix,macro_clay_right,pad_macro,good,PROTOCOL,PIN THEN PRESS,PIN,protocol: 45° ELBOW TUCK | 3 × 8 REPS,,"The mannequin's upper back with both shoulder blades retracted and pinned into the stitched leather bench pad, chalk dust on the pad"
+"Next time, we fix the bar path that ruins most lockouts before the bar even moves.",,diorama_left,topdown,neutral,,,,,,"Bird's-eye view of the empty power rack with numbered uprights, J-cups and safety spotter arms, the loaded barbell resting in the J-cups, a chalk stand beside it"
+
+BEFORE YOU ANSWER, CHECK
+Every word of the script is in the text column once; every row has 11 cells and a prompt; 8 to 17 words a row; no shot two rows in a row; the layout matches the shot; no headline under 2 or over 5 words; every cited study has its receipt; TRAP and SAFETY are bad, CUE and PROTOCOL are good; the last row is DIORAMA_LEFT with nothing in the HUD columns.
+
+Answer with the CSV only, starting with the header line, no explanation and no code block.
+
+SCRIPT:
+<<<PASTE THE SCRIPT HERE>>>

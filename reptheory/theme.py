@@ -33,8 +33,11 @@ _SURVIVAL = dict(BG_TOP=(250, 248, 242), BG_BOT=(240, 236, 226), WHITE=(34, 32, 
 # the slate look (slate.py, its own planner and drawing): matte charcoal-slate, bone type, brick red = strain / error only, sage teal = correct form only; condensed capitals, 30 fps
 _SLATE = dict(BG_TOP=(47, 54, 58), BG_BOT=(47, 54, 58), WHITE=(234, 230, 223), SOFT_WHITE=(234, 230, 223), GREY=(154, 165, 171), DIM=(36, 42, 46), ORANGE=(92, 142, 137), ORANGE_DEEP=(92, 142, 137),
               RED=(196, 75, 59), PLATE=(36, 42, 46), GREEN=(92, 142, 137), HEAD_FONT="sys:DIN Condensed", BODY_FONT="sys:DIN Condensed", FPS=30)
-THEMES = {"": _BASE, "cat": _CAT, "jung": _JUNG, "elder": _ELDER, "survival": _SURVIVAL, "slate": _SLATE}
-NO_GYM = ("cat", "jung", "elder", "survival", "slate")
+# the gym diorama look (diorama.py, its own planner and drawing): #16191C studio void, bone type, #C94A38 = strain / wrong form only, #438580 = correct form only; DIN Condensed + Inter, 30 fps
+_DIORAMA = dict(BG_TOP=(22, 25, 28), BG_BOT=(22, 25, 28), WHITE=(234, 230, 223), SOFT_WHITE=(234, 230, 223), GREY=(154, 165, 171), DIM=(58, 63, 66), ORANGE=(67, 133, 128), ORANGE_DEEP=(67, 133, 128),
+                RED=(201, 74, 56), PLATE=(22, 25, 28), GREEN=(67, 133, 128), HEAD_FONT="sys:DIN Condensed", BODY_FONT="Inter-SemiBold.ttf", FPS=30)
+THEMES = {"": _BASE, "cat": _CAT, "jung": _JUNG, "elder": _ELDER, "survival": _SURVIVAL, "slate": _SLATE, "diorama": _DIORAMA}
+NO_GYM = ("cat", "jung", "elder", "survival", "slate", "diorama")
 LIGHT = ("cat", "elder", "survival")      # light canvases: pictures drawn on white paper, multiplied onto the canvas; dark ink type
 HAND_FONT = "sys:Marker Felt"      # Elder Health Theory's handwriting board (a marker on a whiteboard)      # niches with no 3D body and no gym trainee art: every picture is the niche's own (Flow)
 THEME = ""

@@ -72,19 +72,20 @@ JUNG_PROMPT_FILE = Path(__file__).with_name("jung_scenes_csv_prompt.txt")      #
 ELDER_PROMPT_FILE = Path(__file__).with_name("elder_scenes_csv_prompt.txt")      # Elder Health Theory's own CSV prompt (older people, organs, whiteboard)
 
 SURVIVAL_PROMPT_FILE = Path(__file__).with_name("survival_scenes_csv_prompt.txt")      # Survival's own CSV prompt (field-guide pictures, countdown / ranking / timeline cards)
+DIORAMA_PROMPT_FILE = Path(__file__).with_name("diorama_scenes_csv_prompt.txt")      # Gym Diorama's own CSV prompt (diorama.py: matte 3D gym dioramas, HUD telemetry, journal receipts)
 SLATE_PROMPT_FILE = Path(__file__).with_name("slate_scenes_csv_prompt.txt")      # Slate's own CSV prompt (slate.py: inked pictures on a slate wall, HUD graphics)
 SURVIVAL_SCRIPT_PROMPT_FILE = Path(__file__).with_name("survival_script_prompt.txt")      # Survival's script blueprint: six formats, openings, item grammar, endings (docs/survival/NICHE_STUDY.md)
 
 def theme_of(app) -> str: return getattr(app, "_rt_theme", "") or ""      # "" Rep Theory, "cat" Cat Theory, "jung" Carl Jung Theory (app._on_style_pick sets it)
 
-def style_name(app) -> str: return {"cat": "Cat Theory", "jung": "Carl Jung Theory", "elder": "Elder Health Theory", "survival": "Survival", "slate": "Slate"}.get(theme_of(app), STYLE_NAME)
+def style_name(app) -> str: return {"cat": "Cat Theory", "jung": "Carl Jung Theory", "elder": "Elder Health Theory", "survival": "Survival", "slate": "Slate", "diorama": "Gym Diorama"}.get(theme_of(app), STYLE_NAME)
 
-def is_cat(app) -> bool: return theme_of(app) in ("cat", "jung", "elder", "survival", "slate")      # a niche on this engine: Flow pictures always, never the 3D body
+def is_cat(app) -> bool: return theme_of(app) in ("cat", "jung", "elder", "survival", "slate", "diorama")      # a niche on this engine: Flow pictures always, never the 3D body
 
 def prompt_text(script: str = "", cat=False) -> str:
     """The CSV prompt with the script in it. cat: True / "cat" for Cat Theory, "jung" for Carl Jung Theory, False / "" for Rep Theory."""
     from app_csv_prompts import SCRIPT_PLACEHOLDER
-    f = {"jung": JUNG_PROMPT_FILE, "elder": ELDER_PROMPT_FILE, "survival": SURVIVAL_PROMPT_FILE, "slate": SLATE_PROMPT_FILE, "cat": CAT_PROMPT_FILE, True: CAT_PROMPT_FILE}.get(cat, PROMPT_FILE)
+    f = {"jung": JUNG_PROMPT_FILE, "elder": ELDER_PROMPT_FILE, "survival": SURVIVAL_PROMPT_FILE, "slate": SLATE_PROMPT_FILE, "diorama": DIORAMA_PROMPT_FILE, "cat": CAT_PROMPT_FILE, True: CAT_PROMPT_FILE}.get(cat, PROMPT_FILE)
     text = f.read_text(encoding="utf-8"); script = (script or "").strip()
     return text.replace(SCRIPT_PLACEHOLDER, script) if script else text
 
@@ -350,6 +351,7 @@ def on_render_click(app) -> None:
     voiceover = app._current_voiceover_path()
     if voiceover is None: M.messagebox.showerror("Cannot start", "Select or import a voiceover first."); return
     scenes_path = app._rt_scenes_var.get().strip()
+    if theme_of(app) == "diorama" and not scenes_path: M.messagebox.showerror("Choose the scenes file", "Gym Diorama needs its scenes CSV: every diorama, headline, graphic and receipt comes from it.\n\nClick Copy the CSV prompt, then choose the saved file as the Scenes file."); return
     if theme_of(app) == "slate" and not scenes_path: M.messagebox.showerror("Choose the scenes file", "Slate needs its scenes CSV: every picture, headline and graphic comes from it.\n\nClick Copy the CSV prompt, then choose the saved file as the Scenes file."); return
     if scenes_path and not Path(scenes_path).is_file(): M.messagebox.showerror("Cannot start", f"The scenes file was not found:\n{scenes_path}"); return
     out_path = ws.next_final_path(); app.output_var.set(str(out_path)); project_dir = Path(ws.root); model = app.model_var.get().strip() or "base"; state_dir = getattr(ws, "state_dir", None)
@@ -483,7 +485,8 @@ def fetch_pictures(manager, folder: Path, requests: list, cancelled, log, on_lis
     qc_nos = {str(r["no"]) for r in requests if r.get("qc")}
     if qc_nos and not cancelled():      # Elder Health Theory's quality check (elder_art.check, pixels only): redrawn once in stronger wording; the first picture is kept unless the new one is better
         from . import elder_art as EA, theme as T
-        if T.THEME == "slate": from . import slate as SL; check, stronger = SL.picture_problems, SL.stronger      # Slate: full bleed, no black border, a clean wall side, the right accent colour
+        if T.THEME == "slate": from . import slate as SL; check, stronger = SL.picture_problems, SL.stronger
+        elif T.THEME == "diorama": from . import diorama as DI; check, stronger = DI.picture_problems, DI.stronger      # Gym Diorama: full bleed, a clean #16191C void on the HUD side, the right accent      # Slate: full bleed, no black border, a clean wall side, the right accent colour
         else: check, stronger = (lambda path, _prompt: EA.check(path)), EA.stronger
         redo = []
         for row in rows:

@@ -75,6 +75,13 @@ STALL_S = 300      # no new frame from any worker for this long: they are given 
 _STATE: dict = {}
 
 
+def encode_args() -> list:
+    """The stretch encode. Gym Diorama's master: CRF 16, preset slow, Lanczos colour conversion (its spec); every other theme keeps its fast CRF 17."""
+    from . import theme as T
+    if T.THEME == "diorama": return ["-sws_flags", "lanczos+accurate_rnd+full_chroma_int", "-c:v", "libx264", "-preset", "slow", "-crf", "16"]
+    return ["-c:v", "libx264", "-preset", "veryfast", "-crf", "17"]
+
+
 def draw_chunk(state_path: str, a: int, b: int, out_path: str, prog_path: str, stop_path: str, ff: str) -> str:
     """In a worker (or here, for a retry): frames a..b-1 into a video-only mp4 at out_path; progress (frames done) in prog_path."""
     from . import draw as D, engine as E, theme as T
@@ -84,8 +91,7 @@ def draw_chunk(state_path: str, a: int, b: int, out_path: str, prog_path: str, s
         _STATE.clear(); _STATE.update(st, path=state_path, ctx=D.Ctx(st["W"], st["H"]))
     st = _STATE; W, H = st["W"], st["H"]
     part = out_path + ".part"
-    cmd = [ff, "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(T.FPS), "-i", "-",
-           "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", "-threads", "2", "-f", "mp4", part]
+    cmd = [ff, "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(T.FPS), "-i", "-"] + encode_args() + ["-pix_fmt", "yuv420p", "-threads", "2", "-f", "mp4", part]
     with open(out_path + ".log", "wb") as errf:
         proc = _popen(cmd, stdin=subprocess.PIPE, stderr=errf)
         try:

@@ -80,6 +80,9 @@ def cues(scenes: List[dict]) -> List[dict]:
     if T.THEME == "slate":
         from . import slate as SL
         return SL.cues(scenes)
+    if T.THEME == "diorama":
+        from . import diorama as DI
+        return DI.cues(scenes)
     out: List[dict] = []; chapter_at = {float(sc["start"]) for sc in scenes if sc.get("chapter_card")}
     for e in C.events(scenes):
         if e["type"] == "primary": out.append({"t": e["t"], "sfx": "fast_whoosh" if e["t"] in chapter_at else "soft_transition", "source": e["what"]})

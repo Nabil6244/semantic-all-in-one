@@ -93,6 +93,14 @@ EXTRA_BLURBS[SLATE] = ("Biomechanics and strength explainers as hand-inked graph
                        "checklists and wrong / right splits in the empty side of the picture, brick red for errors and sage teal for correct form. Checked before it renders. No 3D.")
 EXTRA_CARDS[SLATE] = ("\u25A7", "Inked biomechanics on a slate wall", "Voiceover + a scenes CSV", "Biomechanics, strength, sports science")
 
+# Gym Diorama: the Rep Theory page with its own planner, checks and drawing (reptheory/diorama.py): Fern / Hoog matte 3D gym dioramas, HUD telemetry, journal receipts
+GYM_DIORAMA = "Gym Diorama"
+BUILT_ON[GYM_DIORAMA] = "Rep Theory"
+GROUPS = tuple((title, tuple(x for n in names for x in ((n, GYM_DIORAMA) if n == SLATE else (n,)))) for title, names in GROUPS)
+EXTRA_BLURBS[GYM_DIORAMA] = ("Lifting and biomechanics explainers as matte 3D gym dioramas with faceless plaster mannequins in a charcoal studio void: headlines, ring gauges, load meters, "
+                             "protocol cards, wrong / fix splits and printed journal receipts for every cited study. Shot scales rotate every beat; checked before it renders; 1080p30 CRF 16.")
+EXTRA_CARDS[GYM_DIORAMA] = ("\u25A3", "Matte 3D gym dioramas with HUD telemetry", "Voiceover + a scenes CSV", "Lifting form, biomechanics, sports science")
+
 def with_extras(choices: Tuple[str, ...]) -> Tuple[str, ...]:
     """The app's choices plus the card-only styles, each right after the style it is built on."""
     out: List[str] = []
