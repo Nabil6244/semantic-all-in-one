@@ -414,8 +414,39 @@ def _make_flow_pictures(rows: List[Any], images_dir: Path, state_dir: Path, log=
     return len(made)
 
 
-FLOW_FIRST_SETTING = "war_flow_before_youtube"   # owner 2026-11-15: library -> Flow picture -> YouTube (YouTube only when Flow makes nothing)
+FLOW_FIRST_SETTING = "war_flow_before_youtube"   # off since 2026-12-29 (owner: "too much flow clips"): library -> DVIDS -> YouTube
 _SEARCH_NOISE = re.compile(r"\b(footage|video|videos|clip|clips|b-?roll|archival|stock|news|live|cinematic|real|authentic|raw)\b", re.I)
+
+
+FLOW_MAX_SETTING = "war_flow_max"
+FLOW_MAX = 2          # Flow scenes (pictures and clips together) one War video keeps; the rest are searched as real footage
+
+
+def real_first(scenes: List[dict], settings: Optional[dict], log=lambda m: None) -> List[dict]:
+    """The War scenes with real footage asked for instead of Flow (owner 2026-12-29). The first FLOW_MAX flow_image / flow_video scenes stay;
+    each other one becomes a stock_video row searching its plain subject (library, DVIDS, then stock), or a War graphic when its prompt names
+    nothing filmable. Only War calls this: other styles that share fetch_csv_footage keep their rows. Setting war_real_footage False: unchanged."""
+    from . import library as LIB
+
+    if not LIB.real_only(settings or {}):
+        return scenes
+    try:
+        keep = max(0, int((settings or {}).get(FLOW_MAX_SETTING, FLOW_MAX)))
+    except (TypeError, ValueError):
+        keep = FLOW_MAX
+    out, kept, real, graphics = [], 0, 0, 0
+    for sc in scenes:
+        if str(sc.get("asset_type") or "").strip().lower() in AI_TYPES + FLOW_IMAGE_TYPES:
+            if kept < keep:
+                kept += 1
+            else:
+                q = str(sc.get("stock") or "").strip() or stock_query_for(str(sc.get("prompt") or ""), str(sc.get("text") or ""))
+                sc = dict(sc, asset_type="stock_video" if q else "none", prompt=q)
+                real, graphics = real + bool(q), graphics + (not q)
+        out.append(sc)
+    if real or graphics:
+        log(f"Real footage first: {real} Flow scenes are searched as real footage, {graphics} use War graphics, {kept} stay Flow")
+    return out
 
 
 def flow_prompt_for(row: Any) -> str:
@@ -478,7 +509,7 @@ def fetch_csv_footage(scenes: List[dict], manager: Any, images_dir: Path, log=la
     directed = [r for r in rows if director and fetch and r.asset_type == "youtube_video" and str(r.scene_number) not in over
                 and str(r.scene_number) not in lib_nos | gfx_nos]
     flow_first: set = set()
-    if directed and (getattr(manager, "settings", None) or {}).get(FLOW_FIRST_SETTING, True):
+    if directed and (getattr(manager, "settings", None) or {}).get(FLOW_FIRST_SETTING, False):
         log(f"Flow pictures first: {len(directed)} YouTube scenes the library has no clip for (YouTube only where Flow makes nothing)")
         _make_flow_pictures(directed, Path(images_dir), state_dir, log, prompt_of=flow_prompt_for)
         flow_first = {str(r.scene_number) for r in directed if visual_bridge.records(images_dir, [r])}
@@ -644,7 +675,7 @@ def build(app, parent, *, row: int) -> None:
     cap.grid(row=1, column=0, columnspan=2, sticky="w", pady=(8, 0))
     ctk.CTkLabel(cap, text="Max AI clips per video", font=ctk.CTkFont(size=11)).grid(row=0, column=0, sticky="w")
     ctk.CTkEntry(cap, textvariable=app._war_ai_cap_var, width=52, height=26).grid(row=0, column=1, padx=(8, 8))
-    ctk.CTkLabel(cap, text=f"{AI_CREDITS_PER_CLIP} Flow credits each; only for CSV rows marked flow_video. You are asked before any are made.",
+    ctk.CTkLabel(cap, text=f"{AI_CREDITS_PER_CLIP} Flow credits each; a War video keeps at most 2 Flow scenes, the rest use real footage. You are asked before any are made.",
                  font=ctk.CTkFont(size=11), text_color=M._MUTED).grid(row=0, column=2, sticky="w")
     ctk.CTkLabel(go, text="Without footage in the scenes, a scene gets a map or card, or no visual.", font=ctk.CTkFont(size=11),
                  text_color=M._MUTED).grid(row=0, column=1, sticky="w")
@@ -812,6 +843,8 @@ def library_subjects_text(lib: Optional[Path] = None, limit: int = 160) -> str:
         clips = []
     count: "collections.Counter[str]" = collections.Counter()
     for c in clips:
+        if c.get("ai_generated"):
+            continue                       # never picked while real footage only is on: its words would promise a clip that is not there
         sub = re.sub(r"^ai_", "", str(c.get("subject") or "")).replace("_", " ").strip()
         if sub and sub not in ("symbolic", "stamp queue"):
             count[sub] += 1
@@ -1052,7 +1085,7 @@ def on_render_click(app) -> None:
         except Exception:
             pass
         try:
-            plan_ai = ai_plan(read_scenes_file(scenes_path, project_dir), images_dir, ai_cap)
+            plan_ai = ai_plan(real_first(read_scenes_file(scenes_path, project_dir), app._settings), images_dir, ai_cap)
         except Exception as exc:  # noqa: BLE001
             M.messagebox.showerror("Cannot start", f"The scenes file could not be read:\n{exc}")
             return
@@ -1128,6 +1161,7 @@ def on_render_click(app) -> None:
                 scenes, frac = scenes_csv.align_to_words(scenes, words, total)
                 log(f"{len(scenes)} scenes from the CSV, aligned to the voiceover: {scenes_csv.match_note(frac)}")
             if scenes is not None and images_dir is not None:
+                scenes = real_first(scenes, getattr(app, "_settings", None), log)
                 if media_only:
                     progress(0.0, "fetching the CSV's footage")
                 def listed(rows_: List[Any]) -> None:

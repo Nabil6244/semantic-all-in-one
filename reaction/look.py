@@ -21,7 +21,7 @@ WHITE = (255, 255, 255, 255)
 BLACK = (12, 12, 14, 255)
 ACCENT = (43, 59, 217, 255)          # clip frame border
 RADIUS = 28
-_MONEYISH = re.compile(r"(\$|\d|percent|%|k\b)", re.I)
+_MONEYISH = re.compile(r"(\$|£|€|\d|percent|%|k\b)", re.I)
 
 
 @lru_cache(maxsize=64)
@@ -79,16 +79,16 @@ def clip_border(box: Tuple[int, int, int, int], color=ACCENT, width: int = 5) ->
 
 
 # ---------------------------------------------------------------- pieces drawn onto a layer
-def draw_caption(im: Image.Image, words: List[str], y: int = 860, size: int = 64) -> None:
-    """3-5 words, big and outlined; money / numbers in yellow."""
+def draw_caption(im: Image.Image, words: List[str], y: int = 860, size: int = 64, cx: float = W / 2) -> None:
+    """3-5 words, big and outlined; money / numbers in yellow. cx: the middle of the clip it belongs to (kept on screen)."""
     d = ImageDraw.Draw(im)
     f = font(size)
     parts = [(w.upper(), YELLOW if _MONEYISH.search(w) else WHITE) for w in words]
     space = d.textlength(" ", font=f)
     total = sum(d.textlength(t, font=f) for t, _ in parts) + space * (len(parts) - 1)
     if total > W - 200:          # too wide: smaller
-        return draw_caption(im, words, y, int(size * (W - 200) / total))
-    x = (W - total) / 2
+        return draw_caption(im, words, y, int(size * (W - 200) / total), cx)
+    x = min(max(40, cx - total / 2), W - 40 - total)
     for t, col in parts:
         d.text((x, y), t, font=f, fill=col, stroke_width=7, stroke_fill=BLACK)
         x += d.textlength(t, font=f) + space
@@ -106,11 +106,12 @@ def draw_tag(im: Image.Image, text: str, xy=(60, 60), bg=RED, fg=WHITE, size: in
     return box[2], box[3]
 
 
-def draw_counter(im: Image.Image, label: str, value: int, flash: bool = False) -> None:
+def draw_counter(im: Image.Image, label: str, value: int, flash: bool = False,
+                 currency: str = "$") -> None:
     """Top-right running tally: small label over a big red number."""
     d = ImageDraw.Draw(im)
     fl, fv = font(26, "b"), font(58)
-    val = f"${value:,}"
+    val = f"{currency}{value:,}"
     w = max(d.textlength(label.upper(), font=fl), d.textlength(val, font=fv)) + 48
     x1, y0 = W - 60, 52
     box = (x1 - w, y0, x1, y0 + 124)
@@ -236,6 +237,12 @@ def draw_who(im: Image.Image, text: str, y: int = 60) -> None:
     draw_tag(im, text, xy=(60, y), bg=YELLOW, fg=BLACK, size=36)
 
 
+def draw_credit(im: Image.Image, text: str) -> None:
+    """Whose clip this is: small, bottom left, for as long as the clip plays."""
+    d = ImageDraw.Draw(im)
+    d.text((60, H - 74), text, font=font(30, "b"), fill=(255, 255, 255, 225), stroke_width=3, stroke_fill=BLACK)
+
+
 def draw_compare(im: Image.Image, label: str, a_label: str, a: str, b_label: str, b: str, delta: str = "",
                  scale: float = 1.0, side: str = "right") -> None:
     """Before -> after money card on the right of the clip: old value grey and struck, new value big red, the jump."""
@@ -267,7 +274,7 @@ def draw_compare(im: Image.Image, label: str, a_label: str, a: str, b_label: str
         d.text((cx + 15 * s, cy + 6 * s), delta, font=fd, fill=WHITE)
 
 
-def draw_fact(im: Image.Image, text: str, source: str = "", side: str = "left", scale: float = 1.0) -> None:
+def draw_fact(im: Image.Image, text: str, source: str = "", side: str = "left", scale: float = 1.0, badge: str = "FACT CHECK") -> None:
     """'FACT CHECK' context box beside the clip: the narrator's fact while the person keeps talking."""
     d = ImageDraw.Draw(im)
     s = scale
@@ -279,9 +286,9 @@ def draw_fact(im: Image.Image, text: str, source: str = "", side: str = "left", 
     y = (H - h) / 2
     _shadow(im, (x, y, x + w, y + h), 22, 20, 170)
     d.rounded_rectangle((x, y, x + w, y + h), 22, fill=(20, 22, 30, 240))
-    hw = d.textlength("FACT CHECK", font=fh) + 36 * s
+    hw = d.textlength(badge, font=fh) + 36 * s
     d.rounded_rectangle((x + 30 * s, y + 26 * s, x + 30 * s + hw, y + 70 * s), 10, fill=YELLOW)
-    d.text((x + 48 * s, y + 31 * s), "FACT CHECK", font=fh, fill=BLACK)
+    d.text((x + 48 * s, y + 31 * s), badge, font=fh, fill=BLACK)
     cy = y + 90 * s
     for l in lines:
         d.text((x + 34 * s, cy), l, font=ft, fill=WHITE)

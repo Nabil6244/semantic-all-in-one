@@ -33,7 +33,7 @@ class TableTest(unittest.TestCase):
         # start_ai_director, not autorun's button driver. Reddit Shorts takes a story (title + text) on its own page.
         not_automated = {"Motivation", "Game Launch", "Toon Tales", "Toy Vehicles", "Kids Stories", "Ocean Predators", "City Planning", "Geo Brief", "Small Print",
                          "AI Director", "Doodle Survival", "Money Desk", "Prep Desk UK", "Reddit Shorts",
-                         "Fed Case Files", "Payback Stories", "Home Countdown"}
+                         "Fed Case Files", "Payback Stories", "Home Countdown", "Reaction Compilation"}
         self.assertEqual({s["pick"] for s in J.STYLES.values()}, cards - not_automated)
         for k, s in J.STYLES.items():
             self.assertTrue((ROOT / s["csv_prompt"]).is_file(), k)
@@ -107,8 +107,8 @@ class BatchTest(unittest.TestCase):
             self.assertFalse((d / "jobs").exists())
             with mock.patch.object(MV.time, "sleep", lambda s: None), mock.patch("sys.stderr"), mock.patch("sys.stdout"):
                 real_follow = MV.follow
-                with mock.patch.object(MV, "follow", lambda job, proc, max_s=0, say=print: real_follow(job, proc, max_s=0.000001 if "hang" in job.read_text() else 0,
-                                                                                                         say=say)):
+                with mock.patch.object(MV, "follow", lambda job, proc, max_s=0, **kw: real_follow(
+                        job, proc, max_s=0.000001 if "hang" in job.read_text() else 0, **kw)):
                     code = MV.main(args + ["--skip-bad"])
             self.assertEqual(code, 1)
             res = json.loads(report.with_suffix(".json").read_text())["results"]

@@ -408,7 +408,7 @@ def list_voices() -> list:
         try:
             info = json.loads(meta.read_text(encoding="utf-8"))
             se = meta.parent / "se.pt"
-            if se.is_file():
+            if se.is_file() or (meta.parent / "sample.wav").is_file():   # a sample alone is enough for (MLX) Chatterbox
                 out.append((info.get("name") or meta.parent.name, str(se)))
         except (OSError, ValueError):
             continue
@@ -428,15 +428,17 @@ def check_sample(path: str, ffmpeg: str = "ffmpeg") -> tuple:
     return True, f"{sec:.0f} s of speech found{note}.", audio
 
 
-def make_voice(name: str, audio: np.ndarray, cloner: "Cloner", source: str = "", ffmpeg: str = "ffmpeg") -> str:
+def make_voice(name: str, audio: np.ndarray, cloner: "Optional[Cloner]", source: str = "", ffmpeg: str = "ffmpeg") -> str:
     """Save a cloned voice from checked sample audio; returns the embedding path. With the source recording given, a clean
-    ~20 s sample.wav is kept too, for Chatterbox (which reads the script straight in the voice)."""
+    ~20 s sample.wav is kept too, for Chatterbox (which reads the script straight in the voice). cloner None (MLX Chatterbox,
+    which needs only the sample): no OpenVoice fingerprint is made, so the voice works with Chatterbox only."""
     d = _voices_dir() / _slug(name)
     d.mkdir(parents=True, exist_ok=True)
     if source:
         from . import chatterbox_engine
         chatterbox_engine.save_reference(source, d / "sample.wav", ffmpeg)
-    cloner.save_embedding(audio, str(d / "se.pt"))
+    if cloner is not None:
+        cloner.save_embedding(audio, str(d / "se.pt"))
     (d / "voice.json").write_text(json.dumps({"name": name, "sample_seconds": round(audio.size / SR, 1)}), encoding="utf-8")
     return str(d / "se.pt")
 

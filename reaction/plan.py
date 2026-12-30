@@ -28,7 +28,7 @@ from reaction import bank, peaks, topics
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out" / "reaction"
 QUESTIONS = ["FAIR OR UNFAIR?", "WHO'S WRONG?", "WOULD YOU STAY?", "SHOULD THIS BE LEGAL?", "WHO PAYS?"]
-_MONEY = re.compile(r"\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|million)?|(\d[\d,]*)\s*(dollars|bucks|grand)", re.I)
+_MONEY = re.compile(r"[$£]\s?(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|million)?|(\d[\d,]*)\s*(dollars|bucks|grand|quid)", re.I)
 _LOSS = re.compile(r"\b(lost|lose|owe|owed|pay|paid|paying|charge|charged|fee|rent|bill|raised|increase|cost|"
                    r"debt|short|behind|took|spent|down)\b", re.I)
 
@@ -140,7 +140,7 @@ def draft(query: str, slug: str, n_clips: int = 36, niche: str = None, chapters:
     return p
 
 
-def build(spec_path: Path, slug: str = "", log=print) -> Path:
+def build(spec_path: Path, slug: str = "", log=print, out_dir: Path = None) -> Path:
     """Story-first plan: the spec is the story (written first), clips are placed into it.
 
     spec = {"slug", "title", "counter": false, "segments": [
@@ -152,7 +152,7 @@ def build(spec_path: Path, slug: str = "", log=print) -> Path:
     Window: the spec's start/end, else the review's, else the clip's whole story (peaks.story_window).
     A cold-open clip plays only its sharpest line."""
     from reaction import peaks
-    spec = json.loads(Path(spec_path).read_text())
+    spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
     slug = slug or spec.get("slug") or Path(spec_path).stem
     con = bank.db()
     chapters = [x for x in spec["segments"] if "chapter" in x]
@@ -183,14 +183,22 @@ def build(spec_path: Path, slug: str = "", log=print) -> Path:
             win["text"] = " ".join(str(w[0]) for w in words if win["start"] - 0.05 <= w[1] <= win["end"])
             seg = {"kind": "clip", "clip_id": r["id"], "path": r["path"], "handle": r["handle"],
                    "start": win["start"], "end": win["end"], "says": win["text"][:300]}
-            for k in ("who", "fact", "compare", "stat", "counter_add", "counter_at", "captions", "cold"):
+            for k in ("who", "fact", "compare", "stat", "counter_add", "counter_at", "captions", "cold", "fix", "tag"):
                 if k in x:
                     seg["cold_open" if k == "cold" else k] = x[k]
+            if spec.get("credits"):
+                seg["credit"] = True
             segs.append(seg)
-    d = OUT / slug
+    for s in segs:                                 # "bg": [clip id, start] -> the file that plays under this line
+        if s.get("bg"):
+            r = con.execute("SELECT path FROM clips WHERE id=?", (s["bg"][0],)).fetchone()
+            if not r:
+                raise SystemExit(f"background clip {s['bg'][0]} is not in the bank")
+            s["bg"] = [r["path"], float(s["bg"][1])]
+    d = Path(out_dir) if out_dir else OUT / slug
     d.mkdir(parents=True, exist_ok=True)
-    plan = {"slug": slug, "title": spec.get("title", ""), "voice": spec.get("voice", "en-US-AndrewNeural"),
-            "counter": bool(spec.get("counter", False)), "counter_label": spec.get("counter_label", "Money lost in this video"),
+    plan = {"slug": slug, "title": spec.get("title", ""), "voice": spec.get("voice", ""),      # empty: the host's own cloned voice
+            "currency": spec.get("currency", "$"), "counter": bool(spec.get("counter", False)), "counter_label": spec.get("counter_label", "Money lost in this video"),
             "music": spec.get("music", "dark_fog.opus"), "host": spec.get("host", "Tom"),
             "max_host_clips": int(spec.get("max_host_clips") or 0), "segments": segs}
     p = d / "plan.json"
@@ -213,7 +221,7 @@ def write_script(plan: Dict, path: Path) -> None:
         else:
             lines.append(f"[{i}] {k.upper()}: {s.get('say', '')}" +
                          (f"  [{s.get('question')} -> {s.get('verdict')}]" if k == "verdict" else ""))
-    path.write_text("\n".join(lines) + "\n")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main(argv=None) -> int:
@@ -229,7 +237,7 @@ def main(argv=None) -> int:
     elif a.cmd == "build":
         build(Path(a.spec), a.slug)
     else:
-        pl = json.loads(Path(a.plan).read_text())
+        pl = json.loads(Path(a.plan).read_text(encoding="utf-8"))
         write_script(pl, Path(a.plan).with_name("script.txt"))
     return 0
 

@@ -69,7 +69,7 @@ def search(queries: List[str], tags: List[str] = (), count: int = 30, method: st
     td.mkdir(parents=True, exist_ok=True)
     try:
         _gh("run", "download", str(run_id), "-R", REPO, "-n", "results", "-D", str(td))
-        data = json.loads((td / "results.json").read_text())
+        data = json.loads((td / "results.json").read_text(encoding="utf-8"))
     except (RuntimeError, FileNotFoundError) as exc:
         raise RuntimeError(f"search job {run_id} ({st['conclusion']}) left no results: {exc}")
     log(f"job {run_id}: {len(data.get('items', []))} videos, {len(data.get('errors', []))} errors")

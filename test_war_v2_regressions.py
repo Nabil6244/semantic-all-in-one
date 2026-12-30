@@ -102,12 +102,19 @@ class SparseMaps(Fixtures):
     def test_dark_tactical_map_becomes_the_coloured_look(self):
         lay = Layer("tac_map", 0, 6.5, {"theme": "tactical", "places": [{"name": "Bakhmut", "kind": "pin"}], "focus": [["Bakhmut"], ["Bakhmut"]], "focus_times": [0.0, 5.0],
                                        "close_steps": [False, True]})
-        self.assertTrue(D.layer_cover(lay, self.pf)["thin"])
+        self.assertFalse(D.layer_cover(lay, self.pf)["thin"])        # 2026-12-24: brighter land and terrain, this map now holds the screen itself
+        real = D.layer_cover
+        from unittest import mock
+
+        def dark(ly, plate):                                          # a map that does measure dark is still repaired
+            return {"thin": True, "min": 0.1} if (ly.params or {}).get("theme") == "tactical" else real(ly, plate)
+
         plan = _plan(layers=[lay])
-        c = _harden(plan, 6.5, plate=self.plate)
+        with mock.patch.object(D, "layer_cover", dark):
+            c = _harden(plan, 6.5, plate=self.plate)
         self.assertEqual(c.get("thin_maps_fixed"), 1, c)
         self.assertEqual(plan.layers[0].params["theme"], "political")
-        self.assertFalse(D.layer_cover(plan.layers[0], self.pf)["thin"])
+        self.assertFalse(real(plan.layers[0], self.pf)["thin"])
 
     def test_map_that_is_mostly_sea_gets_lighter_land(self):
         lay = Layer("tac_map", 0, 6.0, {"theme": "political", "fills": [{"iso3": "USA", "role": "gold"}], "focus": [[{"country": "United States"}]]})

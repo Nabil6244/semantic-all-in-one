@@ -55,6 +55,7 @@ from . import frontline as FL
 from . import map_events as ME
 from . import maps as MP
 from . import motion as M
+from . import relief as RL
 from . import stickers as ST
 from . import tokens as T
 from .. import look as L
@@ -441,6 +442,7 @@ _MOSAIC_MAX_W = 4800
 
 def clear_cache() -> None:
     _BASE.clear()
+    _RELIEF_OF.clear()
     _ANCH.clear()
 
 
@@ -544,7 +546,18 @@ def _build_mosaic(mv: MP.View, theme: str, fills: List[dict], grid: bool, look: 
         MP._graticule(ImageDraw.Draw(lay), mv, col, ss, lw)
         big = Image.alpha_composite(big, lay)
     img = (big.reduce(ss) if ss > 1 else big).convert("RGB")
-    return FX.shade_coast(img, SEA_P if pol else SEA_T, look)
+    import numpy as np
+
+    sea = SEA_P if pol else SEA_T
+    lit = FX.shade_coast(img, sea, look)
+    land = np.abs(np.asarray(img, dtype=np.int16) - np.array(sea, dtype=np.int16)).sum(axis=2) > 10
+    lit, _RELIEF["drawn"] = RL.shade(lit, mv, land, RELIEF_POL if pol else 1.0)
+    return lit
+
+
+RELIEF_POL = 0.62               # flat country colours keep their meaning: the ground under them is lit more gently
+_RELIEF_OF: Dict[int, bool] = {}                  # id(base map in memory) -> it carries terrain (for the credit line)
+_RELIEF: Dict[str, bool] = {"drawn": False}       # whether the last base map got its terrain (a plain one is not kept on disk)
 
 
 # ---- on-disk mosaic cache (2026-11-12 owner: faster renders) ----------------------------------------------------------------------
@@ -560,7 +573,7 @@ def _code_print() -> str:
         import inspect
 
         try:
-            src = inspect.getsource(_build_mosaic) + inspect.getsource(FX.shade_coast) + repr(sorted(FX._PAL.items())) + repr(POL_FILL)
+            src = inspect.getsource(_build_mosaic) + (inspect.getsource(RL) if RL.enabled() else '') + inspect.getsource(FX.shade_coast) + repr(sorted(FX._PAL.items())) + repr(POL_FILL)
         except Exception:  # noqa: BLE001
             src = "unknown"
         _CODE_PRINT = hashlib.sha1(src.encode("utf-8")).hexdigest()[:12]
@@ -629,16 +642,100 @@ def _mosaic(views: List[MP.View], theme: str, fills: List[dict], grid: bool, loo
         return hit
     disk = _disk_path(key)
     img = _disk_read(disk, (mv.w, mv.h))
+    lit = img is not None and RL.enabled()                # only a base map that got its terrain is kept on disk
     if img is None:
         img = _build_mosaic(mv, theme, fills, grid, look, ctx_fill)
-        _disk_write(disk, img)
+        lit = _RELIEF["drawn"]
+        if lit or not RL.enabled():         # made offline: drawn plain now, tried again next time
+            _disk_write(disk, img)
     _BASE[key] = (img, mv)
+    _RELIEF_OF[id(img)] = lit
     while len(_BASE) > 1 and (len(_BASE) > _BASE_MAX or sum(v[0].width * v[0].height * 3 for v in _BASE.values()) > _BASE_MAX_BYTES):
         _BASE.popitem(last=False)
     return img, mv
 
 
 _VIGS: Dict[Tuple[int, int], Image.Image] = {}
+
+# ---- the tilted camera -------------------------------------------------------------------------------------------------------------
+TILT = 0.34                     # how far the ground leans back at full tilt (0 = straight down)
+TILT_FIT = 0.90                 # the picture draws back a little, so what the flat frame held is still inside the tilted one
+TILT_IN = (0.2, 2.0)            # the camera tips over in this long after the map opens
+TILT_ROOM = 1.45                # the base map reaches this much wider than the flat frame: the far edge shows more ground
+
+
+class TiltView(MP.View):
+    """A map view seen from an angle. Every marker, route, border and mask asks the view where a place is, so all of them lie on the same
+    leaning ground; labels stay upright."""
+
+    def __init__(self, v: MP.View, k: float):
+        super().__init__(v.cx, v.cy, v.hw, v.w, v.h)
+        self.p = TILT * k
+        self.s = 1.0 + (TILT_FIT - 1.0) * k
+
+    def key(self) -> tuple:
+        return super().key() + ((round(self.p, 5),) if self.p else ())
+
+    def px(self, lon, ym, scale: float = 1.0):
+        import numpy as np
+
+        x, y = super().px(lon, ym, 1.0)
+        u, v = np.asarray(x) / self.w - 0.5, np.asarray(y) / self.h - 0.5
+        den = np.maximum(0.15, 1.0 - self.p * v)          # ground behind the camera stays far outside the frame
+        return (self.s * u / den + 0.5) * self.w * scale, (self.s * v / den + 0.5) * self.h * scale
+
+    def ground(self) -> Tuple[float, float, float, float]:
+        """The flat map rectangle that holds everything the tilted frame shows: half widths left / right, then above and below the centre."""
+        far, near = self.s - 0.5 * self.p, self.s + 0.5 * self.p
+        return 0.5 / far, 0.5 / far, 0.5 / far, 0.5 / near
+
+    def bounds(self) -> G.BBox:
+        l_, r_, up, dn = self.ground()
+        lon0 = math.degrees(self.cx) - self.lon_span * l_
+        return (lon0, G.unmerc(self.cy - 2 * self.hh * dn), lon0 + self.lon_span * (l_ + r_), G.unmerc(self.cy + 2 * self.hh * up))
+
+
+def _tilt_on(params: dict) -> bool:
+    return params.get("tilt", True) is not False and os.environ.get("VIDEOGEN_WAR_TILT", "1") != "0"
+
+
+def _tilted(view: MP.View, params: dict, t: float, entered: bool) -> MP.View:
+    """The view with the camera tipped over: eased in as the map opens, already leaning when the shot carries on from the map before."""
+    if not _tilt_on(params):
+        return view
+    k = 1.0 if entered else M.ease_in_out(M.ramp(t, TILT_IN[0], TILT_IN[1] - TILT_IN[0]))
+    return TiltView(view, k) if k > 0 else view
+
+
+def _warp(mosaic: Image.Image, box: Tuple[float, float, float, float], view: "TiltView") -> Image.Image:
+    """The leaning ground: `box` is the flat frame inside the mosaic (pixels, may reach past its edge)."""
+    x0, y0, x1, y1 = box
+    down = (x1 - x0) / W
+    if down > 1.4:                                        # a wide shot of a dense map: brought to screen density first, or it shimmers
+        l_, r_, up, dn = view.ground()
+        cx, cy, bw, bh = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
+        cut = (max(0, int(cx - bw * l_) - 2), max(0, int(cy - bh * up) - 2),
+               min(mosaic.width, int(cx + bw * r_) + 3), min(mosaic.height, int(cy + bh * dn) + 3))
+        f = 1.15 / down
+        size = (max(1, round((cut[2] - cut[0]) * f)), max(1, round((cut[3] - cut[1]) * f)))
+        fx, fy = size[0] / (cut[2] - cut[0]), size[1] / (cut[3] - cut[1])
+        mosaic = mosaic.resize(size, Image.LANCZOS, box=cut)
+        x0, x1, y0, y1 = (x0 - cut[0]) * fx, (x1 - cut[0]) * fx, (y0 - cut[1]) * fy, (y1 - cut[1]) * fy
+    bw, bh, cx, cy = x1 - x0, y1 - y0, (x0 + x1) / 2, (y0 + y1) / 2
+    d0, dy = view.s - 0.5 * view.p, view.p / H            # the divisor at the top edge, and what each row down adds
+    a = [bw / W, cx * dy, cx * d0 - 0.5 * bw, 0.0, bh / H + cy * dy, cy * d0 - 0.5 * bh, 0.0, dy]
+    return mosaic.transform((W, H), Image.PERSPECTIVE, [v / d0 for v in a], Image.BICUBIC, fillcolor=mosaic.getpixel((0, 0)))
+
+
+_HAZE: List[Image.Image] = []
+
+
+def _haze(img: Image.Image, k: float) -> Image.Image:
+    """Air over the far edge of the leaning ground."""
+    if not _HAZE:
+        _HAZE.append(Image.linear_gradient("L").transpose(Image.FLIP_TOP_BOTTOM).resize((W, H)).point(lambda v: int(max(0, v - 150) * 0.95)))
+    m = _HAZE[0] if k >= 1 else _HAZE[0].point(lambda v: int(v * k))
+    return Image.composite(Image.new(img.mode, img.size, (74, 92, 116, 255)), img, m)
 
 
 def _crop(mosaic: Image.Image, mv: MP.View, view: MP.View) -> Image.Image:
@@ -649,9 +746,12 @@ def _crop(mosaic: Image.Image, mv: MP.View, view: MP.View) -> Image.Image:
     sx = mw / (2 * mv.hw)
     sy = mh / (2 * mv.hh)
     box = (x0 * sx, y0 * sy, (x0 + 2 * view.hw) * sx, (y0 + 2 * view.hh) * sy)
-    box = (max(0.0, box[0]), max(0.0, box[1]), min(float(mw), box[2]), min(float(mh), box[3]))
-    down = (box[2] - box[0]) / W
-    img = mosaic.resize((W, H), Image.LANCZOS if down > 1.4 else Image.BILINEAR, box=box).convert("RGBA")
+    if isinstance(view, TiltView):
+        img = _haze(_warp(mosaic, box, view).convert("RGBA"), view.p / TILT)
+    else:
+        box = (max(0.0, box[0]), max(0.0, box[1]), min(float(mw), box[2]), min(float(mh), box[3]))
+        down = (box[2] - box[0]) / W
+        img = mosaic.resize((W, H), Image.LANCZOS if down > 1.4 else Image.BILINEAR, box=box).convert("RGBA")
     if (W, H) not in _VIGS:
         _VIGS[(W, H)] = MP._vignette((W, H), 0.5)
     return Image.composite(Image.new("RGBA", img.size, (0, 0, 0, 255)), img, _VIGS[(W, H)])
@@ -698,7 +798,7 @@ def _nice_km(target: float) -> int:
 def _scale_bar(img: Image.Image, view: MP.View) -> Tuple[int, int, int, int]:
     d = ImageDraw.Draw(img)
     lat = G.unmerc(view.cy)
-    km_per_px = (view.lon_span * 111.32 * math.cos(math.radians(lat))) / W
+    km_per_px = (view.lon_span * 111.32 * math.cos(math.radians(lat))) / W / getattr(view, "s", 1.0)      # true at the middle of a tilted map
     km = _nice_km(150 * km_per_px)
     px = int(km / km_per_px)
     f = T.font("bold", 14)
@@ -992,11 +1092,14 @@ def _render(params: dict, t: float, dur: float, extra_panel: Optional[dict] = No
     ft = params.get("focus_times") if g["steps"] and len(params.get("focus_times") or []) == len(views) else None
     view, _moving = _camera(views, t, max(dur, 0.1), ft)
     enter = _enter_view(params)
-    view = _cine(view, g, t, dur, enter)
-    info["view"] = view.key()
+    view = _tilted(_cine(view, g, t, dur, enter), params, t, enter is not None)
+    info["view"], info["tilt"] = view.key()[:5], getattr(view, "p", 0.0)
     fills = _fills(params, theme)
     late = [f for f in fills if float(f.get("start") or 0.0) > 0.0]       # these light up when named; the rest are in the base map
-    mosaic, mv = _mosaic(views + [_scaled(v, WIDE) for v in views] + ([enter] if enter is not None else []), theme, [f for f in fills if f not in late],
+    room = views + [_scaled(v, WIDE) for v in views] + ([enter] if enter is not None else [])
+    if _tilt_on(params):
+        room = room + [_scaled(v, TILT_ROOM) for v in room]
+    mosaic, mv = _mosaic(room, theme, [f for f in fills if f not in late],
                          params.get("graticule", True) is not False, look, bool(params.get("context_fill")))
     img = _crop(mosaic, mv, view)
     basecrop = img.copy()                                                  # the bare map, to test whether a label anchor really is open water
@@ -1194,7 +1297,7 @@ def _render(params: dict, t: float, dur: float, extra_panel: Optional[dict] = No
             sx, sy = view.pt(pl["lat"], pl["lon"])
             ME.draw_site(img, sx, sy, pl["site"], t - pl["start"])
     def view_at_time(tt: float) -> MP.View:
-        return _cine(_camera(views, tt, max(dur, 0.1), ft)[0], g, tt, dur, enter)
+        return _tilted(_cine(_camera(views, tt, max(dur, 0.1), ft)[0], g, tt, dur, enter), params, tt, enter is not None)
 
     _banner_and_inset(img, params, g, view, t, view_at_time, dur)       # map_events: count banner, round picture of the scene's own clip
     for iso, (fx, fy), fs in flag_marks:
@@ -1382,6 +1485,8 @@ def _render(params: dict, t: float, dur: float, extra_panel: Optional[dict] = No
             d.text((lx + 24, ly + i * 22 - 1), nm.upper(), font=fl2, fill=WHITE, stroke_width=2, stroke_fill=HALO)
     ft_ = T.font("regular", 12)
     src = FL.source_line(fl_info.get("current_spec") or fl_spec) if fl_info and fl_info.get("drawn") else "Map data: Natural Earth (public domain). Schematic."
+    if RL.enabled() and _RELIEF_OF.get(id(mosaic)):
+        src = "Terrain: Mapzen / Tilezen elevation (SRTM, GMTED, ETOPO).  " + src
     d.text((W - 24 - d.textlength(src, font=ft_), H - 22), src, font=ft_, fill=(150, 156, 166, 255), stroke_width=2, stroke_fill=HALO)
     img = Image.alpha_composite(Image.new("RGBA", img.size, (0, 0, 0, 255)), img)     # the card is opaque: boxes drawn with alpha settle on black
     return img, info

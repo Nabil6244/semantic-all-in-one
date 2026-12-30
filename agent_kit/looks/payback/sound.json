@@ -2,6 +2,7 @@
  "_about": "payback sound: a light sneaky bed, soft levelled effects. kit.join uses this whenever plan.json says look=payback.",
  "music": "sound/bed.opus",
  "music_db": -23,
+ "steady_mix": true,
  "sfx": {
   "whoosh": {
    "files": [

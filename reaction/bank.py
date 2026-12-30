@@ -11,18 +11,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional
 
-from reaction import peaks, topics
+from reaction import peaks, tools, topics
 
 ROOT = Path(__file__).resolve().parents[1]
-BANK = ROOT / "out" / "reaction_bank"
+BANK = tools.data_dir()
 CREATORS_FILE = Path(__file__).with_name("creators.json")
 LogFn = Callable[[str], None]
 
@@ -77,7 +79,7 @@ def clip_id(url: str) -> str:
 # ---------------------------------------------------------------- creators
 def load_creator_file() -> Dict[str, List[dict]]:
     if CREATORS_FILE.exists():
-        return json.loads(CREATORS_FILE.read_text())
+        return json.loads(CREATORS_FILE.read_text(encoding="utf-8"))
     return {}
 
 
@@ -100,12 +102,21 @@ def add_creator(con, handle: str, niche: str, platform: str = "tiktok", source: 
     return cur.rowcount
 
 
+_FILE_LOCK = threading.Lock()
+
+
 def save_creator_file(con) -> None:
     """Write the bank's creators back to reaction/creators.json, so new ones (seeded, found) survive a fresh bank."""
     out: Dict[str, List[dict]] = {}
     for r in con.execute("SELECT * FROM creators ORDER BY niche, handle"):
         out.setdefault(r["niche"], []).append({"platform": r["platform"], "handle": r["handle"], "source": r["source"]})
-    CREATORS_FILE.write_text(json.dumps(out, indent=1) + "\n")
+    # the installed app cannot write into itself: there the list is kept beside the bank
+    own = getattr(sys, "frozen", False) or os.environ.get("REACTION_BANK")
+    target = BANK / "creators.json" if own else CREATORS_FILE
+    with _FILE_LOCK:                 # clips arrive several at a time; a half-written list would lose every creator
+        tmp = target.with_suffix(".tmp")
+        tmp.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+        tmp.replace(target)
 
 
 # ---------------------------------------------------------------- downloading
@@ -118,6 +129,34 @@ def _ydl_opts(dest: Path, cookies_browser: Optional[str]) -> dict:
     return o
 
 
+_version = tools.version
+
+
+def _newer_cli() -> str:
+    """A yt-dlp program on this computer newer than the bundled library, or ''. TikTok changes its pages often, and
+    the library in the app's Python can be too old to read them."""
+    from yt_dlp.version import __version__ as lib
+    exe = tools.ytdlp()
+    return exe if exe and tools._FOUND.get("version", ()) > _version(lib) else ""
+
+
+def _cli_fetch(exe: str, url: str, dest: Path, cookies_browser: Optional[str]) -> dict:
+    """The library's two steps (read the info, then download) with the yt-dlp program. Too-long clips aren't fetched."""
+    base = [exe, "-q", "--no-warnings", "--no-playlist", "--socket-timeout", "30", "--retries", "3", "-f", FORMAT]
+    if cookies_browser:
+        base += ["--cookies-from-browser", cookies_browser]
+    r = subprocess.run(base + ["-J", url], capture_output=True, text=True, timeout=90)
+    if r.returncode or not r.stdout.strip():
+        raise RuntimeError((r.stderr or "no info").strip()[-250:])
+    info = json.loads(r.stdout)
+    if float(info.get("duration") or 0) <= MAX_CLIP_S:
+        r = subprocess.run(base + ["--merge-output-format", "mp4", "-o", str(dest / "%(id)s.%(ext)s"), url],
+                           capture_output=True, text=True, timeout=300)
+        if r.returncode:
+            raise RuntimeError(r.stderr.strip()[-250:])
+    return info
+
+
 def list_creator(handle: str, platform: str = "tiktok", limit: int = 15, log: LogFn = print) -> List[str]:
     """Newest video links on a creator's page (TikTok works; Instagram profile listing is broken in yt-dlp)."""
     import yt_dlp
@@ -125,6 +164,18 @@ def list_creator(handle: str, platform: str = "tiktok", limit: int = 15, log: Lo
         log(f"  {platform} profile listing isn't supported; add @{handle}'s links by hand or by browser search")
         return []
     url = f"https://www.tiktok.com/@{handle}"
+    exe = _newer_cli()
+    if exe:
+        try:
+            r = subprocess.run([exe, "-q", "--no-warnings", "--flat-playlist", "--playlist-end", str(limit),
+                                "--socket-timeout", "30", "--print", "url", url], capture_output=True, text=True, timeout=120)
+        except subprocess.SubprocessError as exc:
+            log(f"  @{handle}: listing failed ({str(exc)[:120]})")
+            return []
+        found = [u for u in r.stdout.split() if "/video/" in u]
+        if not found and r.returncode:
+            log(f"  @{handle}: listing failed ({r.stderr.strip()[-160:]})")
+        return found
     opts = {"extract_flat": True, "playlistend": limit, "quiet": True, "no_warnings": True, "socket_timeout": 30}
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
@@ -145,23 +196,29 @@ def download_clip(con, url: str, niche: str = "", handle: str = "", cookies_brow
     """Download one clip into the bank. Returns its id, or None when skipped / failed."""
     import yt_dlp
     cid = clip_id(url)
-    if con.execute("SELECT 1 FROM clips WHERE id=?", (cid,)).fetchone():
-        return None
+    if con.execute("SELECT 1 FROM clips WHERE id=? AND status<>'failed'", (cid,)).fetchone():
+        return None                    # a failed one has no file, so asking for it again tries again
     plat = platform_of(url)
     dest = BANK / "clips" / plat
     dest.mkdir(parents=True, exist_ok=True)
     if plat == "instagram" and not cookies_browser:
         cookies_browser = "chrome"     # Instagram serves reels only to a signed-in browser session
+    exe = _newer_cli() if plat == "tiktok" else ""
     try:
-        with yt_dlp.YoutubeDL(_ydl_opts(dest, cookies_browser)) as ydl:
-            info = ydl.extract_info(url, download=False) or {}
-            dur = float(info.get("duration") or 0)
-            if dur > MAX_CLIP_S:
-                con.execute("INSERT OR IGNORE INTO clips(id, platform, url, status, error, added) VALUES(?,?,?,?,?,?)",
-                            (cid, plat, url, "skipped", f"too long ({dur:.0f}s)", time.time()))
-                con.commit()
-                return None
-            info = ydl.process_ie_result(info, download=True)
+        if exe:
+            info = _cli_fetch(exe, url, dest, cookies_browser)
+        else:
+            with yt_dlp.YoutubeDL(_ydl_opts(dest, cookies_browser)) as ydl:
+                info = ydl.extract_info(url, download=False) or {}
+                if float(info.get("duration") or 0) <= MAX_CLIP_S:
+                    info = ydl.process_ie_result(info, download=True)
+        dur = float(info.get("duration") or 0)
+        if dur > MAX_CLIP_S:
+            con.execute("INSERT OR REPLACE INTO clips(id, platform, url, niche, status, error, added) "
+                        "VALUES(?,?,?,?,?,?,?)",
+                        (cid, plat, url, niche, "skipped", f"too long ({dur:.0f}s)", time.time()))
+            con.commit()
+            return None
     except Exception as exc:  # noqa: BLE001
         con.execute("INSERT OR REPLACE INTO clips(id, platform, url, niche, status, error, added) VALUES(?,?,?,?,?,?,?)",
                     (cid, plat, url, niche, "failed", str(exc)[:300], time.time()))
@@ -171,8 +228,10 @@ def download_clip(con, url: str, niche: str = "", handle: str = "", cookies_brow
     files = sorted(dest.glob(f"{info.get('id')}.*"), key=lambda p: p.stat().st_size, reverse=True)
     files = [p for p in files if p.suffix.lower() in (".mp4", ".mkv", ".webm", ".mov")]
     if not files:
-        log(f"  no file written for {url}")
+        log(f"  no video in {url} (a photo post, or taken down)")
         return None
+    m = re.search(r"tiktok\.com/@([^/?]+)/", url)
+    handle = handle or (m.group(1) if m else "")       # yt-dlp's uploader_id is a number now; credits need the @name
     caption = " ".join(x for x in [info.get("title") or "", info.get("description") or "",
                                    " ".join("#" + t for t in (info.get("tags") or []))] if x)
     con.execute("""INSERT OR REPLACE INTO clips(id, platform, url, handle, niche, caption, duration, upload_date, views,
@@ -182,16 +241,17 @@ def download_clip(con, url: str, niche: str = "", handle: str = "", cookies_brow
                  info.get("like_count") or 0, info.get("comment_count") or 0, info.get("width") or 0,
                  info.get("height") or 0, str(files[0]), "downloaded", time.time()))
     con.commit()
-    m = re.search(r"tiktok\.com/@([^/?]+)/", url)
     if m and niche and add_creator(con, m.group(1), niche, "tiktok", "link"):
         save_creator_file(con)     # every TikTok link we use makes its creator followed from now on
     return cid
 
 
-def pull(con, niche: Optional[str] = None, per_creator: int = 8, log: LogFn = print, cancel=None) -> int:
+def pull(con, niche: Optional[str] = None, per_creator: int = 8, log: LogFn = print, cancel=None,
+         max_creators: int = 0) -> int:
     """Newest videos of every TikTok creator (in one niche, or all). Returns how many clips were added."""
     sync_creators(con)
-    q = "SELECT * FROM creators WHERE platform='tiktok'" + (" AND niche=?" if niche else "") + " ORDER BY last_pull"
+    q = "SELECT * FROM creators WHERE platform='tiktok'" + (" AND niche=?" if niche else "") + " ORDER BY last_pull" + \
+        (f" LIMIT {int(max_creators)}" if max_creators else "")
     rows = con.execute(q, (niche,) if niche else ()).fetchall()
     added = 0
     for r in rows:
@@ -281,13 +341,19 @@ class NotEnglish(Exception):
     pass
 
 
+# Whisper hears a strong British accent as Welsh and writes nonsense Welsh; those clips are heard again as English
+_MISHEARD_ENGLISH = {"cy"}
+
+
 def transcribe(path: Path, log: LogFn = print) -> List[list]:
     cache = path.with_suffix(".words.json")
     if cache.exists():
-        data = json.loads(cache.read_text())
-        if isinstance(data, dict) and data.get("lang") not in ("", "en", None):
-            raise NotEnglish(data["lang"])
-        return data if isinstance(data, list) else data["words"]
+        data = json.loads(cache.read_text(encoding="utf-8"))
+        lang = data.get("lang") if isinstance(data, dict) else "en"
+        if lang not in _MISHEARD_ENGLISH:
+            if lang not in ("", "en", None):
+                raise NotEnglish(lang)
+            return data if isinstance(data, list) else data["words"]
     sys.path.insert(0, str(ROOT))
     import whisper_backend
     wav = _audio(path)
@@ -295,6 +361,10 @@ def transcribe(path: Path, log: LogFn = print) -> List[list]:
     segs, info = whisper_backend.transcribe(wav, "small", log=log, condition_on_previous_text=False, vad_filter=True)
     segs = list(segs)
     lang = str(getattr(info, "language", "") or "")
+    if lang in _MISHEARD_ENGLISH:
+        segs, _ = whisper_backend.transcribe(wav, "small", log=log, language="en", condition_on_previous_text=False,
+                                             vad_filter=True)
+        segs, lang = list(segs), "en"
     words = []
     for s in segs:
         for w in (getattr(s, "words", None) or []):
@@ -312,7 +382,7 @@ def transcribe(path: Path, log: LogFn = print) -> List[list]:
 _FIRST_PERSON = {"i", "i'm", "i've", "i'd", "i'll", "my", "me", "mine", "myself", "we", "our", "us"}
 
 
-def personal_check(words: List[list], width: int, height: int) -> str:
+def personal_check(words: List[list], width: int, height: int, niche: str = "") -> str:
     """'ready' for a real person telling their own story on a phone; 'not_personal' for explainers, news reads and
     faceless channels (they talk about 'people', rarely 'I / my'); 'landscape' for wide videos."""
     if width and height and width > height * 1.05:
@@ -320,13 +390,16 @@ def personal_check(words: List[list], width: int, height: int) -> str:
     toks = [re.sub(r"[^a-z']", "", str(w[0]).lower()) for w in words]
     toks = [t for t in toks if t]
     fp = sum(1 for t in toks if t in _FIRST_PERSON) / max(1, len(toks))
-    return "ready" if fp >= 0.035 else "not_personal"
+    need = 0.01 if niche in topics.PRICE_CHECK_NICHES else 0.035
+    return "ready" if fp >= need else "not_personal"
 
 
-def process(con, limit: int = 0, log: LogFn = print, cancel=None) -> int:
-    """Transcribe + tag + mark peaks for every downloaded clip not yet processed."""
+def process(con, limit: int = 0, log: LogFn = print, cancel=None, ids: Optional[List[str]] = None) -> int:
+    """Transcribe + tag + mark peaks for every downloaded clip not yet processed (or only for these ids)."""
     rows = con.execute("SELECT * FROM clips WHERE status='downloaded' ORDER BY added" +
                        (f" LIMIT {int(limit)}" if limit else "")).fetchall()
+    if ids is not None:
+        rows = [r for r in rows if r["id"] in set(ids)]
     done = 0
     for r in rows:
         if cancel and cancel():
@@ -350,7 +423,7 @@ def process(con, limit: int = 0, log: LogFn = print, cancel=None) -> int:
         wins = peaks.best_windows(words)
         status = "ready" if len(words) >= 12 else "no_speech"
         if status == "ready":
-            status = personal_check(words, r["width"] or 0, r["height"] or 0)
+            status = personal_check(words, r["width"] or 0, r["height"] or 0, niche)
         con.execute("UPDATE clips SET words=?, transcript=?, topics=?, peaks=?, peak_score=?, niche=?, status=? WHERE id=?",
                     (json.dumps(words), text, json.dumps(tags), json.dumps(wins), wins[0]["score"] if wins else 0,
                      niche, status, r["id"]))
@@ -424,7 +497,7 @@ def main(argv=None) -> int:
         if not a.no_process:
             print(f"{process(con)} processed")
     elif a.cmd == "add-links":
-        urls = Path(a.file).read_text().split()
+        urls = Path(a.file).read_text(encoding="utf-8").split()
         print(f"{add_links(con, urls, a.niche, a.cookies_browser)} new clips; {process(con)} processed")
     elif a.cmd == "add-creator":
         n = sum(add_creator(con, h, a.niche, a.platform) for h in a.handles)

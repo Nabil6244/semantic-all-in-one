@@ -34,9 +34,9 @@ class Queue(unittest.TestCase):
 
     def age(self):
         st = self.state()
-        st["job"]["beat"] = 0
+        next(iter(st["jobs"].values()))["beat"] = 0
         (self.base / "state.json").write_text(json.dumps(st))
-        for p in Path(st["job"]["dir"]).rglob("*"):
+        for p in Path(next(iter(st["jobs"].values()))["dir"]).rglob("*"):
             os.utime(p, (1, 1))
 
     def test_one_at_a_time_review_then_done_and_no_repeat(self):
@@ -49,7 +49,7 @@ class Queue(unittest.TestCase):
         bad = Path(self.t.name) / "bad.mp4"
         bad.write_text("x")
         self.run_("finish", str(bad), ok=False)
-        job = Path(self.state()["job"]["dir"])
+        job = Path(next(iter(self.state()["jobs"].values()))["dir"])
         film = self.video()
         self.assertIn("REVIEW", self.run_("finish", str(film)))
         self.assertTrue((self.review / "film.mp4").exists())
@@ -63,6 +63,41 @@ class Queue(unittest.TestCase):
         self.brief("a again.md", "one")
         self.assertIn("EMPTY", self.run_("next"))
         self.assertIn("already made", (self.root / "problem" / "a again - NOTE.txt").read_text())
+
+    def test_voiceover_goes_with_its_brief(self):
+        self.run_("review", "off")
+        self.brief("Gym Ep1 brief.md", "Claude Code Production Master")
+        self.brief("Sea Ep2.md", "a sea video")
+        (self.root / "inbox" / "gym_ep1_voiceover.mp3").write_bytes(b"ID3 audio")
+        out = self.run_("next")
+        self.assertTrue(out.startswith("START"), out)
+        info = json.loads(out.split("\n", 1)[1])
+        self.assertEqual(info["original_name"], "Gym Ep1 brief.md")       # the older brief; its voiceover matched by name
+        self.assertEqual([Path(v).name for v in info["voiceover"]], ["gym_ep1_voiceover.mp3"])
+        self.assertTrue(Path(info["voiceover"][0]).read_bytes() == b"ID3 audio")
+        self.assertIn("IS the narration", info["voiceover_rule"])
+        self.assertFalse((self.root / "inbox" / "gym_ep1_voiceover.mp3").exists())
+        self.assertTrue((self.root / "working" / "gym_ep1_voiceover.mp3").exists())
+        self.assertIn("DONE", self.run_("finish", str(self.video())))
+        self.assertTrue((self.root / "made" / "gym_ep1_voiceover.mp3").exists())
+        info = json.loads(self.run_("next").split("\n", 1)[1])
+        self.assertEqual((info["original_name"], info["voiceover"]), ("Sea Ep2.md", []))
+        self.assertIn("No voiceover", info["voiceover_rule"])
+
+    def test_gym_brief_waits_for_its_voiceover(self):
+        self.brief("Gym Ep2.md", "flow_image prompts")
+        self.assertIn("EMPTY", self.run_("next"))                         # no voiceover yet: wait for it
+        self.env["HASEEB_WAIT_GYM"] = "0"
+        out = self.run_("next")                                           # waited long enough: made with its own voice
+        self.assertTrue(out.startswith("START"), out)
+        self.assertEqual(json.loads(out.split("\n", 1)[1])["voiceover"], [])
+
+    def test_only_brief_takes_any_voiceover_and_unsynced_audio_waits(self):
+        self.brief("Gym Ep3.md", "Production Master")
+        (self.root / "inbox" / "take 2.wav").write_bytes(b"RIFF")
+        self.assertIn("EMPTY", self.run_("next", settle=60))              # still syncing
+        info = json.loads(self.run_("next").split("\n", 1)[1])
+        self.assertEqual([Path(v).name for v in info["voiceover"]], ["take 2.wav"])
 
     def test_dead_run_resumes_once_then_problem(self):
         self.brief("a.md", "one")
@@ -91,7 +126,7 @@ class Queue(unittest.TestCase):
         self.run_("review", "off")
         self.brief("a.md", "one")
         self.run_("next")
-        job = Path(self.state()["job"]["dir"])
+        job = Path(next(iter(self.state()["jobs"].values()))["dir"])
         (job / "clips").mkdir()
         film = self.video().rename(job / "film.mp4")
         (job / "clips" / "c.mp4").write_text("x")

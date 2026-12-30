@@ -82,7 +82,8 @@
     "Zaporizhzhia",
     "Zaporozhye",
     "Запоріжжя",
-    "Запорожье"
+    "Запорожье",
+    "Zaporizhia"
    ],
    "lat": 47.84,
    "lon": 35.14,
@@ -1848,7 +1849,9 @@
    "id": "huliaipole",
    "name": "Huliaipole",
    "aliases": [
-    "Huliaipole"
+    "Huliaipole",
+    "Hulyaipole",
+    "Huliaypole"
    ],
    "lat": 47.66,
    "lon": 36.26,
@@ -2381,6 +2384,46 @@
    "type": "region",
    "region": "Russia",
    "approximate": true
+  },
+  {
+   "id": "dobropillia",
+   "name": "Dobropillia",
+   "aliases": [
+    "Dobropillia",
+    "Dobropillya"
+   ],
+   "lat": 48.46,
+   "lon": 37.09,
+   "type": "city",
+   "region": "Ukraine",
+   "approximate": false,
+   "note": "public coordinates rounded to ~0.01 degree"
+  },
+  {
+   "id": "borova",
+   "name": "Borova",
+   "aliases": [
+    "Borova"
+   ],
+   "lat": 49.38,
+   "lon": 37.62,
+   "type": "city",
+   "region": "Ukraine",
+   "approximate": false,
+   "note": "public coordinates rounded to ~0.01 degree"
+  },
+  {
+   "id": "mala-tokmachka",
+   "name": "Mala Tokmachka",
+   "aliases": [
+    "Mala Tokmachka"
+   ],
+   "lat": 47.53,
+   "lon": 35.89,
+   "type": "city",
+   "region": "Ukraine",
+   "approximate": false,
+   "note": "public coordinates rounded to ~0.01 degree"
   }
  ]
 }

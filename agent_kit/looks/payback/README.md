@@ -17,7 +17,7 @@ Never use the reference channel's hero (white ball head, orange backwards cap, g
 
 ## Every scene
 - **A new shot every 2-5 s.** plan.json needs `shot` (wide|medium|close|insert|top|low|card|cctv), `place`, `who` (the people
-  in it). Cut to a **close of whoever is speaking** (align prints the speaker of each sentence); a quick reaction shot of
+  in it), `mood`. Cut to a **close of whoever is speaking** (align prints the speaker of each sentence); a quick reaction shot of
   the other one after a hard line. Never the same shot of the same people twice in a row, never 3 cards in a row.
 - **Name the thing -> show the thing**: "a six-inch pipe" is a close insert of that pipe, not a man standing.
 - **V.stamp on facts**: 1-4 words, on the spoken word, yellow; `bad: true` (red) for a loss or a threat. About one scene in
@@ -60,9 +60,30 @@ window.renderAt = async (t) => {
 - **On top**: svg in `tags`: `V.stamp nameBar tag bubble cctv rain steam sparks`. html through `V.over(...)`: `V.dim() + V.paper({...})`,
   `V.receipt V.priceCards V.phone V.finalBill V.dayCard`. A card sits over the dimmed, blurred place it belongs to.
 
+## What must be right in every scene (checked: `check_plan`, then `audit_stills`; render_all refuses to start while a MUST FIX is open)
+1. **Cards are never empty.** Text and pictures are there when the card pops in; later words only add rows or a yellow line. A camera phone shows
+   the camera picture: `V.phone({ title: 'PORCH CAM', view: '<svg 444x250>', msgs })`. Homemade cards use `class="card"` so they are checked too.
+2. **Extras fit the moment.** `crowd(6, { role: 'linen', mood: 'disaster', at: [3, 2], seed: 2 })` inside cast(): roles guest, linen (white party), valet,
+   worker, police, neighbor; moods party, cheer, calm, annoyed, shocked, panic, filming, disaster, sneaky, working, sad. New `seed` = new people.
+   Never show the cheering set in a disaster, and never use guests as workers. Painted extras: one `"group": true` sheet per mood (`a_happy`, `a_shock`).
+3. **Faces fit the line.** plan.json gives every scene with people a `mood`: calm|funny|smug|tense|angry|disaster|sad|win. A line about someone who died is `sad`: calm,
+   sad or worried faces, no smile, no smirk, no wave. Paint the sad and worried faces the story needs (`stand_sad`, `mug_sad_talk`).
+4. **Things in front cover people.** cast() does this by itself with S: stand people at their real `at`, never inside a thing, never behind a truck. A driver is IN the
+   cab: `{ who, look, at: [0, 0], in: truck, elbow: true }` filmed from the side. `S.garage({ open: 0 })` hides the car inside; when the line says locked, the door is shut.
+5. **Ready parts at real size** (metres): `S.car({ kind: 'sedan|suv|van|pickup', color, text })`, `S.bigTruck({ kind: 'flatbed|claw|dump|garbage|tow|box' })` (a car on a flatbed:
+   `S.car({ parent: truck, x: -1.6, y: truck.deck })`), `S.garage deck ladder flowers gravel cone velvetRope freezer`. Black paint is drawn as charcoal by itself. Use
+   round shapes for plants and stones, never cones or spikes.
+6. **A bill stays up while it is read.** One card scene (`"shot": "card", "hero": true`, up to 18 s, a hook per row) from the first amount to the total:
+   `V.finalBill({ title, rows, total, ...V.rowsSaid(t, rows, total) })`, or two sides: `V.splitBill({ left: {...}, right: {...} })`. Each row lights up on its own amount.
+   A card asked for in the script (`[SPLIT-SCREEN RECEIPT]`) is never skipped.
+7. **Hard words.** `@say` ... `@end` at the top of the script (`Vale = vail`) changes only what the voice reads, never the captions. Prices, times, HOA, GPS, 4K, G-Wagon, § are done.
+
 ## Script and voices
 `Name: line` gives a line to a person; a line without a name is the narrator (the hero). Voices are free and different per
-person; `@cast ... @end` at the top picks them (`Preston = roger, rate +6%`). `[DAY 1]` in square brackets is never spoken. Write
+person; `@cast ... @end` at the top picks them (`Preston = roger, rate +6%`). A voice is a name from `agent_kit/voices.py`, a voice
+saved in the Voiceover tab, or an audio file (10-20 s of one person, with permission). They are read by Chatterbox on this computer
+(natural acting); without it, by the flatter online voices. `[laugh] [chuckle] [sigh] [gasp] [groan]` inside a line are acted.
+Never level a voice line by line with loudnorm: one steady gain per person. `[DAY 1]` in square brackets is never spoken. Write
 prices as digits ($412). Officials, companies, laws and people are invented: never use a real person, and say in the video's
 description that it is a fictional story and not legal advice.
 
@@ -82,3 +103,7 @@ Flow paints each person as pose sheets, four poses in one picture, so the face a
 Mouths switch between the pose and its `_talk` twin on that person's own words; walk = `walk_a`, `walk_b`, `walk_c`. A pose nobody painted
 falls back to the closest painted one. Painted sheets are kept in `<project>/cast/` and never painted twice. If Flow is busy with another
 job, nothing is sent. Never copy a character from a real channel or show.
+
+**Steady picture (owner's rule, 2026-12-24).** Never zoom, bump or shake the whole picture on a word: one slow 3D camera
+move per shot is the only camera motion. Talking moves the mouth, not the body. Bring energy with cuts, stamps, new poses
+and the lit caption word. The still check refuses a scene that transforms the page body.

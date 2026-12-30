@@ -263,12 +263,12 @@ def test_scheduled_upload_sets_publish_at(env, monkeypatch):
     assert st["privacyStatus"] == "private" and st["publishAt"].endswith(":00Z")
     rec = json.loads(next((ch / "uploaded").glob("*.json")).read_text())
     assert rec["publish_at"] and rec["privacy"].startswith("scheduled")
-    _ready(root, ch, video)                                                 # the next video takes the next day's slot
+    _ready(root, ch, video, again=True)                                     # the next video takes the next day's slot
     U.Watcher(root, say=lambda m: None, local=local).cycle()
     assert yt.bodies[1]["status"]["publishAt"] != st["publishAt"]
 
 
-def test_public_and_unaudited_project_note(env, monkeypatch):
+def test_public_kept_private_is_noted(env, monkeypatch):
     root, ch, local, video = env
     yt = FakeYouTube(audited=False)
     monkeypatch.setattr(U, "_request", yt)
@@ -277,7 +277,7 @@ def test_public_and_unaudited_project_note(env, monkeypatch):
     U.Watcher(root, say=lambda m: None, local=local).cycle()
     assert yt.bodies[0]["status"]["privacyStatus"] == "public"
     rec = json.loads(next((ch / "uploaded").glob("*.json")).read_text())
-    assert rec["privacy"] == "private" and any("audit" in n for n in rec["notes"])
+    assert rec["privacy"] == "private" and any("PRIVATE" in n for n in rec["notes"])
 
 
 def test_own_publish_time_from_enqueue(env, monkeypatch):
@@ -288,3 +288,187 @@ def test_own_publish_time_from_enqueue(env, monkeypatch):
     _ready(root, ch, video, publish_at="2030-01-02 20:00")
     U.Watcher(root, say=lambda m: None, local=local).cycle()
     assert yt.bodies[0]["status"]["publishAt"] == "2030-01-02T16:00:00Z"
+
+
+# ---------------------------------------------------------------- the two connections, and never twice
+
+def _run(root, local):
+    log = []
+    w = U.Watcher(root, say=log.append, local=local)
+    return w.cycle(), "\n".join(log), w
+
+
+def _proxy_server(kind, password="pw"):
+    """A tiny local SOCKS5 or HTTP proxy that answers 'hello' itself. Returns (port, targets asked for)."""
+    import base64
+    import socket
+    import threading
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(5)
+    asked = []
+
+    def serve():
+        while True:
+            try:
+                c, _ = srv.accept()
+            except OSError:
+                return
+            with c:
+                if kind == "http":
+                    head = b""
+                    while b"\r\n\r\n" not in head:
+                        head += c.recv(1024)
+                    if base64.b64encode(b"me:" + password.encode()) not in head:
+                        c.sendall(b"HTTP/1.1 407 Auth\r\n\r\n")
+                        continue
+                    asked.append(head.split()[1].decode())
+                    c.sendall(b"HTTP/1.1 200 OK\r\n\r\nhello")
+                else:
+                    c.recv(3)
+                    c.sendall(b"\x05\x02")
+                    good = c.recv(100) == b"\x01\x02me" + bytes([len(password)]) + password.encode()
+                    c.sendall(b"\x01\x00" if good else b"\x01\x01")
+                    if not good:
+                        continue
+                    req = c.recv(300)
+                    asked.append(req[5:5 + req[4]].decode() + ":" + str(int.from_bytes(req[-2:], "big")))
+                    c.sendall(b"\x05\x00\x00\x01\x00\x00\x00\x00\x00\x00hello")
+
+    threading.Thread(target=serve, daemon=True).start()
+    return srv, asked
+
+
+@pytest.mark.parametrize("kind,connect", [("http", U._http_proxy_socket), ("socks5", U._socks5_socket)])
+def test_proxy_tunnel_and_wrong_password(kind, connect):
+    srv, asked = _proxy_server(kind)
+    port = srv.getsockname()[1]
+    s = connect(U.parse_proxy(f"{kind}://me:pw@127.0.0.1:{port}"), "www.googleapis.com", 443, 5)
+    assert s.recv(5) == b"hello" and asked == ["www.googleapis.com:443"]     # the proxy looks the name up; nothing after it is lost
+    s.close()
+    with pytest.raises(OSError, match="password is wrong"):
+        connect(U.parse_proxy(f"{kind}://me:no@127.0.0.1:{port}"), "www.googleapis.com", 443, 5)
+    srv.close()
+
+
+def test_proxy_addresses_and_no_password_in_errors():
+    assert U.parse_proxy("1.2.3.4:1080:me:pw") == U.parse_proxy("socks5://me:pw@1.2.3.4:1080")
+    assert U.parse_proxy("http://1.2.3.4:80:me:pw")["scheme"] == "http"
+    for bad in ("me:SECRET@1.2.3.4", "ftp://me:SECRET@h:1", "socks5://me:SECRET@h:99999", "h:abc:me:SECRET"):
+        with pytest.raises(U.UploadError) as e:
+            U.parse_proxy(bad)
+        assert "SECRET" not in str(e.value) and not e.value.permanent
+
+
+def test_dead_or_missing_proxy_never_uses_own_ip(env, monkeypatch):
+    root, ch, local, video = env
+    direct = []
+
+    def net(method, url, headers=None, body=None, timeout=120, proxy=""):
+        if not proxy:
+            direct.append(url)
+        raise OSError("refused")
+
+    monkeypatch.setattr(U, "_request", net)
+    _ready(root, ch, video)
+    _set(ch, connection="proxy", proxy="socks5://me:SECRET@127.0.0.1:9")
+    counts, log, _ = _run(root, local)
+    assert counts["uploaded"] == counts["failed"] == 0 and "proxy is not working" in log and "SECRET" not in log
+    _set(ch, proxy="")
+    assert "no proxy address" in _run(root, local)[1]
+    good = (ch / "channel.json").read_text()
+    (ch / "channel.json").write_text(good[:40])                              # half synced
+    assert "cannot be read" in _run(root, local)[1]
+    assert not direct and len(list((ch / "ready").glob("*.json"))) == 1
+
+
+def test_proxy_upload_sends_everything_through_it(env, monkeypatch):
+    root, ch, local, video = env
+    yt, used = FakeYouTube(), []
+
+    def net(method, url, headers=None, body=None, timeout=120, proxy=""):
+        used.append(proxy)
+        return (200, {}, b"9.9.9.9") if "ipify" in url else yt(method, url, headers, body, timeout)
+
+    monkeypatch.setattr(U, "_request", net)
+    _ready(root, ch, video)
+    _set(ch, connection="proxy", proxy="http://me:pw@h:80")
+    assert _run(root, local)[0]["uploaded"] == 1
+    assert set(used) == {"http://me:pw@h:80"}
+    assert json.loads(next((ch / "uploaded").glob("*.json")).read_text())["uploaded_ip"] == "9.9.9.9"
+    used.clear()
+    _set(ch, connection="direct")                                            # the address stays saved, but is not used
+    _ready(root, ch, video, again=True)
+    yt.received = 0
+    assert _run(root, local)[0]["uploaded"] == 1 and set(used) == {""}
+
+
+def test_cut_off_after_upload_is_not_uploaded_again(env, monkeypatch):
+    root, ch, local, video = env
+    yt = FakeYouTube()
+    monkeypatch.setattr(U, "_request", yt)
+    _ready(root, ch, video)
+    real = U.Watcher.done
+
+    def locked(*a, **k):
+        raise OSError("file in use")
+
+    monkeypatch.setattr(U.Watcher, "done", locked)
+    assert _run(root, local)[0]["uploaded"] == 0
+    monkeypatch.setattr(U.Watcher, "done", real)
+    assert _run(root, local)[0]["uploaded"] == 1                             # a new watcher, as after a restart
+    assert len(yt.bodies) == 1 and not list((ch / "ready").iterdir())
+
+
+def test_same_film_is_not_queued_twice(env):
+    root, ch, local, video = env
+    U.enqueue(root, "Food Files", video, "A")
+    with pytest.raises(U.DuplicateError):
+        U.enqueue(root, "Food Files", video, "B")
+    U.enqueue(root, "Food Files", video, "B", again=True)
+
+
+def test_only_one_computer_uploads(env, monkeypatch):
+    root, ch, local, video = env
+    yt = FakeYouTube()
+    monkeypatch.setattr(U, "_request", yt)
+    _ready(root, ch, video)
+    U.write_json(root / "_control" / "uploader.json", {"id": "other", "computer": "UAE"})
+    counts, log, _ = _run(root, local)
+    assert not yt.calls and "UAE" in log and not (root / "_status" / "status.json").exists()
+    U.take_over(root)
+    assert _run(root, local)[0]["uploaded"] == 1
+
+
+def test_channel_limit_does_not_stop_other_channels(env, monkeypatch):
+    root, ch, local, video = env
+
+    def limit(method, url, headers=None, body=None, timeout=120):
+        return 400, {}, json.dumps({"error": {"errors": [{"reason": "uploadLimitExceeded"}]}}).encode()
+
+    monkeypatch.setattr(U, "_request", limit)
+    _ready(root, ch, video)
+    _, _, w = _run(root, local)
+    assert w.state["channel_until"]["Food Files"] > time.time()
+    assert not w.quota_blocked(str(root / "client_secret.json")) and len(list((ch / "ready").glob("*.json"))) == 1
+
+
+def test_wrong_channel_sign_in_and_check(env, monkeypatch):
+    root, ch, local, video = env
+    yt = FakeYouTube()
+    monkeypatch.setattr(U, "_request", lambda m, u, *a, **k: (200, {}, b"8.8.8.8") if "ipify" in u else yt(m, u, *a, **k))
+    two = U.add_channel(root, "Second")
+    U.write_json(ch / ".token.json", {"refresh_token": "RT", "channel_id": "UC1"})
+    info = U.finish_login(root, "Second", "http://127.0.0.1/?state=s&code=c", "http://127.0.0.1", "s", "v")
+    assert "Food Files" in info["warning"]
+    res = U.check_channel(root, two)
+    assert (True, "direct, this computer's IP: 8.8.8.8") in res and any(not ok and "same YouTube" in t for ok, t in res)
+
+
+def test_watch_stops_when_asked(env, monkeypatch):
+    root, ch, local, video = env
+    monkeypatch.setattr(U, "LOCK_PORT", 0)
+    monkeypatch.setattr(U, "keep_awake", lambda: None)
+    monkeypatch.setattr(U.time, "sleep", lambda s: U.stop_file().touch())
+    assert U.watch(root, say=lambda m: None) == 0
+    assert json.loads((root / "_status" / "status.json").read_text())["state"] == "stopped"

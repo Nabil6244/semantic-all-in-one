@@ -92,7 +92,9 @@ class RuleTest(unittest.TestCase):
         r = N.read("ISW reported that Russian forces kept attacking near Lyman, Borova, Hulyaipole and Dobropillya.")
         names = {p.name for p in r.places}
         self.assertTrue({"Lyman", "Borova", "Hulyaipole", "Dobropillya"} <= names)
-        self.assertEqual({p.kind for p in r.places if p.name == "Borova"}, {"unresolved"})
+        self.assertEqual({p.kind for p in r.places if p.name == "Borova"}, {"city"})          # in places.json since 2026-12-24
+        r2 = N.read("ISW reported that Russian forces kept attacking near Lyman, Testivka and Borova.")
+        self.assertEqual({p.kind for p in r2.places if p.name == "Testivka"}, {"unresolved"})
         self.assertIn("Dobropillia", r.key_terms)          # transliteration twin
 
     def test_movement_by_rail(self):

@@ -36,6 +36,10 @@ DIR_SETTING = "war_library_dir"
 ENV_DIR = "WAR_LIBRARY_DIR"
 LIVE_SETTING = "war_live_searches"   # rows per video that may still go to YouTube / Flow / stock; -1 = every row the library lacks
 LIVE_DEFAULT = 10
+# Owner 2026-12-29: "we are adding too much flow clips, on the other hand they are using raw clips". Real footage only: AI clips of the library
+# (302 of 497) are never picked, and what the library lacks is searched live even when war_live_searches was set to 0.
+REAL_SETTING = "war_real_footage"
+REAL_LIVE_MIN = 20
 REPORT = "war_library_report.json"
 METHOD = "war_library"
 MAX_USES = 2              # one source video in one film (render 050: one road clip on 3 unrelated lines, one Kremlin clip on 5)
@@ -72,6 +76,17 @@ def live_cap(settings: Optional[Dict[str, Any]]) -> Optional[int]:
     return None if n < 0 else n
 
 
+def real_only(settings: Optional[Dict[str, Any]]) -> bool:
+    """Real footage only (default on). settings None = a tool or test without the app's settings: the library as it is."""
+    return settings is not None and bool(settings.get(REAL_SETTING, True))
+
+
+def real_live_cap(settings: Optional[Dict[str, Any]]) -> Optional[int]:
+    """live_cap, but never under REAL_LIVE_MIN while real footage only is on: with no AI filler, a row needs its search."""
+    n = live_cap(settings)
+    return n if n is None or not real_only(settings) else max(n, REAL_LIVE_MIN)
+
+
 def load(lib: Path) -> List[Dict[str, Any]]:
     """The index's clips whose file is on disk, in a fixed order (file name)."""
     try:
@@ -86,7 +101,9 @@ def load(lib: Path) -> List[Dict[str, Any]]:
 _ACTIONS = {"military", "war", "launch", "strike", "attack", "firing", "view", "combat", "sinking", "aftermath", "production", "repair"}   # what happens,
 #   not what is shown, and words every war clip carries: one of these in a clip's subject name is never enough alone (a drone
 #   launch is no rocket salvo, army vehicles are no military factory)
-_SAME = {"army": "military", "truck": "vehicle", "troop": "soldier", "rouble": "ruble", "cash": "money"}   # one word each
+_SAME = {"army": "military", "truck": "vehicle", "troop": "soldier", "rouble": "ruble", "cash": "money",
+         "force": "soldier", "infantry": "soldier", "serviceman": "soldier", "assault": "attack", "offensive": "attack"}   # one word each ('Russian
+#   forces advancing' asks for Russian soldiers: 2026-12-24, 13 of 20 rows of one film found nothing although the library had their clips)
 
 
 def _stem(w: str) -> str:
@@ -261,14 +278,16 @@ def live_rows(rows: Sequence[Any], clips: Sequence[Dict[str, Any]], views: Seque
 
 
 def plan(scenes: Sequence[Dict[str, Any]], rows: Sequence[Any], clips: Sequence[Dict[str, Any]],
-         held: Optional[Dict[str, str]] = None, cap: Optional[int] = None) -> Dict[str, Dict[str, Any]]:
+         held: Optional[Dict[str, str]] = None, cap: Optional[int] = None, search_used_up: bool = False) -> Dict[str, Dict[str, Any]]:
     """{scene no: {source: 'library', clip, score} | {source: 'graphics', subject, why} | {source: 'live'}} for the footage rows, in scene
     order. held: {scene no: library file} rows that keep a clip the user picked or an earlier live fetch (never changed here). cap: at most
-    this many rows go live (live_rows); the others take a clip of the same kind of thing (relaxed match) or the War graphics."""
+    this many rows go live (live_rows); the others take a clip of the same kind of thing (relaxed match) or the War graphics.
+    search_used_up: a row whose subject has no unused clip left is searched live too (within the cap) instead of becoming a graphic."""
     held = held or {}
     views = [_clip_view(c) for c in clips]
     terms_of, priority = narration_terms(scenes, rows)
     live = live_rows(rows, clips, views, cap, held, terms_of, priority)
+    searches = len(live)
     by_no = {str(sc.get("scene_no")): (i, sc) for i, sc in enumerate(scenes)}
     uses: Dict[str, List[Tuple[float, int]]] = {}       # per SOURCE video: two clips cut from one upload are one source
     out: Dict[str, Dict[str, Any]] = {}
@@ -322,6 +341,10 @@ def plan(scenes: Sequence[Dict[str, Any]], rows: Sequence[Any], clips: Sequence[
             free = free_of(more, False)
             if free:
                 cands, relaxed = more, True
+        if not free and search_used_up and (cap is None or searches < cap):
+            searches += 1
+            out[no] = {"source": "live"}
+            continue
         if not free:
             subj = str(clips[cands[0][2]].get("subject") or "")
             out[no] = {"source": "graphics", "subject": subj, "why": f"library subject '{subj}' has no unused clip left for this scene"}
@@ -573,6 +596,8 @@ def apply(scenes: Sequence[Dict[str, Any]], rows: Sequence[Any], images_dir: Pat
     clips = load(lib)
     if not clips:
         return {}
+    if real_only(settings):
+        clips = [c for c in clips if not c.get("ai_generated")]
     clips = usable_clips(clips, lib, log=log)
     images_dir = Path(images_dir)
     images_dir.mkdir(parents=True, exist_ok=True)
@@ -585,7 +610,7 @@ def apply(scenes: Sequence[Dict[str, Any]], rows: Sequence[Any], images_dir: Pat
                 not mine and str(rec.get("status") or "").lower() == "complete" and Path(str(rec.get("local_path") or "")).is_file()):
             held[str(r.scene_number)] = ""
     clips = _dvids_first(rows, clips, held, lib, settings, log)
-    got = plan(scenes, rows, clips, held, cap=live_cap(settings))
+    got = plan(scenes, rows, clips, held, cap=real_live_cap(settings), search_used_up=real_only(settings))
     by_no = {str(r.scene_number): r for r in rows}
     for no, d in got.items():
         rec = man.get(no) or {}
@@ -650,7 +675,7 @@ def _dvids_first(rows: Sequence[Any], clips: List[Dict[str, Any]], held: Dict[st
     if not added:
         return clips
     log(f"War library: DVIDS added {added} clips")
-    return usable_clips(load(lib), lib, log=log)
+    return usable_clips([c for c in load(lib) if not (real_only(settings) and c.get("ai_generated"))], lib, log=log)
 
 
 # ------------------------------------------------------------------------------------------------ fallback before graphics -----------
@@ -706,7 +731,7 @@ def fallback(scenes: Sequence[Dict[str, Any]], rows: Sequence[Any], images_dir: 
     if not (settings or {}).get(FALLBACK_SETTING, True):
         return []
     lib = Path(lib) if lib else root(settings)
-    clips = usable_clips(load(lib), lib, log=log)
+    clips = usable_clips([c for c in load(lib) if not (real_only(settings) and c.get("ai_generated"))], lib, log=log)
     if not clips:
         return []
     images_dir = Path(images_dir)

@@ -3,11 +3,11 @@ You are preparing the footage plan for a war / geopolitics documentary. Read the
 HOW THIS EDITOR FILLS A SCENE (plan for it: it decides how fast and how rich the video is)
   1. The FOOTAGE LIBRARY: hundreds of reviewed war clips already on this computer, used at once with no search. A youtube_video or
      stock_video row whose prompt uses the library's words below is filled from it. This is the fastest and best source: use it first.
-  2. FLOW PICTURES (asset_type flow_image): a photorealistic still made for the scene and moved on screen (slow push / pan). For what no
-     library clip shows: inside a tank, a crew at a periscope, a command post at night, a burnt-out checkpoint, an empty village street.
+  2. LIVE SEARCH for what the library lacks: official military B-roll first (DVIDS: US and NATO aircraft, tanks, ships, air defence,
+     troops, airfields, repair crews), then YouTube and stock video. All of it is real, filmed footage.
   3. THE WAR GRAPHICS (asset_type none + a graphic): animated maps, front lines, routes, numbers, charts, equipment panels, timelines.
-  Live internet searches are slow and often switched off: never count on them. A row the library cannot fill and that is not flow_image
-  becomes a graphic.
+  THE LOOK IS RAW FOOTAGE: this style is judged on real clips. AI pictures (flow_image) are the exception: the editor keeps at most 2 per
+  video and searches real footage for the rest. A row no source can fill becomes a graphic.
 
 LIBRARY WORDS (subjects of the clips in the library, most clips first; build youtube_video / stock_video prompts from these):
 <<<LIBRARY SUBJECTS>>>
@@ -21,13 +21,12 @@ COLUMNS
 - asset_type: one of
     youtube_video   real news / archive / official footage of what the sentence describes. Filled from the library first.
     stock_video     generic real footage of one filmable subject (also filled from the library first)
-    flow_image      a photorealistic AI picture of the KIND of place, object or moment the sentence describes, for when no real clip
-                    would show it. Cheap and fast: use it freely, about one scene in four
+    flow_image      a photorealistic AI picture. LAST RESORT, at most 2 in the whole CSV, only for a moment no camera could have filmed
+                    and no graphic can show
     archive_video   historical film that exists on the Internet Archive (archive.org): newsreels and government film from before about 1970
                     (WWII, Korea, the early Cold War, Vietnam-era newsreels), e.g. Die Deutsche Wochenschau, Universal Newsreel, British Pathé,
                     Movietone, US Army Signal Corps, Soviet newsreels. For anything after about 1970, or any recent war, use youtube_video.
-    flow_video      an AI-generated moving shot. Costs many credits and takes long: at most one scene in fifteen, only for a moment a still
-                    cannot carry (a slow push toward a drone in the sky). Prefer flow_image.
+    flow_video      do not use.
     nasa_video      satellite or space imagery
     local           I will attach the file myself (leave prompt empty)
     none            no footage: the scene is a map, a statistic, a comparison, a quote card or a figure. The editor draws it from the narration.
@@ -122,26 +121,26 @@ COLUMNS
     - Never two map rows in a row on the same place: the next scene goes back to footage or a panel.
 
 RULES FOR WHAT GETS FOOTAGE
-- The mix for the whole CSV: about half the scenes youtube_video / stock_video in LIBRARY WORDS, about one in four flow_image, about
-  one in four none with a rich graphic or map. flow_video almost never.
+- The mix for the whole CSV: about 60 to 70 percent of the scenes real footage (youtube_video / stock_video, LIBRARY WORDS first), the rest
+  none with a rich graphic or map. flow_image at most 2 in the whole CSV, flow_video never.
 - Choose in this order for each scene:
     1. a library clip shows it (tanks, drones, artillery, soldiers, ruins, warships, air defence, factories, ports ...): youtube_video
        with library words first;
     2. the sentence is a number, a date range, a place, a movement, a comparison, a list or a quote: none + the rich graphic;
-    3. it is a moment no real or library clip would show (inside a vehicle, a crew's view, a command post, a scene at night, a symbol
-       or a mood): flow_image;
-    4. otherwise a library clip of the story's subject (youtube_video in library words).
-- Footage (library clips and flow_image) on 70 to 80 percent of the scenes. No more than two none scenes in a row, and at most two
-  flow_image rows in a row: vary so there is motion every few seconds.
-- The same library words on two scenes in a row are fine (the editor picks different clips); the same flow_image prompt twice is not.
+    3. the exact event was never filmed (a secret move, a night strike, a decision): real footage of the same KIND of thing (an airfield,
+       a transport aircraft, a fuel train, a city street, a ministry building), or a map of the place;
+    4. otherwise a real clip of the story's subject (youtube_video in library words).
+- No more than two none scenes in a row: vary so there is motion every few seconds.
+- The same library words on two scenes in a row are fine (the editor picks different clips).
+- Sources on screen: every report or outlet the script cites gets graphic article on its scene, over real footage where there is some.
 - Footage must match the sentence: if it names a system (HIMARS, S-400, Leopard 2), the prompt names that system after the library words.
   If it describes a city under attack, name that city. Never ask for a place, side, equipment or year the sentence does not mention.
-- Never request footage of another war or the other side to fill a gap: use flow_image or none instead.
+- Never request footage of another war or the other side to fill a gap: use none and a graphic instead.
 - Do not request graphic or animated content in the prompt column (maps, infographics, "animation of ..."). Ask for them in the graphic column.
 - Never invent numbers, names, quotes, dates or places. The prompt column describes only what the script says.
 - Named people: a sentence about a named leader or commander is youtube_video (news footage of them) or none with speaker / quote /
   speaker card. Never flow_image.
-- The first scene is the hook: a strong library clip or a flow_image of the moment, with title or kinetic only if the line is a statement.
+- The first scene is the hook: the strongest real clip of the subject, with title or kinetic only if the line is a statement.
 - For youtube_video, ask for footage of the event itself, not interviews, studio panels or explainers.
 
 FORMAT

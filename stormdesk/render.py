@@ -4,7 +4,7 @@
 
 story.json (written by Claude from the articles; every line says what is on screen while it is spoken):
   {"slug", "title", "headline", "kicker", "place", "pin_sub", "subs": [lower-third sub-lines], "ticker": [real headlines],
-   "voice": "en-US-AndrewNeural", "rate": "+6%", "music": "stormfront.opus",
+   "voice": "en-US-BrianNeural", "rate": "+4%", "music": "stormfront.opus",
    "lines": [{"text": "...", "show": "footage" | "photo" | "number" | "quote" | "timeline" | "article" | "alert" | "map" | "zoom",
               ...card params}]}
 Rules kept here, not in the story: no stock ever (footage lines use only the manifest's event clips, then its photos);
@@ -32,7 +32,13 @@ REPO = ROOT.parent
 EDGE_PY = "/opt/miniconda3/bin/python"
 FPS = 30
 GAP = 0.32               # pause between lines
-OPEN_S = 2.4             # opener sting before the first word
+SHOW_OPENER = False      # owner, 2026-12-25: no channel-name intro sting
+SHOW_LOGO = False        # owner, 2026-12-25: no channel logo bug on screen
+OPEN_S = 2.4 if SHOW_OPENER else 0.0   # opener sting before the first word
+LT_EVERY_S = 30.0        # owner, 2026-12-25: facts in lower thirds about every 30 s over footage (reference channels)
+LT_DUR_S = 8.0
+SHOW_PLACE_TAG = True
+VOICE, VOICE_RATE = "en-US-BrianNeural", "+4%"   # chosen 2026-12-26; overrides story.json    # place + date tag top-right for the whole video (like American Weather System)
 MAX_CARD_RUN = 12.0      # longest stretch of graphics without event footage between
 SFX = REPO / "assets" / "bundled-sfx"
 
@@ -169,12 +175,24 @@ def fill_footage(pool: Pool, t0: float, t1: float, out: List[Seg], rng: random.R
         out[-1].t1 = t1
 
 
+def card_ok(show: str, params: Dict, cards: "Cards") -> bool:
+    """Draw one frame of the card now; a card with missing fields is replaced by footage instead of a blank plate."""
+    try:
+        cards.draw(Seg("card", 0.0, 4.0, card=show, params=dict(params), hud=False), 1.0, 0)
+        return True
+    except Exception as exc:  # noqa: BLE001
+        print(f"  card '{show}' broken: {exc!r}", flush=True)
+        return False
+
+
 def build_timeline(story: Dict, man: Dict, durs: List[float]) -> Tuple[List[Seg], List[Tuple[float, float]], float]:
     rng = random.Random(11)
     pool = Pool(man["clips"], man["photos"])
+    cards_probe = Cards(man)
     segs: List[Seg] = []
     first = man["clips"][0] if man["clips"] else None
-    segs.append(Seg("card", 0.0, OPEN_S, card="opener", params={"headline": story.get("title_short", story["headline"]),
+    if SHOW_OPENER:
+      segs.append(Seg("card", 0.0, OPEN_S, card="opener", params={"headline": story.get("title_short", story["headline"]),
                                                                  "kicker": "BREAKING NEWS", "_bg": first}, hud=False))
     t = OPEN_S
     spans = []
@@ -191,7 +209,15 @@ def build_timeline(story: Dict, man: Dict, durs: List[float]) -> Tuple[List[Seg]
             segs.append(Seg("photo", a, z, photo=p, credit=p["credit"], params={"pan": rng.uniform(-1, 1)}))
             card_run = 0.0
         else:
-            params = {k: v for k, v in line.items() if k not in ("text", "show")}
+            params = {k: v for k, v in line.items() if k not in ("text", "show", "chapter", "params")}
+            if isinstance(line.get("params"), dict):     # Sonnet sometimes nests the card's fields under "params"
+                params = {**line["params"], **params}
+            if not card_ok(show, params, cards_probe):
+                print(f"  line card '{show}' cannot be drawn -> footage instead", flush=True)
+                fill_footage(pool, a, z, segs, rng)
+                card_run = 0.0
+                t = z
+                continue
             length = z - a
             # break a long graphics run with the event itself, but give the card at least 5 s to be read
             cut = min(max(5.0, MAX_CARD_RUN - card_run), length - 2.5)
@@ -370,8 +396,21 @@ def pipe_writer(out: Path, size=(L.W, L.H), alpha: bool = False, fast: bool = Tr
 def render_card(cards: Cards, seg: Seg, i: int, out: Path) -> None:
     n = seg.frames
     pr = pipe_writer(out)
+    broken = False
     for f in range(n):
-        img = cards.draw(seg, f / FPS, i).convert("RGB")
+        if not broken:
+            try:
+                img = cards.draw(seg, f / FPS, i).convert("RGB")
+            except Exception as exc:  # noqa: BLE001  a card with missing fields never kills the video
+                broken = True
+                print(f"  card {i} ({seg.kind}) broken: {exc!r} -> plain text card", flush=True)
+                words = " ".join(str(v) for v in (seg.params or {}).values() if isinstance(v, str))[:140]
+                fb = {"quote": words or " ", "who": "", "source": ""}
+        if broken:
+            try:
+                img = L.quote_card(f / FPS, seg.d, fb).convert("RGB")
+            except Exception:  # noqa: BLE001
+                img = L.plate(None).convert("RGB")
         pr.stdin.write(img.tobytes())
     pr.stdin.close()
     pr.wait()
@@ -406,18 +445,34 @@ class Hud:
         items = story.get("ticker") or [story["headline"]]
         self.tick = self._ticker_strip(items)
         subs = story.get("subs") or [""]
-        # lower third: after the opener, then again every ~70 s with the next sub-line, 9 s each
+        # lower third: from the start, then every LT_EVERY_S with the next sub-line (facts ride over the footage)
         self.lt = []
         t, k = OPEN_S + 0.4, 0
-        while t < end - 10:
-            s0 = self._clear_from(t, 9.0)             # lower thirds only over footage / photos, never over a card
-            if s0 is None or s0 > end - 10:
+        while t < end - LT_DUR_S - 1:
+            s0 = self._clear_from(t, LT_DUR_S)        # lower thirds only over footage / photos, never over a card
+            if s0 is None or s0 > end - LT_DUR_S - 1:
                 break
-            self.lt.append((s0, s0 + 9.0, subs[k % len(subs)]))
-            t = max(t + 70.0, s0 + 40.0)
+            self.lt.append((s0, s0 + LT_DUR_S, subs[k % len(subs)]))
+            t = max(t + LT_EVERY_S, s0 + LT_DUR_S + 12.0)
             k += 1
-        self.pin = [(a + 0.6, a + 7.0) for a, b, _ in self.lt]
+        self.pin = [(a + 0.6, a + 7.0) for a, b, _ in self.lt[:1]]   # the big place pin once; the corner tag stays
+        self.tag = self._place_tag() if SHOW_PLACE_TAG else None
         self.cache: Dict[str, Image.Image] = {}
+
+    def _place_tag(self):
+        """Small top-right tag: PLACE · DATE, on every footage frame."""
+        from PIL import ImageDraw
+        place = str(self.story.get("place", "")).upper()
+        sub = str(self.story.get("pin_sub", "")).split("·")[-1].strip().upper()
+        text = f"{place}  ·  {sub}" if sub else place
+        f = L.font("semi", 22)
+        w = L.text_w(f, text) + 44
+        img = Image.new("RGBA", (w, 40), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        d.rounded_rectangle((0, 0, w - 1, 39), radius=6, fill=(*L.NAVY, 215))
+        d.rectangle((0, 0, 6, 39), fill=L.AMBER)
+        d.text((22, 7), text, font=f, fill=L.WHITE)
+        return img
 
     def _ticker_strip(self, items):
         f = L.font("semi", 26)
@@ -473,14 +528,17 @@ class Hud:
             for a, b in self.pin:
                 if a <= t < b:
                     img.alpha_composite(L.pin(t - a, b - a, {"place": self.story["place"], "sub": self.story.get("pin_sub", "")}))
-        img.alpha_composite(self.bug, (56, 44))
+        if SHOW_LOGO:
+            img.alpha_composite(self.bug, (56, 44))
         from PIL import ImageDraw
         d = ImageDraw.Draw(img)
-        x = 56 + self.bug.width + 14
+        x = (56 + self.bug.width + 14) if SHOW_LOGO else 56
         pulse = 0.55 + 0.45 * (0.5 + 0.5 * math.sin(t * 4.0))
         d.rounded_rectangle((x, 56, x + 92, 92), radius=8, fill=(*L.RED, 235))
         d.ellipse((x + 12, 67, x + 26, 81), fill=(255, 255, 255, int(255 * pulse)))
         d.text((x + 34, 60), "LIVE", font=L.font("heavy", 24), fill=L.WHITE)
+        if self.tag is not None and self.seg_at(t).kind in ("footage", "photo"):
+            img.alpha_composite(self.tag, (L.W - self.tag.width - 56, 52))
         strip, w = self.tick
         off = int((t * 130) % w)
         img.alpha_composite(strip.crop((off, 0, off + L.W - 230, 54)), (230, L.H - 54))
@@ -502,8 +560,7 @@ def voice(story: Dict, work: Path) -> List[float]:
         for f in vdir.glob("l*.mp3"):
             f.unlink()
         (vdir / "in.json").write_text(json.dumps(lines))
-        r = subprocess.run([EDGE_PY, str(ROOT / "voice_edge.py"), str(vdir / "in.json"), str(vdir), story.get("voice", "en-US-AndrewNeural"),
-                            story.get("rate", "+6%")], capture_output=True, text=True, timeout=1800)
+        r = subprocess.run([EDGE_PY, str(ROOT / "voice_edge.py"), str(vdir / "in.json"), str(vdir), VOICE, VOICE_RATE], capture_output=True, text=True, timeout=1800)
         if r.returncode != 0:
             raise RuntimeError("voice failed: " + (r.stdout + r.stderr)[-400:])
         stamp.write_text(json.dumps(lines))
@@ -577,6 +634,9 @@ def build(story_path: Path, preview: float = 0.0, reuse_segments: bool = False) 
         story = dict(story, lines=keep)
     durs = voice(story, work)
     segs, spans, end = build_timeline(story, man, durs)
+    # start time of every spoken line, for the YouTube chapters in the description
+    (work / "line_times.json").write_text(json.dumps([{"start": round(a, 2), "chapter": l.get("chapter", "")}
+                                                       for l, (a, _) in zip(story["lines"], spans)]))
     print(f"timeline: {len(segs)} pieces, {end:.1f} s; footage {sum(s.d for s in segs if s.kind == 'footage') / end:.0%}, "
           f"photos {sum(s.d for s in segs if s.kind == 'photo') / end:.0%}, cards {sum(s.d for s in segs if s.kind == 'card') / end:.0%}",
           flush=True)

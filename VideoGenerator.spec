@@ -87,8 +87,11 @@ else:
 # Chatterbox voice clone (Voiceover tab): the packaged app builds Chatterbox's own Python 3.11 env on first use with a
 # bundled `uv` (from the `uv` pip package in requirements-build.txt), then runs this worker script with that env's Python.
 datas.append((str(ROOT / "voice_clone" / "chatterbox_worker.py"), "voice_clone"))
+for _f in ("chatterbox_mlx_worker.py", "mlx_requirements.txt"):      # the same voice on Apple-chip Macs (MLX), also set up on first use
+    datas.append((str(ROOT / "voice_clone" / _f), "voice_clone"))
+datas.append((str(ROOT / "upload_videos.py"), "."))   # Uploads page: "Start here" runs it as its own process (--run-script)
 # OpenVoice clone: the app carries no PyTorch, so OpenVoice runs in its own uv env from these plain source files
-for _f in ("__init__.py", "engine.py", "chatterbox_engine.py", "openvoice_worker.py"):
+for _f in ("__init__.py", "engine.py", "chatterbox_engine.py", "house.py", "openvoice_worker.py"):
     datas.append((str(ROOT / "voice_clone" / _f), "voice_clone"))
 for _f in sorted((ROOT / "voice_clone" / "ov").glob("*.py")):
     datas.append((str(_f), "voice_clone/ov"))
@@ -222,6 +225,11 @@ if (ROOT / "home_countdown" / "hosts").is_dir():
             datas.append((str(_p), str(_p.parent.relative_to(ROOT))))
 hiddenimports += ["home_countdown", "home_countdown.runner", "home_countdown.listings", "home_countdown.script",
                   "home_countdown.render", "home_countdown.host", "ui.home_countdown_section"]
+# Reaction Compilation: reaction/ (imported inside its page's handlers); its saved creators ship next to it, the clips never do
+datas.append((str(ROOT / "reaction" / "creators.json"), "reaction"))
+hiddenimports += ["reaction", "reaction.runner", "reaction.ai", "reaction.bank", "reaction.catalogue", "reaction.tools", "reaction.topics", "reaction.peaks",
+                  "reaction.plan", "reaction.render", "reaction.look", "reaction.thumb", "reaction.host", "reaction.voice",
+                  "agent_kit", "agent_kit.runner", "agent_kit.kit", "ui.reaction_section"]
 # Hybrid Map host (hybrid_host.py, on the Prepper Host spine): its CSV prompt ships at the app root, next to the module
 datas.append((str(ROOT / "hybrid_host_prompt.txt"), "."))
 hiddenimports += ["hybrid_host", "ui.hybrid_host_section", "flow_shared_engine"]   # flow_shared_engine: host clips use the app's own Flow engine

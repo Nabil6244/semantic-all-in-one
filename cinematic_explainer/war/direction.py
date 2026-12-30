@@ -151,6 +151,9 @@ def _whole_line(sentences: Sequence[Any], sent: Any) -> str:
     return ""
 
 
+QUESTION_MAX_WORDS = 12
+
+
 def _phrase_or_lead(sentence: str) -> str:
     """_phrase, else the whole sentence when it is short (LEAD_MAX_WORDS) and says something; '' otherwise (no card beats a fragment).
     A short payoff after a colon ('Then Ukraine turned to a new weapon: sea drones') is the line itself."""
@@ -167,6 +170,8 @@ def _phrase_or_lead(sentence: str) -> str:
     w = sentence.strip(" .\"'!?").split()
     if 2 <= len(w) <= LEAD_MAX_WORDS and not _weak_piece(w):
         return " ".join(w).rstrip(",;:")
+    if sentence.strip(" \"'").endswith("?"):              # a question is asked whole or not at all ('Do you think Russia' said nothing)
+        return " ".join(w) + "?" if len(w) <= QUESTION_MAX_WORDS else ""
     if not w or w[0].strip(",;:").lower() in _WEAK_LEAD_OPEN:
         return ""
     for n in range(min(6, len(w) - 1), 2, -1):
@@ -253,15 +258,46 @@ def _grade(cls: str, film: bool = False) -> str:
 CUT_MIN, CUT_MAX, SPLIT_OVER = 4.5, 7.5, 10.0     # a footage scene longer than SPLIT_OVER s is cut into shots of CUT_MIN..CUT_MAX s (calmer: 2026-11-09)
 
 
+_LENGTHS: Dict[Tuple[str, int, int], float] = {}   # (path, size, modified) -> seconds
+
+
 def _clip_seconds(path: str) -> Optional[float]:
+    """The file's length in seconds, or None. Measured once per file, ever: kept in memory and beside the cut lists on disk (2026-12-24: a plan
+    asked ffprobe about each of the 496 library clips up to four times, one after the other, before anything was drawn)."""
+    import os
     import subprocess
 
     try:
+        st = os.stat(path)
+        key = (str(path), int(st.st_size), int(st.st_mtime))
+    except OSError:
+        return None
+    if key in _LENGTHS:
+        return _LENGTHS[key]
+    disk = _cuts_disk(key)
+    disk = disk.with_suffix(".len") if disk is not None else None
+    try:
+        if disk is not None and disk.is_file():
+            n = float(disk.read_text(encoding="utf-8"))
+            if n > 0:
+                _LENGTHS[key] = n
+                return n
+    except (OSError, ValueError):
+        pass
+    try:
         r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", path], capture_output=True,
                            text=True, timeout=15)
-        return float(r.stdout.strip())
+        n = float(r.stdout.strip())
     except Exception:
-        return None
+        return None                                # not kept: a busy computer or a missing tool is asked again
+    if n > 0:
+        _LENGTHS[key] = n
+        if disk is not None:
+            try:
+                disk.write_text(repr(n), encoding="utf-8")
+            except OSError:
+                pass
+    return n
 
 
 def _split_long_shots(plan: Any, meta_by_start: Dict[float, Dict[str, Any]], counts: Dict[str, int], probe=_clip_seconds) -> None:
@@ -692,6 +728,21 @@ def _countries_in(A: Any) -> List[str]:
     return out
 
 
+def _other_spellings(name: str) -> List[str]:
+    """Every spelling the place catalogue knows for a place, lower case."""
+    from . import catalog as C
+
+    key = str(name).lower()
+    for e in C._entries("places.json"):
+        names = [str(e.get("name") or "")] + [str(x) for x in (e.get("aliases") or [])]
+        if key in (x.lower() for x in names):
+            return [x.lower() for x in names if len(x) > 3]
+    return []
+
+
+LISTED_GAP_S = 1.6           # places named closer together than this are a list: one view holds them all, the camera does not chase each
+
+
 def _narrate_map(p: Dict[str, Any], text: str, A: Any, t0: float, countries: Sequence[str] = ()) -> Dict[str, Any]:
     """The owner (2026-11-07): maps should follow the narration. Every element appears when its words are spoken (times are seconds from the
     card's start t0): each pin lands as its place is named, a country colours in and a region is outlined as it is named, the movement or
@@ -704,6 +755,8 @@ def _narrate_map(p: Dict[str, Any], text: str, A: Any, t0: float, countries: Seq
 
     def when(name: str) -> Optional[float]:
         i = low.find(str(name).lower())
+        if i < 0:                                # the script's own spelling: 'Hulyaipole' for the catalogue's Huliaipole
+            i = min((k for k in (low.find(x) for x in _other_spellings(name)) if k >= 0), default=-1)
         return round(max(0.3, A.time_at(i) - t0), 2) if i >= 0 else None
 
     named: List[Tuple[float, str]] = []
@@ -787,6 +840,10 @@ def _narrate_map(p: Dict[str, Any], text: str, A: Any, t0: float, countries: Seq
         p["focus"] = [[nm], [nm]]                                     # wide regional view first, then push in on the town as it is named
         p["focus_times"] = [0.0, max(0.6, named[0][0] - 0.2)]
         p["close_steps"] = [False, True]
+    elif 3 <= len(named) <= 6 and all(b[0] - a[0] < LISTED_GAP_S for a, b in zip(named, named[1:])):
+        p["focus"] = [[n for _w, n in named]]                          # 'near Lyman, Borova, Hulyaipole and Dobropillya'
+        p["focus_times"] = [0.0]
+        p.pop("close_steps", None)
     elif 2 <= len(named) <= 4:
         p["focus"] = [[n for _w, n in named]] + [[n] for _w, n in named[1:]]
         p["focus_times"] = [0.0] + [max(0.6, w - 0.2) for w, _n in named[1:]]
@@ -963,6 +1020,21 @@ def _chip_title(n: Any) -> str:
     return f"{v:,.0f}"
 
 
+_MONTH_BEFORE = re.compile(r"\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+(?:\d{1,2}(?:st|nd|rd|th)?"
+                           r"\s*(?:,|and|to|or|through|-|–)+\s*)*$")
+
+
+def _day_number(text: str, n: Any, offset: int = 0) -> bool:
+    """The number is a day of a month ('on November 4 and 5, Russian forces ...'): never a count of what follows it."""
+    at = max(0, n.span[0] - offset)
+    raw = str(n.raw or "")
+    if not raw.isdigit() or not 1 <= int(raw) <= 31:
+        return False
+    if text[at:at + len(raw)] != raw:                     # the span counts from the scene, not the sentence
+        return any(_MONTH_BEFORE.search(text[:m.start()]) for m in re.finditer(rf"\b{raw}\b", text))
+    return bool(_MONTH_BEFORE.search(text[:at]))
+
+
 def _tac_params(sent: Any, places: List[Any], countries: List[Any], political: bool) -> Dict[str, Any]:
     p: Dict[str, Any] = {"theme": "political" if political else "tactical", "places": [{"name": e.name} for e in places[:5]], "routes": [], "glyphs": [],
                          "chips": []}
@@ -981,7 +1053,7 @@ def _tac_params(sent: Any, places: List[Any], countries: List[Any], political: b
         if nm and places:
             p["glyphs"].append({"place": places[0].name, "kind": "sticker", "name": nm, "start": 1.8})     # the named weapon beside the first place, symbolic
     for n in sent.numbers[:2]:
-        if n.complete and not n.is_year:
+        if n.complete and not n.is_year and not _day_number(sent.text, n, sent.span[0]):
             p["chips"].append({"title": _chip_title(n), "sub": n.unit or "as stated in the narration", "variant": "dark"})
     if not places and not political:
         return {}
@@ -1074,8 +1146,11 @@ def _motion_options(sent: Any, h: str) -> List[Tuple[str, Dict[str, Any]]]:
     out: List[Tuple[str, Dict[str, Any]]] = []
     if _AIR.search(text):
         out.append(("kit_radar", {"label": h}))
-    if len(text) <= 220:      # any sentence can be a page in the file; one that names a report, plan or decision most of all
-        out.append(("kit_dossier", {"title": h, "body": text if text.upper() != h.upper() else "", "mark": _key_words(text, 1)}))
+    # any sentence can be a page in the file; one that names a report, plan or decision most of all. Not when the "title" is the whole long
+    # sentence: the page would be a heading cut off by its own edge ('... INDEPENDENT MAPS S…')
+    if len(text) <= 220 and len(h.split()) <= 9:
+        figure = [w.strip(".,;:!?\"'()") for w in text.split() if re.search(r"\d", w) and not re.fullmatch(r"(?:19|20)\d\d\W*", w)][:1]
+        out.append(("kit_dossier", {"title": h, "body": text if text.upper() != h.upper() else "", "mark": figure or _key_words(text, 1)}))
     items = _items(text)       # a keyword card only for a real list in the sentence (render 050: 'WITHDREW / RUSSIAN / COUNTRY' from names)
     if items:
         out.append(("kit_keywords", {"items": [i[:1].upper() + i[1:] for i in items], "title": h if len(h.split()) <= 6 else ""}))
@@ -1131,11 +1206,14 @@ def _library_pool() -> Optional[List[Tuple[str, str, float]]]:
         if not Path(lib).is_dir():
             return None
         out = []
-        for c in LIB.usable_clips(LIB.load(lib), lib):
-            if c.get("ai_generated"):
-                continue
-            p = Path(lib) / str(c["file"])
-            if p.is_file() and LIB.steady(p):
+        clips = [c for c in LIB.usable_clips(LIB.load(lib), lib) if not c.get("ai_generated") and (Path(lib) / str(c["file"])).is_file()]
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(4) as ex:         # the first film on a computer measures the clips; later ones read the kept results
+            calm = list(ex.map(lambda c: LIB.steady(Path(lib) / str(c["file"])), clips))
+        for c, ok in zip(clips, calm):
+            if ok:
+                p = Path(lib) / str(c["file"])
                 out.append((str(p), str(c.get("subject") or ""), float(c.get("duration") or _clip_seconds(str(p)) or 0.0)))
                 _LIB_VIEWS[str(p)] = LIB._clip_view(c)
         return out
@@ -3933,14 +4011,44 @@ def _fit_kickers(plan: Any, counts: Dict[str, int]) -> None:
     plan.layers[:] = keep
 
 
+def _no_bare_backing(plan: Any, counts: Dict[str, int]) -> None:
+    """A figure's backing never waits on screen empty for it: a figure card starting up to 1.5 s into its own backing starts with it."""
+    for f in [x for x in plan.layers if x.kind == BACKING_KIND]:
+        near = sorted((x for x in plan.layers if x.kind != BACKING_KIND and x.end > f.start + 0.05 and x.start < f.end), key=lambda x: x.start)
+        if near and near[0].kind in {"kit_bignum", "lay_stat_split", "stat_compare", "kit_versus"} and 0.1 < near[0].start - f.start <= 1.5:
+            near[0].start = fr(f.start)
+            counts["backings_filled"] = counts.get("backings_filled", 0) + 1
+
+
+def _join_repeats(plan: Any, counts: Dict[str, int]) -> None:
+    """The same words on two text cards that touch or overlap are one card that stays: the sentence never types itself twice."""
+    keep: List[Layer] = []
+    for ly in sorted(plan.layers, key=lambda x: x.start):
+        words = _card_words(ly) if ly.kind in MOTION_KINDS else ""
+        old = next((x for x in keep if words and x.kind == ly.kind and _card_words(x) == words and ly.start <= x.end + 0.3), None)
+        if old is None:
+            keep.append(ly)
+            continue
+        old.end = fr(max(old.end, ly.end))
+        old.dim = old.dim or ly.dim
+        if (ly.params or {}).get("short_cover"):
+            old.params = dict(old.params or {}, short_cover=True)
+        counts["repeat_cards_joined"] = counts.get("repeat_cards_joined", 0) + 1
+    if len(keep) < len(plan.layers):
+        ids = {id(x) for x in keep}
+        plan.layers[:] = [x for x in plan.layers if id(x) in ids]      # the drawing order stays
+
+
 def _prune_marks(plan: Any, counts: Dict[str, int]) -> None:
     """Footage marks (source chip, badge) only where footage is actually seen: split around opaque graphics, dropped when no footage is left."""
     _fit_kickers(plan, counts)
+    _join_repeats(plan, counts)
+    _no_bare_backing(plan, counts)
     seen = [(sh.start, sh.end) for sh in plan.shots]
     blocked = _spans_union([(ly.start, ly.end) for ly in plan.layers if _opaque(ly)])
     keep: List[Layer] = []
     for ly in plan.layers:
-        if ly.kind not in ("status_chip", "kit_badge", "bc_source", "bc_credit", "bc_label") or (ly.params or {}).get("csv_graphic"):    # a footage mark never outlives its clip (a CSV-asked graphic keeps its seconds)
+        if ly.kind not in ("status_chip", "kit_badge", "bc_source", "bc_credit", "bc_label", "map_inset") or (ly.params or {}).get("csv_graphic"):    # a footage mark never outlives its clip (a CSV-asked graphic keeps its seconds)
             keep.append(ly)
             continue
         vis = []
@@ -4674,6 +4782,12 @@ def _repair_thin(plan: Any, rows: Sequence[Dict[str, Any]], cat: Any, log_by_no:
             counts["thin_cards_backed"] = counts.get("thin_cards_backed", 0) + 1
 
 
+def _card_words(ly: Layer) -> str:
+    """The sentence a full-frame text card shows, for telling a repeat."""
+    p = ly.params or {}
+    return " ".join(str(p.get("text") or p.get("body") or p.get("title") or "").lower().split())
+
+
 def _absorb_short_pieces(plan: Any, rows: Sequence[Dict[str, Any]], cat: Any, log_by_no: Dict[str, Any], counts: Dict[str, int], total: float,
                          hook_end: float = 0.0, cuts=None, picture=None) -> None:
     """A visible footage piece under MIN_SHOT_S outside the hook is never stretched or frozen: an abutting graphic or dimming card takes it
@@ -4732,6 +4846,15 @@ def _absorb_short_pieces(plan: Any, rows: Sequence[Dict[str, Any]], cat: Any, lo
                 if made.end <= cur + 0.04:
                     break
                 made.params = dict(made.params or {}, short_cover=True)
+                twin = next((ly for ly in plan.layers if ly.kind in MOTION_KINDS and _card_words(ly) and _card_words(ly) == _card_words(made)
+                             and ly.end >= cur - 1.2 and ly.start <= made.end), None)
+                if twin is not None:                # this sentence is already on screen here: its card stays on instead of the same words again
+                    twin.params = dict(twin.params or {}, short_cover=True)
+                    twin.start, twin.end = fr(min(twin.start, cur)), fr(max(twin.end, made.end))
+                    twin.dim = False
+                    counts["repeat_cards_joined"] = counts.get("repeat_cards_joined", 0) + 1
+                    cur = made.end
+                    continue
                 plan.layers.insert(0, made)
                 cur = made.end
             counts["short_pieces_covered"] = counts.get("short_pieces_covered", 0) + 1

@@ -67,15 +67,17 @@ function ffmpeg(args) {
   return { p, done };
 }
 
-async function openPage(browser, url, W, H, transparent, words = null) {
+async function openPage(browser, url, W, H, transparent, words = null, check = false) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
+  if (check) await page.addInitScript(() => { window.PB_CHECK = 1; });
   if (words) await page.addInitScript((w) => { window.WORDS = w; }, words);   // this scene's spoken words, scene-relative times
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message || e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url, { waitUntil: 'load', timeout: 60000 });
-  await page.waitForFunction(() => typeof window.renderAt === 'function', null, { timeout: 20000 }).catch(() => {
+  const broken = new Promise((_, bad) => { if (errors.length) bad(new Error()); page.on('pageerror', () => setTimeout(() => bad(new Error()), 500)); }); broken.catch(() => 0);
+  await Promise.race([page.waitForFunction(() => typeof window.renderAt === 'function', null, { timeout: 20000 }), broken]).catch(() => {
     throw new Error('the scene page never defined window.renderAt(t)' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   });
   await page.evaluate(async (tr) => {
@@ -120,7 +122,7 @@ async function main() {
   const browsers = [];
   try {
     const b0 = await launch(); browsers.push(b0);
-    const first = await openPage(b0, url, W, H, !!over, words);
+    const first = await openPage(b0, url, W, H, !!over, words, !!a.check);
     const cfg = await first.page.evaluate(() => window.SCENE || {});
     if (cfg.width && cfg.height && (cfg.width !== W || cfg.height !== H)) {
       W = cfg.width; H = cfg.height; await first.page.setViewportSize({ width: W, height: H });
@@ -136,7 +138,10 @@ async function main() {
         fs.writeFileSync(f, await frame(first.page, t, W, H, !!over));
         files.push(f);
       }
-      emit({ event: 'done', stills: files, errors: first.errors.slice(0, 5) });
+      // --check <seconds>: run the whole scene without pictures; the look pack's own page notes what is wrong (window.PB_ISSUES)
+      let issues;
+      if (a.check) issues = await first.page.evaluate(async (d) => { for (let t = 0.15; t < d; t += 0.3) await window.renderAt(t); return [...(window.PB_ISSUES || [])]; }, +a.check || 3);
+      emit({ event: 'done', stills: files, errors: first.errors.slice(0, 5), issues });
       return;
     }
 

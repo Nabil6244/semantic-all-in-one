@@ -416,6 +416,11 @@ def start_storm_desk(story: str) -> str:
     return json.dumps(info, indent=2)
 
 
+def find_breakout_channels(queries: list, must: str = "", hit: int = 100_000, days: int = 90) -> str:
+    from agent_kit import breakout_finder as BF
+    return BF.report(BF.scan(queries, must, hit=hit, days=days, log=lambda m: None))
+
+
 S, I, B, N = {"type": "string"}, {"type": "integer"}, {"type": "boolean"}, {"type": "number"}
 TOOLS = {
     "list_styles": (list_styles, "List the video styles Semantic YT Studio can make without clicks, and whether each needs a CSV and a voiceover.", {}, []),
@@ -458,6 +463,10 @@ TOOLS = {
                               "payoff, how many settings the film will really show changing, lines naming a change the film cannot show, re-hook, "
                               "outro, tone. Fix every ISSUE line, then start_video with style Product Trailer.",
                               {"script": S, "minutes": N}, ["script"]),
+    "find_breakout_channels": (find_breakout_channels, "Research a YouTube niche (about a minute, public lists only, no downloads): new channels that had a hit within "
+                               "their first few uploads, how often they hit, which cases or stories several channels hit with, and near-copies. queries: 4-8 "
+                               "searches a viewer would type or typical titles. must: comma list of words a title needs to count as this niche.",
+                               {"queries": {"type": "array", "items": S}, "must": S, "hit": I, "days": I}, ["queries"]),
     "job_status": (job_status, "Where a video job is: state, current step, the finished video path or the failure, and the last log lines.",
                    {"job": S, "log_lines": I}, ["job"]),
     "list_jobs": (list_jobs, "Recent video jobs with their state, plus recent overnight batch reports.", {"limit": I}, []),

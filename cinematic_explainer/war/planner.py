@@ -45,7 +45,7 @@ NO_DIM = {"map", "timeline", "split"}   # the map is opaque; timeline and split-
 EVIDENCE_KINDS = {"evidence", "figure", "institution"}
 BASE_SCORE = {"evidence": 90, "figure": 85, "compare": 80, "number": 75, "equipment": 70, "timeline": 68, "split": 66, "institution": 64,
               "map_territorial": 62, "map_motion": 60, "map_location": 55}
-KICKER = {"evidence": "Source", "figure": "Statement", "number": "Key figure", "compare": "Comparison", "equipment": "Equipment",
+KICKER = {"evidence": "Source", "figure": "Statement", "number": "Key figure", "equipment": "Equipment",
           "institution": "Institution"}
 CONTESTED = ("killed", "dead", "casualties", "wounded", "lost", "destroyed", "shot down", "intercepted", "losses", "downed", "captured",
              "injured", "missing")
@@ -394,6 +394,13 @@ def _evidence_candidate(ctx: _Ctx, sent: SentenceInfo, *, outlet: str, text: str
         idx = [i for i, w in enumerate(words) if re.sub(r"[^\w.,%]", "", w) and n.raw.split()[0] in w]
         if idx:
             mark = (idx[0], min(len(words) - 1, idx[0] + (2 if n.unit else 0)))
+    if mark is None:                                       # what was reported, not who reported it
+        at = next((i for i, w in enumerate(words[:-1]) if re.fullmatch(r"(?:said|says|claimed|claims|reported|reports|announced|confirmed|denied)", w.strip(".,;:").lower())), None)
+        if at is not None:
+            i = at + 1
+            while i < len(words) - 1 and words[i].lower() in ("that", "a", "an", "the"):
+                i += 1
+            mark = (i, min(len(words) - 1, i + 3))
     if mark is None and len(words) > 6:
         mark = (min(len(words) - 1, len(words) // 3), min(len(words) - 1, len(words) // 3 + 3))
     claimant = _claimant_for(sent)
@@ -470,6 +477,9 @@ def _cands_numbers(ctx: _Ctx, sent: SentenceInfo) -> List[Candidate]:
                 la, lb = _label_near(sent, a), _label_near(sent, b)
                 if la == lb or la.lower() == (a.unit + (" " + a.period if a.period else "")).strip().lower():
                     la, lb = ("Before", "After") if cmp_.kind == "from_to" else ("First figure", "Second figure")
+                    who = _who_said(sent, a), _who_said(sent, b)
+                    if cmp_.kind != "from_to" and all(who) and who[0].lower() != who[1].lower():
+                        la, lb = who                       # 'Putin claimed 10 percent, but ISW assessed 20.4': each figure under its source
                 params = {"title": _compare_title(sent, a, b, unit), "unit": unit,
                           "items": [{"label": la, "value": a.value, "shown": _fmt_value(a)},
                                     {"label": lb, "value": b.value, "shown": _fmt_value(b)}],
@@ -494,13 +504,13 @@ def _cands_numbers(ctx: _Ctx, sent: SentenceInfo) -> List[Candidate]:
         out.append(_rej("number", "provenance_failed", "contested figure with no named claimant is never shown as a plain number", sent.index))
         return out
     s0, e0 = _window(ctx, n.span[0], sent)
-    value = int(round(n.value)) if n.unit != "%" or abs(n.value - round(n.value)) < 1e-9 else n.value
+    value = int(round(n.value)) if abs(n.value - round(n.value)) < 1e-9 else n.value      # 104.5 square kilometres is never shown as 104
     label = (n.unit if n.unit != "%" else "") + ((" " + n.period) if n.period else "")
     sub = f"Reported by {claimant}" if claimant else "As stated in the narration"
     big = re.search(r"(\d[\d,]*(?:\.\d+)?)\s+(million|billion|trillion)\b", n.raw or "", re.IGNORECASE)
     if big:                    # '3.7 billion dollars' stays '3.7 BILLION', never 3,700,000,000 (the narration's own short form)
         value = f"{big.group(1)} {big.group(2).lower()}"
-    params = {"value": value if isinstance(value, str) or (isinstance(value, int) and value < 10_000_000) else int(round(n.value)), "prefix": "", "label": label,
+    params = {"value": value if isinstance(value, str) or value < 10_000_000 else int(round(n.value)), "prefix": "", "label": label,
               "sub": sub, "suffix": "%" if n.unit == "%" else "", "colour": "red" if sent.claim or sent.disputed else "yellow", "shown": _fmt_value(n) + ("%" if n.unit == "%" else ""),
               "unit": n.unit, "as_of": _year_text(sent), "claimant": claimant, "status": _stat_status(sent, cfg, claimant)}
     out.append(Candidate("number", BASE_SCORE["number"] + (4 if claimant else 0) + (3 if ctx.has_words else 0),
@@ -552,6 +562,16 @@ _CHANGE_VERB = re.compile(r"\b([A-Za-z-]+(?:\s+[A-Za-z-]+)?)\s+(?:rose|fell|grew
                           r"went up|went down|reached|shrank|expanded)\b")
 
 
+_SAID = re.compile(r"\b([A-Z][\w’'\-]*(?:\s+[A-Z][\w’'\-]*){0,3})\s+(?:(?:also|then|now|later|only|has|had)\s+){0,2}"
+                   r"(?:said|says|claimed|claims|assessed|assesses|reported|reports|estimated|estimates|counted|counts|put|puts|showed|shows)\b")
+
+
+def _who_said(sent: SentenceInfo, n: S.Number) -> str:
+    """The named source a figure stands under in its own sentence: the last 'NAME claimed / assessed / counted' before it; '' when none."""
+    said = _SAID.findall(sent.text[:max(0, n.span[0] - sent.span[0])])
+    return re.sub(r"^(?:But|And|Yet|While|The)\s+", "", said[-1]).strip() if said else ""
+
+
 def _compare_title(sent: SentenceInfo, a: S.Number, b: S.Number, unit: str) -> str:
     """'Monthly output, units': the narration's own period, subject noun and unit; the unit alone when the sentence gives no more."""
     period = (b.period or a.period or "").strip().lower()
@@ -565,6 +585,9 @@ def _compare_title(sent: SentenceInfo, a: S.Number, b: S.Number, unit: str) -> s
         if words and words[-1].lower() not in ("it", "they", "he", "she", "which", "that"):
             subj = words[-1]
     unit_clean = re.sub(r"\s+(?:a|per)\s+\w+$", "", unit).strip()
+    of = re.search(r"\b(?:percent|per cent|%)\s+of\s+((?:the\s+)?[A-Z][\w’'\-]*(?:\s+[A-Z][\w’'\-]*){0,3})", sent.text) if unit_clean == "%" else None
+    if of:
+        return "Share of " + of.group(1)                   # '... 10 percent of Donetsk Oblast': what the two shares are shares of
     head = " ".join(x for x in (adj, subj.lower() if adj or subj else "") if x).strip()
     if head and adj:
         head = adj + (" " + subj.lower() if subj else "")

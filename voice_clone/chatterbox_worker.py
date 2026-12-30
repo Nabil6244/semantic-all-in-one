@@ -103,6 +103,13 @@ def main():
         if os.path.isfile(piece["out"]) and os.path.getsize(piece["out"]) > 1000:   # another worker already spoke it
             say(done=i, seconds=0.0)
             continue
+        if piece.get("ref") and piece["ref"] != ref:      # several people in one job: the model is loaded once, the voice changes
+            ref, primed = piece["ref"], False
+            try:
+                model.prepare_conditionals(ref)
+                primed = True
+            except Exception:  # noqa: BLE001
+                pass
         best = None
         for _attempt in range(3):               # a piece that comes out far too long or empty is made again
             try:

@@ -54,6 +54,14 @@ class VoiceStoreTests(unittest.TestCase):
         engine.delete_voice("Mine")
         self.assertEqual(engine.list_voices(), [])
 
+    def test_sample_only_voice_for_mlx_chatterbox(self):
+        d = Path(self.tmp) / "voices" / "Jack"
+        d.mkdir(parents=True)
+        (d / "voice.json").write_text('{"name": "Jack"}')
+        (d / "sample.wav").write_bytes(b"x")              # saved without OpenVoice (cloner None): Chatterbox only
+        self.assertEqual(engine.list_voices(), [("Jack", str(d / "se.pt"))])
+        self.assertFalse((d / "se.pt").exists())
+
     def test_models_not_ready_when_empty(self):
         self.assertFalse(engine.models_ready())
 
@@ -136,7 +144,8 @@ for i, p in enumerate(job["pieces"]):
 class ChatterboxTests(unittest.TestCase):
     def setUp(self):
         from voice_clone import chatterbox_engine as cbx
-        self.cbx = cbx
+        from unittest import mock
+        self.cbx, self.mock = cbx, mock
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
@@ -147,6 +156,52 @@ class ChatterboxTests(unittest.TestCase):
         old = (self.cbx.env_python, self.cbx.worker_path)
         self.cbx.env_python, self.cbx.worker_path = (lambda: Path(sys.executable)), (lambda: w)
         self.addCleanup(lambda: setattr(self.cbx, "env_python", old[0]) or setattr(self.cbx, "worker_path", old[1]))
+        mlx = self.mock.patch.dict(os.environ, {"CHATTERBOX_MLX": "0"})     # these tests drive the PyTorch worker's protocol
+        mlx.start()
+        self.addCleanup(mlx.stop)
+
+    def test_mlx_is_the_default_for_speech_when_set_up(self):
+        with self.mock.patch.object(self.cbx, "mlx_python", lambda: Path(__file__)), \
+                self.mock.patch.object(self.cbx.sys, "platform", "darwin"), \
+                self.mock.patch.dict(os.environ, {"CHATTERBOX_MLX": ""}):
+            self.assertTrue(self.cbx.use_mlx())
+            self.assertTrue(self.cbx.is_ready())
+            self.assertTrue(self.cbx.speak_cmd()[1].endswith("chatterbox_mlx_worker.py"))
+            os.environ["CHATTERBOX_MLX"] = "0"
+            self.assertTrue(self.cbx.speak_cmd()[1].endswith("chatterbox_worker.py"))
+        with self.mock.patch.object(self.cbx, "mlx_python", lambda: Path("/nope/python")):
+            self.assertFalse(self.cbx.use_mlx())
+
+    def _fresh_mac(self, fail_at=""):
+        """ensure_env on an Apple-chip Mac with nothing set up; uv is faked. fail_at: the step that fails."""
+        calls, env = [], Path(self.tmp) / "mlx_env"
+
+        def run(cmd, timeout=0):
+            cmd = [str(c) for c in cmd]
+            calls.append(cmd)
+            if "venv" in cmd:
+                (Path(cmd[-1]) / "bin").mkdir(parents=True)
+                (Path(cmd[-1]) / "bin" / "python").write_text("")
+            return not (fail_at and fail_at in cmd)
+        p = self.mock.patch.object
+        with p(self.cbx, "mlx_python", lambda: env / "bin" / "python"), p(self.cbx, "env_python", lambda: Path("/nope/python")), \
+                p(self.cbx, "env_dir", lambda: Path(self.tmp) / "torch_env"), p(self.cbx, "uv_command", lambda: ["uv"]), \
+                p(self.cbx, "_run", run), p(self.cbx.sys, "platform", "darwin"), p(self.cbx.platform, "machine", lambda: "arm64"), \
+                p(self.cbx.platform, "mac_ver", lambda: ("15.1", ("", "", ""), "arm64")), \
+                self.mock.patch.dict(os.environ, {"CHATTERBOX_MLX": ""}):
+            return self.cbx.ensure_env(), self.cbx.use_mlx(), calls
+
+    def test_a_new_apple_mac_gets_mlx_by_itself(self):
+        ok, mlx, calls = self._fresh_mac()
+        self.assertTrue(ok and mlx)
+        self.assertTrue(Path(calls[1][-1]).is_file())                       # the pinned package list
+        self.assertFalse(any("chatterbox-tts" in c for c in calls))         # no PyTorch download
+
+    def test_a_failed_mlx_setup_leaves_nothing_half_installed(self):
+        ok, mlx, calls = self._fresh_mac(fail_at="-r")
+        self.assertFalse(mlx)
+        self.assertEqual(list(Path(self.tmp).glob("mlx_env*")), [])
+        self.assertTrue(any("chatterbox-tts" in c for c in calls))          # PyTorch is tried instead
 
     def test_reference_drops_leading_silence_and_is_capped(self):
         src = os.path.join(self.tmp, "s.wav")
@@ -231,7 +286,8 @@ class ChatterboxPackagedSetupTests(unittest.TestCase):
             self.assertEqual(self.cbx.uv_command(), [str(self.uv)])
 
     def test_packaged_python_settings_do_not_leak_into_the_env(self):
-        env = {"PYTHONHOME": "/app", "PYTHONPATH": "/app/lib", "LD_LIBRARY_PATH": "/app", "LD_LIBRARY_PATH_ORIG": "/usr/lib", "PATH": "/bin"}
+        env = {"PYTHONHOME": "/app", "PYTHONPATH": "/app/lib", "LD_LIBRARY_PATH": "/app", "LD_LIBRARY_PATH_ORIG": "/usr/lib", "PATH": "/bin",
+               "USERPROFILE": str(self.tmp)}                      # Windows finds the home folder with it
         with self.mock.patch.dict(os.environ, env, clear=True):
             out = self.cbx._child_env()
         self.assertNotIn("PYTHONHOME", out)
@@ -268,6 +324,7 @@ class ChatterboxPackagedSetupTests(unittest.TestCase):
         spec = (Path(__file__).parent / "VideoGenerator.spec").read_text(encoding="utf-8")
         self.assertIn('"chatterbox_worker.py"', spec)
         self.assertIn("find_uv_bin", spec)
+        self.assertIn('"chatterbox_mlx_worker.py", "mlx_requirements.txt"', spec)
 
 
 if __name__ == "__main__":

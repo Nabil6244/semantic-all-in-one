@@ -1,4 +1,26 @@
-# Auto-upload: Mac makes the videos, the UAE laptop uploads them
+# Auto-upload to YouTube
+
+## Two ways to upload
+
+Set this per channel in the app: Tools → Open Uploads → **Settings → Upload over**.
+
+| Upload over | What happens |
+|---|---|
+| **This computer's internet** | Uploads leave through the normal internet of the computer running the uploader. Nothing to buy or set. |
+| **Own IP (proxy)** | Every call for that channel (sign-in, video, thumbnail) goes through its proxy: `socks5://user:pass@host:port`, `http://user:pass@host:port` or `host:port:user:pass`. If the proxy is down or its address is missing, the channel **waits**. It never falls back to the computer's own IP. |
+
+The IP doesn't change how YouTube judges a video. Reused content, spam or an existing strike is treated the same on any IP.
+
+**Check** on a channel tests its connection, IP, key and sign-in without uploading anything.
+
+## Which computer uploads
+
+- **This computer:** press **Start here** on the Uploads page. It keeps running after you close the app. **Stop here** stops it.
+- **Another computer,** such as the UAE laptop: follow the steps below.
+
+Only one computer uploads for a folder: the first one to start. To move the job, press Start here on the new one and confirm, or run `watch --take-over`.
+
+## With a second computer
 
 ```
 Mac: make_video.py batch  ->  <Drive>/YouTube Channels/<Channel>/ready/  ->  (Google Drive syncs)  ->  UAE laptop: upload_videos.py watch  ->  YouTube (private)
@@ -18,9 +40,9 @@ Nobody has to touch the laptop day to day. You control it from the Mac with `sta
 4. Under **APIs & Services → Credentials → Create credentials → OAuth client ID**, choose type **Desktop app**, then click **Download JSON**.
 5. Save the downloaded file as `client_secret.json` in the channels folder (step 2).
 
-Each Cloud project gives about **6 uploads a day** (10,000 free units, about 1,600 per upload). For more, make project 2, 3 and so on. Save each key as `client_secret_2.json` and so on, then set `"client_secret": "client_secret_2.json"` in the `channel.json` of the channels that should use it.
+Each Cloud project gives **100 uploads a day** by default, shared by all its channels ([YouTube's quota page](https://developers.google.com/youtube/v3/determine_quota_cost)). YouTube also has its own daily limit per channel. When a channel reaches it, only that channel waits 24 hours.
 
-The video stays **private** until Google audits the project. The audit is free (search "YouTube API audit form"). You make videos public in YouTube Studio.
+Videos upload as **private** unless you change the channel's setting. Since 2 November 2026, public and scheduled uploads work without a Google audit ([change list](https://developers.google.com/youtube/v3/revision_history)).
 
 ## 2. The shared folder
 
@@ -60,10 +82,13 @@ Repeat `add` and `login` for each channel. Then edit `<Channel>/channel.json` fo
 | `made_for_kids` | **true for kids channels** |
 | `max_uploads_per_day` | Upload limit for this channel; 0 means only YouTube's limit |
 | `enabled` | Set to false to skip the channel |
+| `connection` | `direct` (this computer's internet) or `proxy` (only through `proxy`) |
+| `proxy` | The channel's proxy address |
+| `synthetic_media` | true adds YouTube's label for realistic AI-made content |
 | `privacy` | `private` (default), `unlisted` or `public` |
 | `schedule` | Publish times, for example `{"times": ["17:00"], "timezone": "Europe/London", "days": ["mon","wed","fri"]}` |
 
-**Public and scheduled videos.** These only work once your Cloud project has passed YouTube's API audit. Until then, YouTube keeps every upload private, and the uploader writes "YouTube kept it PRIVATE" in `status`.
+**Public and scheduled videos.** If YouTube still keeps one private, the uploader writes "YouTube kept it PRIVATE" in `status`.
 
 - With `"privacy": "public"`, a video goes live as soon as it's uploaded.
 - With a `schedule`, each video is uploaded private and given the channel's next free time (at least 60 minutes ahead, never two videos on the same slot). YouTube then makes it public by itself. `days` is optional; without it, every day is used.
@@ -147,6 +172,8 @@ python3 upload_videos.py retry
 | `resume` | Starts uploading again |
 | `now` | Checks for new videos straight away instead of waiting 5 minutes |
 | `retry` | Puts failed videos back in the queue |
+| `check` | Tests every channel's connection, IP and sign-in without uploading |
+| `stop` | Stops the uploader on this computer |
 
 Commands reach the laptop through Drive, usually within about a minute. The laptop's full log is in `YouTube Channels/_status/uploader.log`.
 

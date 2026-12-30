@@ -176,6 +176,20 @@ class TestApply(unittest.TestCase):
         self.assertEqual(rep["counts"], {"library": 2, "clips": 2, "relaxed": 0, "graphics": 0, "live": 1})
         self.assertEqual(L.library_nos(images, rows_for(sc)), {"1", "3"})
 
+    def test_real_footage_only_skips_ai_clips_and_searches_instead(self):
+        """Owner 2026-12-29: "we are adding too much flow clips". AI library clips are never picked; missing and used-up subjects are searched."""
+        lib = make_library({"refinery_fire/refinery_fire_001.mp4": ("refinery_fire", "refinery fire black smoke"),
+                            "sea_drone/sea_drone_001.mp4": ("sea_drone", "sea drone water")}, ai={"sea_drone/sea_drone_001.mp4"})
+        sc = scenes_for(["refinery fire footage", "refinery fire footage", "Ukrainian underwater drone footage"])
+        off = {"war_dvids_live": 0, "war_live_searches": 0}
+        d = Path(tempfile.mkdtemp())
+        got = L.apply(sc, rows_for(sc), d / "a", d, lib=lib, settings=off)
+        self.assertEqual([got[n]["source"] for n in "123"], ["library", "live", "live"])
+        got = L.apply(sc, rows_for(sc), d / "b", d, lib=lib, settings=dict(off, war_real_footage=False))
+        self.assertEqual([got[n]["source"] for n in "123"], ["library", "graphics", "library"])
+        self.assertEqual(L.real_live_cap({"war_live_searches": 0}), L.REAL_LIVE_MIN)
+        self.assertIsNone(L.real_live_cap({"war_live_searches": -1}))
+
     def test_fetch_asks_the_library_first_and_keeps_user_picks_and_earlier_live_clips(self):
         from asset_manager import AssetManifest
         from cinematic_explainer.war.app_section import fetch_csv_footage
@@ -195,6 +209,7 @@ class TestApply(unittest.TestCase):
         man.set("4", {"scene_number": "4", "status": "complete", "source": "manual", "type": "video", "local_path": str(mine), "user_override": True})
         man.set("5", {"scene_number": "5", "status": "complete", "source": "youtube_video", "type": "video", "local_path": str(earlier)})
         mgr = _FakeManager(images)
+        mgr.settings = {L.REAL_SETTING: False, "war_dvids_live": 0}           # AI clips allowed: the behaviour before 2026-12-29
         out, _rows = fetch_csv_footage(sc, mgr, images, director=False, library=lib)
         self.assertEqual([a[0] for a in mgr.asked], ["3"])                    # only the row the library has nothing for is searched
         self.assertTrue(out[0]["footage"].endswith("001.mp4"))

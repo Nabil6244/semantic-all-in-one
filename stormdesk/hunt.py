@@ -20,6 +20,7 @@ import urllib.request
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
+_CK = Path.home() / "Downloads/Storm Desk/_autopilot" / "yt_cookies.txt"   # user's YouTube sign-in
 from typing import Dict, List, Optional
 
 from . import news
@@ -224,8 +225,10 @@ def hunt_articles(ev: Dict, out: Path, m: Manifest, limit: int = 14) -> List[dic
     same = fresh or ((work / "pages_in.json").exists() and json.loads((work / "pages_in.json").read_text()) == want and (work / "pages.json").exists())
     (work / "pages_in.json").write_text(json.dumps(want))
     if not same:
-        subprocess.run(["node", str(ROOT / "pages.mjs"), str(work / "pages_in.json"), str(work / "pages.json"), str(out / "articles")],
-                       capture_output=True, text=True, timeout=60 * 20, cwd=str(ROOT))
+        r = subprocess.run(["node", str(ROOT / "pages.mjs"), str(work / "pages_in.json"), str(work / "pages.json"), str(out / "articles")],
+                           capture_output=True, text=True, timeout=60 * 20, cwd=str(ROOT))
+        if r.returncode:
+            m.notes.append("page reader error: " + (r.stderr or r.stdout).strip()[-300:].replace("\n", " "))
     try:
         pages = json.loads((work / "pages.json").read_text())
     except (OSError, ValueError):
@@ -270,6 +273,22 @@ def hunt_articles(ev: Dict, out: Path, m: Manifest, limit: int = 14) -> List[dic
     return pages
 
 
+def black_box(im) -> bool:
+    """An article screenshot with an empty video player (a big black rectangle where the page's video never loaded).
+    im: greyscale 240x300. Rows with a near-black run over 40 % of the width, below the site header, 6 %+ of the height."""
+    w, h = im.size
+    px = im.load()
+    rows = 0
+    for y in range(int(h * 0.08), h):
+        run = best = 0
+        for x in range(w):
+            run = run + 1 if px[x, y] < 22 else 0
+            best = max(best, run)
+        if best >= 0.4 * w:
+            rows += 1
+    return rows >= 0.06 * h
+
+
 def shot_has_page(path: Path) -> bool:
     """A screenshot that shows an article: light page with text, not a blank / dark / unloaded one."""
     from PIL import Image, ImageStat
@@ -279,6 +298,8 @@ def shot_has_page(path: Path) -> bool:
         return False
     st = ImageStat.Stat(im)
     if st.mean[0] < 120 or st.stddev[0] < 25:
+        return False
+    if black_box(im):
         return False
     v = vision([path])
     return v.get(str(path), (0, 0, 0.0))[2] >= 0.03
@@ -290,7 +311,8 @@ def search_youtube(ev: Dict, m: Manifest, per_query: int = 20) -> List[dict]:
     found: Dict[str, dict] = {}
     for q in ev["queries"]:
         try:
-            with yt_dlp.YoutubeDL({"extract_flat": True, "quiet": True, "no_warnings": True, "playlistend": per_query}) as y:
+            with yt_dlp.YoutubeDL({"extract_flat": True, "quiet": True, "no_warnings": True, "playlistend": per_query,
+                                   **({"cookiefile": str(_CK)} if _CK.exists() else {})}) as y:
                 info = {"entries": []}
                 from urllib.parse import quote_plus
                 newest = f"https://www.youtube.com/results?search_query={quote_plus(q)}&sp=CAI%253D"   # sorted by upload date
@@ -319,6 +341,9 @@ def download(url: str, dest_dir: Path, m: Manifest, meta: Optional[dict] = None,
     opts = {"outtmpl": str(dest_dir / "%(id)s.%(ext)s"), "format": "bv*[height<=1080]+ba/b[height<=1080]/b",
             "merge_output_format": "mp4", "quiet": True, "no_warnings": True, "noprogress": True, "noplaylist": True,
             "socket_timeout": 30, "retries": 3}
+    _ck = Path.home() / "Downloads/Storm Desk/_autopilot" / "yt_cookies.txt"
+    if _ck.exists() and ("youtube.com" in url or "youtu.be" in url):
+        opts["cookiefile"] = str(_ck)     # the user's own YouTube sign-in, exported from Chrome (chosen 2026-12-26)
     vid = re.search(r"(?:v=|youtu\.be/|shorts/)([\w-]{11})", url)
     if vid:
         cached = dest_dir / f"{vid.group(1)}.info.json"
@@ -408,8 +433,9 @@ def in_window(upload_date: str, ev: Dict) -> bool:
     return e - timedelta(days=1) <= d <= e + timedelta(days=ev.get("days", 5))
 
 
-def event_runs(path: Path, frames_dir: Path, tag: str) -> List[tuple]:
-    """(t0, t1, frame) runs of the upload that show the event: talking heads and full-screen text cut out."""
+def event_runs(path: Path, frames_dir: Path, tag: str, social: bool = False) -> List[tuple]:
+    """(t0, t1, frame) runs of the upload that show the event: talking heads and full-screen text cut out.
+    social: an eyewitness post. Its own caption text is fine and nothing is cropped; only selfie talk and black frames go."""
     dur, w, h = media_info(path)
     if dur <= 0:
         return []
@@ -420,7 +446,7 @@ def event_runs(path: Path, frames_dir: Path, tag: str) -> List[tuple]:
         shots = []
         for j, q in enumerate((0.3, 0.75)):          # two looks per scene: a graphic or a face can come in mid-scene
             f = frames_dir / f"{tag}_{i:03d}_{j}.jpg"
-            if grab(path, a + (z - a) * q, f, crop=SHOW_CROP if w > h else ""):
+            if grab(path, a + (z - a) * q, f, crop=SHOW_CROP if w > h and not social else ""):
                 shots.append(f)
         if shots:
             frames.append((a, z, shots))
@@ -432,7 +458,10 @@ def event_runs(path: Path, frames_dir: Path, tag: str) -> List[tuple]:
             big, n, text = v.get(str(f), (0.0, 0, 0.0))
             # anchor desk, weather wall, reporter, interview, split screen: any face that is not tiny; station graphics,
             # maps and text screens; night or near-black frames
-            if big >= 0.075 or n >= 2 and big >= 0.05 or text >= 0.05 or luma(f) < 42 or saturated_red(f) or drawn_graphic(f):
+            if social:
+                if big >= 0.12 or luma(f) < 30 or drawn_graphic(f):
+                    bad = True
+            elif big >= 0.075 or n >= 2 and big >= 0.05 or text >= 0.05 or luma(f) < 42 or saturated_red(f) or drawn_graphic(f):
                 bad = True
         if not bad:
             keep.append((a, z, shots[0]))
@@ -445,9 +474,37 @@ def event_runs(path: Path, frames_dir: Path, tag: str) -> List[tuple]:
     return [(round(a, 2), round(min(z, a + 30), 2), f) for a, z, f in runs if z - a >= 2.5]
 
 
+def hunt_social(ev: Dict, out: Path, m: Manifest, hashes: List[int]) -> float:
+    """Eyewitness / storm-chaser posts first (stormdesk/social.py). Returns the seconds of footage they gave."""
+    from . import social
+    urls = social.read_links(out, ev)
+    if not urls:
+        m.notes.append("social posts: no links (collect them in Chrome into social_links.txt)")
+        return 0.0
+    raw, frames = out / "_work" / "social", out / "_work" / "frames"
+    got = social.fetch(social.pick(urls, ev, m.notes, in_window, names_event), raw, m.notes)
+    total = 0.0
+    for path, info in got:
+        _, w, h = media_info(path)
+        for a, z, f in event_runs(path, frames, "s" + str(info.get("id", path.stem)), social=True):
+            hsh = dhash(f)
+            if any(hamming(hsh, x) <= 10 for x in hashes):
+                continue                               # the same video re-posted by another page
+            hashes.append(hsh)
+            m.clips.append(Clip(str(path.resolve()), info["_url"], social.credit(info), social.clean_title(info.get("title", ""))[:120],
+                                a, z, h > w))
+            total += z - a
+    m.notes.append(f"social footage: {len(got)} posts downloaded, {total:.0f} s usable")
+    return total
+
+
 def hunt_footage(ev: Dict, out: Path, m: Manifest, pages: List[dict], max_uploads: int = 12) -> None:
     raw, frames = out / "_work" / "raw", out / "_work" / "frames"
     frames.mkdir(parents=True, exist_ok=True)
+    hashes: List[int] = []
+    got_social = hunt_social(ev, out, m, hashes)
+    if got_social >= 120:          # enough eyewitness footage: local TV only as a light top-up (stations claim their clips)
+        max_uploads = 3
     cands = search_youtube(ev, m)
     one_video = re.compile(r"tiktok\.com/@[^/]+/video/\d+|(twitter|x)\.com/\w+/status/\d+|youtube\.com/(embed/|watch\?v=|shorts/)[\w-]{11}|"
                            r"youtu\.be/[\w-]{11}|facebook\.com/.+/videos/(?:[^/]+/)?\d{6,}|facebook\.com/(reel|watch/\?v=)\d+|"
@@ -457,7 +514,6 @@ def hunt_footage(ev: Dict, out: Path, m: Manifest, pages: List[dict], max_upload
         cands.append({"id": "", "url": u, "channel": "", "title": "", "dur": 0})
     m.notes.append(f"embedded clips in articles: {len(embedded)}")
     cands = [c for c in cands if c["id"] == ""] + [c for c in cands if c["id"] != ""]      # clips the articles chose come first
-    hashes: List[int] = []
     used, tried = 0, 0
     for c in cands:
         if used >= max_uploads + len(embedded) or tried >= 3 * max_uploads + len(embedded):
@@ -522,6 +578,8 @@ def clean_photos(m: Manifest) -> None:
     """Event photos only: no file / stock / archive pictures, no aggregator re-posts, no near-duplicates (same photo, other outlet)."""
     keep, hashes = [], []
     for p in m.photos:
+        if not names_event(p.caption, m.event["must"]):
+            continue                     # a picture of another story on the same page (no caption naming the place / event)
         if re.search(r"\bfile\b|archive|stock photo|getty|shutterstock|istock|courtesy of the company", p.caption, re.I):
             continue
         if news.JUNK_OUTLET.search(p.credit):

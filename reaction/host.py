@@ -199,7 +199,7 @@ def rejoin_off_camera(plan: Dict) -> None:
 def attach(plan_path: Path, host_name: str = "", use_flow: bool = True, log=print, cancel=None,
            max_clips: int = 0) -> int:
     from prepper_host import flow, flowvoice as fv, host as _host
-    plan = json.loads(Path(plan_path).read_text())
+    plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
     name = (host_name or plan.get("host") or DEFAULT_HOST).lower()
     if name == "dale":
         name = DEFAULT_HOST           # the prepper rancher never hosts this channel

@@ -114,6 +114,7 @@ from ui import kids_stories_section as _ks_section   # Kids Stories (ui/kids_sto
 from ui import stickman_section as _sm_section   # Stickman (ui/stickman_section.py, stickman/)
 from ui import prepper_host_section as _ph_section   # Prepper Host (ui/prepper_host_section.py, prepper_host/)
 from ui import home_countdown_section as _hcd_section   # Home Countdown (ui/home_countdown_section.py, home_countdown/)
+from ui import reaction_section as _rx_section   # Reaction Compilation (ui/reaction_section.py, reaction/)
 from ui import doodle_section as _ds_section   # Doodle Survival (ui/doodle_section.py, doodle_ai/)
 from ui import senior_trivia_section as _st_section   # Senior Trivia (ui/senior_trivia_section.py, senior_trivia/)
 from ui import reddit_shorts_section as _rs_section   # Reddit Shorts (ui/reddit_shorts_section.py, reddit_shorts/)
@@ -3398,6 +3399,8 @@ class VideoGeneratorApp(ctk.CTk):
             return "Prepper Host"
         if getattr(self, "_hcd_active", False):   # Home Countdown (ui/home_countdown_section.py): opt-in, per session
             return "Home Countdown"
+        if getattr(self, "_rx_active", False):   # Reaction Compilation (ui/reaction_section.py): opt-in, per session
+            return "Reaction Compilation"
         if getattr(self, "_ds_active", False):   # Doodle Survival (ui/doodle_section.py): opt-in, per session
             return "Doodle Survival"
         if getattr(self, "_st_active", False):   # Senior Trivia (ui/senior_trivia_section.py): opt-in, per session
@@ -3541,6 +3544,8 @@ class VideoGeneratorApp(ctk.CTk):
                 _sec.deactivate(self)
         if choice != "Home Countdown":   # Home Countdown (ui/home_countdown_section.py) off too, whichever style is picked
             _hcd_section.deactivate(self)
+        if choice != "Reaction Compilation":   # Reaction Compilation (ui/reaction_section.py) off too, whichever style is picked
+            _rx_section.deactivate(self)
         if choice != "Skin Care":   # Skin Care (ui/skincare_section.py) off too, whichever style is picked
             _sk_section.deactivate(self)
         if choice != "Doodle Survival":   # Doodle Survival (ui/doodle_section.py) off too, whichever style is picked
@@ -3643,6 +3648,10 @@ class VideoGeneratorApp(ctk.CTk):
             return
         if choice == "Home Countdown":   # its own page (ui/home_countdown_section.py); nothing runs until Generate
             _hcd_section.activate(self)
+            self._sync_primary_cta()
+            return
+        if choice == "Reaction Compilation":   # its own page (ui/reaction_section.py); nothing runs until Generate
+            _rx_section.activate(self)
             self._sync_primary_cta()
             return
         if choice == "Doodle Survival":   # its own page (ui/doodle_section.py); nothing runs until Make video
@@ -7879,6 +7888,8 @@ class VideoGeneratorApp(ctk.CTk):
             _ph_section.cta(self, action)
         elif action in ("hcd_generate", "hcd_render", "hcd_cancel"):
             _hcd_section.cta(self, action)
+        elif action in ("rx_generate", "rx_paste", "rx_render", "rx_cancel"):
+            _rx_section.cta(self, action)
         elif action in ("ds_make", "ds_cancel"):
             _ds_section.cta(self, action)
         elif action in ("st_generate", "st_render", "st_cancel"):
@@ -8730,6 +8741,8 @@ class VideoGeneratorApp(ctk.CTk):
             return _ph_section.sync_cta(self)
         if getattr(self, "_hcd_active", False) and getattr(self, "_hcd_block", None) is not None:   # Home Countdown owns the button while its page is up
             return _hcd_section.sync_cta(self)
+        if getattr(self, "_rx_active", False) and getattr(self, "_rx_block", None) is not None:   # Reaction Compilation owns the button while its page is up
+            return _rx_section.sync_cta(self)
         if getattr(self, "_ds_active", False) and getattr(self, "_ds_block", None) is not None:   # Doodle Survival owns the button while its page is up
             return _ds_section.sync_cta(self)
         if getattr(self, "_st_active", False) and getattr(self, "_st_block", None) is not None:   # Senior Trivia owns the button while its page is up
@@ -9609,6 +9622,7 @@ class VideoGeneratorApp(ctk.CTk):
         _sm_section.deactivate(self, remember=False)   # Stickman likewise, until resume_on_open below
         _ph_section.deactivate(self, remember=False)   # Prepper Host likewise, until resume_on_open below
         _hcd_section.deactivate(self, remember=False)   # Home Countdown likewise, until resume_on_open below
+        _rx_section.deactivate(self, remember=False)   # Reaction Compilation likewise, until resume_on_open below
         _ds_section.deactivate(self, remember=False)   # Doodle Survival likewise, until resume_on_open below
         _st_section.deactivate(self, remember=False)   # Senior Trivia likewise, until resume_on_open below
         _rs_section.deactivate(self, remember=False)   # Reddit Shorts likewise, until resume_on_open below
@@ -9629,6 +9643,7 @@ class VideoGeneratorApp(ctk.CTk):
         _sm_section.resume_on_open(self)   # a project left on the Stickman page opens on it again; nothing runs until Generate
         _ph_section.resume_on_open(self)   # a project left on the Prepper Host page opens on it again; nothing runs until Generate
         _hcd_section.resume_on_open(self)   # a project left on the Home Countdown page opens on it again; nothing runs until Generate
+        _rx_section.resume_on_open(self)   # a project left on the Reaction Compilation page opens on it again; nothing runs until Generate
         _ds_section.resume_on_open(self)   # a project left on the Doodle Survival page opens on it again; nothing runs until Make video
         _st_section.resume_on_open(self)   # a project left on the Senior Trivia page opens on it again; nothing runs until Generate
         _rs_section.resume_on_open(self)   # a project left on the Reddit Shorts page opens on it again; nothing runs until Generate
@@ -17690,6 +17705,7 @@ class VideoGeneratorApp(ctk.CTk):
     _RUN_FLAGS = _RUN_FLAGS + ("_kl_running",)   # Kids Learn likewise
     _RUN_FLAGS = _RUN_FLAGS + ("_rh_running",)   # Rules Horror likewise
     _RUN_FLAGS = _RUN_FLAGS + ("_rs_running",)   # Reddit Shorts likewise
+    _RUN_FLAGS = _RUN_FLAGS + ("_rx_running",)   # Reaction Compilation likewise
     # Food Files, Skin Care, Kids Stories, Prepper Host, Home Countdown, Doodle, Stickman, Senior Trivia, AI Director likewise
     _RUN_FLAGS = _RUN_FLAGS + ("_ff_running", "_sk_running", "_ks_running", "_ph_running", "_hcd_running", "_ds_running", "_sm_running", "_st_running", "_ad_running")
 

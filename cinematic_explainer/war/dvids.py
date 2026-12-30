@@ -12,7 +12,7 @@ Harvest (one-time, reviewed by eye like friends' batches):
     python -m cinematic_explainer.war.dvids gaps [--target 8] [--videos 4]     every real subject with fewer than --target clips, plus WEAPONS
     then look at <library>/_inbox/<batch>/sheet_*.jpg and:  python -m cinematic_explainer.war.library approve <batch> --reject name,name
 
-Live (during Generate, setting war_dvids_live, default 15 searches per video, 0 = off): a search the library has nothing for, or has fewer source videos than rows wanting it, is searched
+Live (during Generate, setting war_dvids_live, default 30 searches per video, 0 = off): a search the library has nothing for, or has fewer source videos than rows wanting it, is searched
 on DVIDS before YouTube; shots that pass the picture checks go straight into the library (source 'dvids live', reviewed False) and the
 row takes one of them. Russian-side rows are never searched here (DVIDS has no Russian footage, and a US tank is no T-90).
 """
@@ -34,7 +34,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 API = "https://api.dvidshub.net"
 KEY_SETTING = "dvids_api_key"
 LIVE_SETTING = "war_dvids_live"
-LIVE_DEFAULT = 15          # 2026-12-04 owner: on demand while making the video, 15 searches per video
+LIVE_DEFAULT = 30          # 2026-12-04 owner: on demand while making the video; 15 -> 30 on 2026-12-29 (real footage instead of Flow)
 TARGET_CLIPS = 8            # a subject with this many real clips no longer needs to repeat within a film (MAX_USES 2, 60 s gap)
 SHOTS_PER_VIDEO = 6         # spread over the package: two shots of one upload count as one source in library.plan
 SHOT_MIN_S = 3.4            # library.MIN_CLIP_S + the 0.2 s trimmed from each end

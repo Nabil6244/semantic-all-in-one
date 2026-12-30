@@ -34,6 +34,7 @@ KNOWN = {
     "_pc_running": ("Podcast Cut", "mod:podcastcut_section"),
     "_ph_running": ("Prepper Host", "mod:prepper_host_section"),
     "_hcd_running": ("Home Countdown", "mod:home_countdown_section"),
+    "_rx_running": ("Reaction Compilation", "mod:reaction_section"),
     "_ds_running": ("Doodle Survival", "mod:doodle_section"),
     "_pt_running": ("Product Trailer", "mod:product_trailer_section"),
     "_rc_running": ("Roblox Cinema", "mod:roblox_cinema_section"),

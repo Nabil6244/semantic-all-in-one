@@ -96,6 +96,8 @@ def footage_from_record(rec: dict, project_dir: Path) -> "tuple[Optional[str], s
     p = Path(lp)
     if not p.is_absolute():
         p = project_dir / "Images" / p if (project_dir / "Images" / p).is_file() else project_dir / p
+    if not p.is_file():      # the record's path is from another folder (project moved, copied to another Mac, or made with a relative path):
+        p = project_dir / p.name                 # the clip lies beside its manifest, so it is found there instead of silently lost
     if not p.is_file():
         return None, "file is missing"
     if p.suffix.lower() in _STILL_SUFFIX:

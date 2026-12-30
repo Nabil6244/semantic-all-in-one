@@ -1112,11 +1112,16 @@ class ResearchView(_BaseView):
     def __init__(self, master, app: Any, **kwargs):
         super().__init__(master, app, **kwargs)
         SectionHeader(
-            self, "Research", "Find real, property-specific media for a script about a specific listing",
+            self, "Research", "Find channels that just took off, or real media for a property script",
         ).grid(row=0, column=0, sticky="ew", padx=T.PAD, pady=(T.PAD_SM, 4))
 
+        from .breakout_card import BreakoutCard
+        self._breakout = BreakoutCard(self._body)
+        self._breakout.grid(row=0, column=0, sticky="ew", pady=4)
+        SectionLabel(self._body, "Property research").grid(row=1, column=0, sticky="w", pady=(18, 2))
+
         form = Card(self._body)
-        form.grid(row=0, column=0, sticky="ew", pady=4)
+        form.grid(row=2, column=0, sticky="ew", pady=4)
         form.grid_columnconfigure(1, weight=1)
 
         ctk.CTkLabel(form, text="Topic", text_color=T.MUTED, font=ctk.CTkFont(size=12)).grid(
@@ -1208,6 +1213,7 @@ class ResearchView(_BaseView):
 
         # Result summary — populated after a run, hidden otherwise.
         self._summary = Card(self._body)
+        self._summary.grid(row=3, column=0, sticky="ew", pady=4)
         self._summary.grid_columnconfigure(0, weight=1)
         self._summary_rows: list[MetricRow] = []
         for label in (
@@ -1239,7 +1245,7 @@ class ResearchView(_BaseView):
         # been researched. Property Video only: this never touches the
         # normal Script Analyzer/Script view.
         self._property_script_card = Card(self._body)
-        self._property_script_card.grid(row=2, column=0, sticky="ew", pady=(8, 4))
+        self._property_script_card.grid(row=4, column=0, sticky="ew", pady=(8, 4))
         self._property_script_card.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
             self._property_script_card, text="PROPERTY SCRIPT", font=ctk.CTkFont(size=11, weight="bold"),
@@ -1270,7 +1276,7 @@ class ResearchView(_BaseView):
         # Collapsed behind "Advanced" since it's only ever needed to point at
         # a different engine checkout during development.
         engine_card = Card(self._body)
-        engine_card.grid(row=3, column=0, sticky="ew", pady=(8, 4))
+        engine_card.grid(row=5, column=0, sticky="ew", pady=(8, 4))
         engine_card.grid_columnconfigure(1, weight=1)
 
         engine_header = ctk.CTkFrame(engine_card, fg_color="transparent")
@@ -1323,7 +1329,7 @@ class ResearchView(_BaseView):
         # property-research-specific, not a general-purpose provider, and
         # nothing outside research/ code is meant to read it.
         realty_card = Card(self._body)
-        realty_card.grid(row=4, column=0, sticky="ew", pady=(8, 4))
+        realty_card.grid(row=6, column=0, sticky="ew", pady=(8, 4))
         realty_card.grid_columnconfigure(0, weight=1)
         ctk.CTkLabel(
             realty_card, text="REALTYAPI", font=ctk.CTkFont(size=11, weight="bold"),

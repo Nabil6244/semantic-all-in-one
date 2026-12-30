@@ -186,7 +186,7 @@ export function versus(a, b, { kicker: kk = '', k = 1, kb = 1 } = {}) {
 /** Org chart: the leader box in the middle (yellow border) and name cards around it (cream), dashed yellow links.
  *  center = {name, role}; nodes = [{name, sub, tag}] (up to 6); shown 0..n brings the nodes in one by one. */
 export function org(center, nodes, { kicker: kk = '', k = 1, shown = nodes.length } = {}) {
-  const slots = [[40, 60], [1450, 60], [40, 760], [1450, 760], [40, 410], [1450, 410]], cw = 430, ch = 120, cx = 960, cy = 540;
+  const slots = [[150, 150], [1340, 150], [150, 740], [1340, 740], [150, 445], [1340, 445]], cw = 430, ch = 120, cx = 960, cy = 540;
   let lines = '', cards = '';
   nodes.slice(0, 6).forEach((n, i) => {
     const kk2 = cl(shown - i); if (kk2 <= 0) return;
@@ -215,13 +215,181 @@ export function headline({ outlet, dateText = '', text, hl = [], k = 1, rot = -1
     + `<div style="font-family:'FC Serif',Georgia,serif;font-weight:700;font-size:64px;line-height:1.1;margin-top:26px">${mark(text, hl, 'r')}</div></div>`;
 }
 /** The channel's subscribe moment: brand logo, tagline, and a SUBSCRIBE button that turns to SUBSCRIBED ✓ (kc 0..1). */
-export function subscribe({ brand = (window.BRAND || 'CASE FILES'), tagline = 'REAL FEDERAL CASES · REAL COURT FILES · REAL NUMBERS', k = 1, kc = 0, t = 0 } = {}) {
+export function subscribe({ ground = true, brand = (window.BRAND || 'CASE FILES'), tagline = 'REAL FEDERAL CASES · REAL COURT FILES · REAL NUMBERS', k = 1, kc = 0, t = 0 } = {}) {
   const [a, ...rest] = String(brand).toUpperCase().split(' ');
   const on = kc >= 0.5;
-  return grid(t) + `<div style="${box(0, 360, 1920)}text-align:center;${ent(k, 20)}"><span class="head" style="font-size:96px">${esc(a)}</span>`
+  return (ground ? grid(t) : '') + `<div style="${box(0, 360, 1920)}text-align:center;${ent(k, 20)}"><span class="head" style="font-size:96px">${esc(a)}</span>`
     + (rest.length ? `<span class="head" style="font-size:96px;background:${P.red};padding:0 18px;margin-left:24px">${esc(rest.join(' '))}</span>` : '')
     + `<div class="mono" style="font-size:20px;color:${P.yellow};margin-top:26px">${esc(tagline)}</div>`
     + `<div class="head" style="display:inline-block;margin-top:40px;padding:14px 36px;font-size:54px;background:${on ? '#3a3a3e' : P.red};transform:scale(${(1 - Math.sin(Math.PI * cl(kc * 2)) * 0.06).toFixed(3)})">${on ? 'SUBSCRIBED ✓' : 'SUBSCRIBE'}</div></div>`;
+}
+
+// ---- the second set (2026-12-24, from three full reference films) -------------------------------------------------
+/** Frame for a scene rendered with "inset": true (the news clip sits in a window, 1500x844 at 210,78): the look of every
+ *  SOUND BITE: hairline yellow border, "● NEWS" source line, who is speaking. The clip keeps its own sound and captions. */
+export function newsFrame({ source = '', dateText = '', who = '', role = '', chip: c = '', k = 1, kw = 1, kc = 1 } = {}) {
+  const meta = [source, dateText].filter(Boolean).map(esc).join(' · ');
+  return `<div style="${box(208, 76, 1500, 844)}border:2px solid ${P.yellow};opacity:${(0.85 * eo(k)).toFixed(2)};box-shadow:0 0 0 1px #000, 0 30px 90px rgba(0,0,0,.7)"></div>`
+    + `<div class="mono" style="${box(210, 36)}font-size:17px;color:#d9d9d9;display:flex;gap:16px;align-items:center;opacity:${eo(k)}"><span style="background:${P.red};color:#fff;padding:3px 10px;letter-spacing:2px">● NEWS</span><span style="opacity:.85">${meta}</span></div>`
+    + (who ? `<div style="${box(236, 104)}width:auto;background:rgba(12,12,13,.88);border-left:8px solid ${P.yellow};padding:10px 24px 12px;${ent(kw, 0)}transform:translateX(${((1 - eo(kw)) * -50).toFixed(1)}px)"><div class="head" style="font-size:40px">${esc(who)}</div>${role ? `<div class="mono" style="font-size:15px;color:${P.yellow};margin-top:4px">${esc(role)}</div>` : ''}</div>` : '')
+    + (c ? chip(960, 852, c, { k: kc, anchor: 'center', size: 32 }) : '');
+}
+/** Warm light leak over the first moments of a card (t = scene time): the reference's cut accent. */
+export const leak = (t, { at = 0, dur = 0.7, side = 'left', op = 0.75 } = {}) => {
+  const k = (t - at) / dur; if (k < 0 || k > 1) return '';
+  const x = side === 'left' ? -900 + k * 1500 : 1500 - k * 1500;
+  return `<div style="${box(x, -200, 1500, 1500)}background:radial-gradient(ellipse at center, rgba(255,120,40,${(op * (1 - k)).toFixed(3)}) 0%, rgba(224,50,43,${(op * 0.6 * (1 - k)).toFixed(3)}) 35%, transparent 68%);mix-blend-mode:screen"></div>`;
+};
+/** Film title on a dark brick wall found by a moving flashlight. t = scene time, d = scene length. */
+export function titleWall(text, { sub = '', k = 1, t = 0, d = 4 } = {}) {
+  const p = cl(t / d), lx = 520 + p * 900, ly = 470 + Math.sin(p * 5) * 60;
+  let wall = '';
+  for (let r = 0; r < 14; r++) for (let c = -1; c < 13; c++) {
+    const v = Math.sin(r * 12.9 + c * 78.2) * 0.5 + 0.5;
+    wall += `<div style="${box(c * 164 + (r % 2) * 82, r * 80, 158, 74)}background:rgb(${Math.round(58 + v * 26)},${Math.round(44 + v * 18)},${Math.round(34 + v * 12)});border-radius:3px"></div>`;
+  }
+  return `<div style="${box(0, 0, 1920, 1080)}background:#0b0a09;overflow:hidden">${wall}</div>`
+    + `<div style="${box(0, 0, 1920, 1080)}background:radial-gradient(circle at ${lx.toFixed(0)}px ${ly.toFixed(0)}px, rgba(255,214,140,.16) 0, rgba(8,8,9,.72) 420px, rgba(6,6,7,.965) 760px)"></div>`
+    + `<div style="${box(0, 380, 1920)}text-align:center;${ent(k, 0, 1.18)}"><div class="head" style="font-size:${Math.min(170, Math.floor(1760 / Math.max(8, text.length * 0.5)))}px">${esc(text)}</div>`
+    + (sub ? `<div class="mono" style="font-size:21px;color:${P.yellow};margin-top:26px">${esc(sub)}</div>` : '') + '</div>';
+}
+/** How it was done, step by step: boxes that get a red X as each step is said (`shown` 0..n); the coming ones stay dim. */
+export function checklist(items, { kicker: kk = '', shown = 0, x = 330, size = 62 } = {}) {
+  const gap = size * 2, top = 540 - (items.length * gap) / 2 + 20;
+  return (kk ? kicker(x, top - 80, kk) : '') + items.map((it, i) => {
+    const k = cl(shown - i), e = eo(k);
+    return `<div style="${box(x, top + i * gap)}display:flex;align-items:center;gap:34px;opacity:${(0.2 + 0.8 * e).toFixed(2)}">`
+      + `<svg width="${size}" height="${size}" viewBox="0 0 60 60"><rect x="3" y="3" width="54" height="54" fill="none" stroke="${k > 0 ? P.red : '#77757c'}" stroke-width="4"/>`
+      + `<path d="M15 15 L45 45" stroke="${P.red}" stroke-width="7" stroke-dasharray="43" stroke-dashoffset="${(43 * (1 - cl(k * 2))).toFixed(1)}"/><path d="M45 15 L15 45" stroke="${P.red}" stroke-width="7" stroke-dasharray="43" stroke-dashoffset="${(43 * (1 - cl(k * 2 - 1))).toFixed(1)}"/></svg>`
+      + `<div class="head" style="font-size:${size}px;white-space:nowrap">${esc(it)}</div></div>`;
+  }).join('');
+}
+/** Line-up of people [{name, role, photo?, stamp?}] (2-8): photo or silhouette against a height chart; red stamps land as `stamped` grows. */
+export function lineup(people, { kicker: kk = '', shown = people.length, stamped = 0, y = 250 } = {}) {
+  const n = people.length, w = Math.min(420, (1640 - (n - 1) * 34) / n), hh = Math.min(500, w * 1.22), x0 = 960 - (n * w + (n - 1) * 34) / 2;
+  return (kk ? kicker(960, y - 74, kk, { anchor: 'center' }) : '') + people.map((p, i) => {
+    const k = cl(shown - i); if (k <= 0) return '';
+    const ks = p.stamp ? cl(stamped - i) : 0, x = x0 + i * (w + 34);
+    const bg = p.photo ? `background:url('${p.photo}') ${p.pos || 'center'}/${p.fit || 'cover'} #26262a;filter:grayscale(.3) contrast(1.06)` : `background:repeating-linear-gradient(#d9d4c8 0 ${(hh / 6 - 3).toFixed(1)}px,#b9b3a4 0 ${(hh / 6).toFixed(1)}px)`;
+    return `<div style="${box(x, y, w, hh)}${ent(k, 46)}"><div style="${box(0, 0, w, hh)}overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.6);${bg}">`
+      + (p.photo ? '' : `<div style="${box(w * 0.3, hh * 0.2, w * 0.4, w * 0.4)}border-radius:50%;background:#232327"></div><div style="${box(w * 0.14, hh * 0.2 + w * 0.43, w * 0.72, hh)}border-radius:${w * 0.34}px ${w * 0.34}px 0 0;background:#232327"></div>`) + '</div>'
+      + (ks > 0 ? `<div class="head" style="${box(w / 2, hh * 0.56)}translate:-50% 0;white-space:nowrap;font-size:${Math.min(64, w / 5.4).toFixed(0)}px;background:${P.red};padding:4px 16px;text-shadow:none;transform:rotate(-5deg) scale(${(1 + (1 - eo(ks)) * 1.4).toFixed(3)});opacity:${eo(ks)}">${esc(p.stamp)}</div>` : '')
+      + `<div class="head" style="${box(-20, hh + 20, w + 40)}text-align:center;font-size:${Math.min(50, w / 7).toFixed(0)}px">${esc(p.name)}</div>`
+      + (p.role ? `<div class="mono" style="${box(-20, hh + 28 + Math.min(50, w / 7), w + 40)}text-align:center;font-size:${Math.min(17, w / 20).toFixed(0)}px;letter-spacing:1px;color:${P.yellow}">${esc(p.role)}</div>` : '') + '</div>';
+  }).join('');
+}
+/** A wall of small people, one per person / conviction (n up to 400): `lit` of them (0..n) turn yellow. The big number sits on the left. */
+export function crowd(n, { lit = 0, label = '', sub = '', value = null, k = 1 } = {}) {
+  const cols = Math.ceil(Math.sqrt(n * 1.15)), rows = Math.ceil(n / cols), W0 = 980, H0 = 760, cw = W0 / cols, chh = Math.min(H0 / rows, cw * 1.5), x0 = 850, y0 = 520 - (rows * chh) / 2;
+  let g = '';
+  for (let i = 0; i < n; i++) {
+    const c = i % cols, r = Math.floor(i / cols), x = x0 + (c + 0.5) * cw, y = y0 + (r + 0.5) * chh, u = Math.min(cw, chh * 0.7) * 0.5, on = cl(lit - i);
+    const col = on > 0 ? P.yellow : '#3a3a41', s = 1 + Math.sin(Math.PI * on) * 0.35;
+    g += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})" fill="${col}"><circle cy="${(-u * 0.62).toFixed(1)}" r="${(u * 0.42).toFixed(1)}"/><path d="M${(-u * 0.72).toFixed(1)} ${(u * 0.95).toFixed(1)} a${(u * 0.72).toFixed(1)} ${(u * 0.95).toFixed(1)} 0 0 1 ${(u * 1.44).toFixed(1)} 0 Z"/></g>`;
+  }
+  return `<svg width="1920" height="1080" style="position:absolute;left:0;top:0;opacity:${eo(k)}">${g}</svg><div style="${box(110, 330, 690)}${ent(k, 24)}"><div class="head y" style="font-size:250px">${esc(value ?? Math.round(lit))}</div>`
+    + `<div style="width:300px;height:5px;background:${P.red};margin:16px 0 24px"></div><div class="head" style="font-size:60px;line-height:1.08">${esc(label)}</div>` + (sub ? `<div class="mono" style="font-size:17px;color:${P.mute};margin-top:20px;letter-spacing:2px">${esc(sub)}</div>` : '') + '</div>';
+}
+/** Timeline: a red line that grows through dated events [{date, text, red?}] (3-6); shown 0..n. */
+export function timeline(events, { kicker: kk = '', shown = events.length } = {}) {
+  const n = events.length, x0 = 290, gap = 1340 / Math.max(1, n - 1), y = 520, tip = x0 + gap * Math.max(0, Math.min(n - 1, shown - 1));
+  return (kk ? kicker(120, 150, kk) : '') + `<div style="${box(x0, y - 2, 1340, 4)}background:#303036"></div><div style="${box(x0, y - 4, Math.max(0, tip - x0), 8)}background:${P.red}"></div>`
+    + events.map((e, i) => { const k = cl(shown - i); if (k <= 0) return ''; const x = x0 + i * gap, up = i % 2 === 0, w = Math.min(420, gap * 1.5);
+      return `<div style="${box(x - 15, y - 15, 30, 30)}border-radius:50%;background:${e.red ? P.red : P.yellow};box-shadow:0 0 0 8px rgba(245,197,24,.16);transform:scale(${eo(k).toFixed(3)})"></div><div style="${box(x - 1, up ? y - 90 : y + 20, 3, 70)}background:#55555c;opacity:${eo(k)}"></div>`
+        + `<div style="${box(Math.max(110, Math.min(1810 - w, x - w / 2)), up ? y - 286 : y + 100, w)}height:190px;display:flex;flex-direction:column;justify-content:${up ? 'flex-end' : 'flex-start'};text-align:center;${ent(k, up ? -20 : 20)}"><div class="head" style="font-size:58px;color:${e.red ? P.red : P.yellow}">${esc(e.date)}</div><div class="head" style="font-size:32px;margin-top:12px;line-height:1.12">${esc(e.text)}</div></div>`; }).join('');
+}
+/** A real picture from the case behind a card (a cell, the courthouse, the street), dark and grey, slowly moving: put it FIRST in h.innerHTML
+ *  so number, quote, versus and statement cards never sit on plain black. url = K.file('<still cut from a report>'); light 0.3-0.5. */
+export function back(t, url, { light = 0.4, zoom = 0.0065, x = 5, blur = 1.5 } = {}) {
+  return `<div style="position:absolute;inset:-50px;overflow:hidden"><div style="position:absolute;inset:0;background:url('${url}') center/cover;filter:grayscale(.8) contrast(1.15) brightness(${light}) blur(${blur}px);transform:scale(${(1.05 + zoom * t).toFixed(4)}) translateX(${(-x * t).toFixed(1)}px)"></div><div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(9,9,11,.25),rgba(9,9,11,.82))"></div></div>`;
+}
+/** Backs that CUT with the words: list = [[time, url], ...] (the first at 0); each new picture lands with a small push. Use on lists, receipts,
+ *  "pay / refuse" cards and the subscribe card, so a card longer than 4 s never sits on one picture. */
+export function backs(t, list, opts = {}) {
+  let i = 0;
+  while (i + 1 < list.length && t >= list[i + 1][0]) i++;
+  const q = t - list[i][0], push = i ? 1 + 0.07 * Math.exp(-q * 7) : 1;
+  return `<div style="position:absolute;inset:0;transform:scale(${push.toFixed(4)})">${back(q, list[i][1], { zoom: 0.014, x: i % 2 ? -9 : 9, ...opts })}</div>`;
+}
+/** One full-frame picture as a scene of its own: a painted reconstruction (tag 'ILLUSTRATION') or a sharp real photo (tag = its source).
+ *  from / to = {x, y, z}: the camera, x / y in % of the picture (what to look at), z = zoom. dark 0..1 = the shade. d = scene length. */
+export function picture(t, url, { tag = 'ILLUSTRATION', from = { x: 50, y: 50, z: 1.06 }, to = { x: 50, y: 50, z: 1.2 }, d = 5, dark = 0.22, mono = 0 } = {}) {
+  const q = Math.min(1.25, t / Math.max(1, d)), m = (i) => from[i] + (to[i] - from[i]) * q, push = 1 + 0.05 * Math.exp(-t * 7), z = m('z') * push;
+  const tx = Math.max(-(z - 1) * 50, Math.min((z - 1) * 50, (50 - m('x')) * z)), ty = Math.max(-(z - 1) * 50, Math.min((z - 1) * 50, (50 - m('y')) * z));
+  return `<div style="position:absolute;inset:0;overflow:hidden;background:#0b0b0d"><img src="${url}" style="position:absolute;width:100%;height:100%;object-fit:cover;transform:translate(${tx.toFixed(3)}%,${ty.toFixed(3)}%) scale(${z.toFixed(5)});filter:contrast(1.06) saturate(${mono ? 0 : 0.88}) brightness(${(1 - dark * 0.55).toFixed(3)})">
+    <div style="position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,8,10,${(0.55 + dark).toFixed(2)}) 0%,rgba(8,8,10,0) 34%),radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 52%,rgba(0,0,0,.5) 100%)"></div>
+    ${tag ? `<div class="mono" style="position:absolute;left:44px;top:36px;font-size:18px;letter-spacing:3px;color:#fff;background:rgba(10,10,12,.78);padding:7px 14px">${esc(tag)}</div>` : ''}</div>`;
+}
+/** A small real photo from the case file (too small for the full frame): a white-bordered print on its own blurred dark enlargement, with its source. */
+export function evidence(t, url, { source = '', k = 1, w = 1130, ratio = 0.72, rot = -1.2, x = 0 } = {}) {
+  const e = eo(k), z = 1 + 0.012 * t, ph = Math.round(w * ratio);
+  return `<div style="position:absolute;inset:0;overflow:hidden;background:#0b0b0d"><img src="${url}" style="position:absolute;inset:-60px;width:2040px;height:1200px;object-fit:cover;filter:blur(26px) brightness(.36) saturate(.7);transform:scale(${(1.06 + 0.01 * t).toFixed(4)})">
+    <div style="position:absolute;left:${960 + x - w / 2}px;top:${470 - ph / 2}px;width:${w}px;height:${ph}px;border:12px solid #f1ede4;box-shadow:0 30px 80px rgba(0,0,0,.75);overflow:hidden;opacity:${e.toFixed(3)};transform:rotate(${(rot * (1.6 - 0.6 * e)).toFixed(3)}deg) scale(${((1.12 - 0.12 * e) * (1 + 0.006 * t)).toFixed(5)})"><img src="${url}" style="width:100%;height:100%;object-fit:cover;transform:scale(${z.toFixed(5)});filter:contrast(1.05)"></div>
+    ${source ? `<div class="mono" style="position:absolute;left:44px;top:36px;font-size:18px;letter-spacing:3px;color:#fff;background:rgba(10,10,12,.78);padding:7px 14px">${esc(source)}</div>` : ''}</div>`;
+}
+/** The bill: a printed receipt whose lines [{label, value}] print one by one (shown 0..n), then the total slams in (kt). */
+export function receipt(lines, { head = 'THE BILL', total = '', totalLabel = 'TOTAL', source = '', shown = lines.length, kt = 0, k = 1 } = {}) {
+  const w = 1060, h = 250 + lines.length * 92 + 210, y = 500 - h / 2;
+  return `<div style="${box(960 - w / 2, y, w, h)}background:#f3efe4;color:#1b1a18;box-shadow:0 40px 100px rgba(0,0,0,.7);${ent(k, 90)}clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),${Array.from({ length: 27 }, (_, i) => `${(100 - (i / 26) * 100).toFixed(2)}% ${i % 2 ? '100%' : 'calc(100% - 16px)'}`).join(',')})">`
+    + `<div class="head" style="${box(0, 40, w)}text-align:center;font-size:66px;color:#1b1a18;text-shadow:none">${esc(head)}</div>` + (source ? `<div class="mono" style="${box(0, 122, w)}text-align:center;font-size:16px;color:#7b766a;letter-spacing:2px">${esc(source)}</div>` : '')
+    + `<div style="${box(60, 172, w - 120)}border-top:3px dashed #8c877a"></div>`
+    + lines.map((l, i) => { const q = cl(shown - i); return q <= 0 ? '' : `<div class="mono" style="${box(70, 204 + i * 92, w - 140)}display:flex;justify-content:space-between;font-size:33px;letter-spacing:0;opacity:${eo(q)};clip-path:inset(0 ${((1 - q) * 100).toFixed(1)}% 0 0)"><span>${esc(l.label)}</span><span>${esc(l.value)}</span></div>`; }).join('')
+    + `<div style="${box(60, h - 218, w - 120)}border-top:3px dashed #8c877a"></div>` + (kt > 0 ? `<div class="head" style="${box(70, h - 178, w - 140)}display:flex;justify-content:space-between;align-items:center;font-size:88px;text-shadow:none;color:#1b1a18"><span style="font-size:58px">${esc(totalLabel)}</span><span style="color:${P.red};display:inline-block;transform:scale(${(1 + (1 - eo(kt)) * 0.9).toFixed(3)});opacity:${eo(kt)}">${esc(total)}</span></div>` : '') + '</div>';
+}
+/** Recorded call: two names, a live waveform and the words as they are said. text appears with kq (0..1). from / to = {name, sub}. */
+export function wiretap({ from, to, text = '', source = '', label = 'RECORDED CALL', t = 0, k = 1, kq = 1, hl = [], live = true } = {}) {
+  const who = (p, x, red) => `<div style="${box(x, 190, 420)}text-align:center;${ent(k, 30)}"><div style="width:190px;height:190px;border-radius:50%;margin:0 auto;border:5px solid ${red ? P.red : P.yellow};background:#1d1d21;position:relative;overflow:hidden"><div style="${box(62, 34, 66, 66)}border-radius:50%;background:#77757c"></div><div style="${box(30, 112, 130, 120)}border-radius:60px 60px 0 0;background:#77757c"></div></div><div class="head" style="font-size:50px;margin-top:22px">${esc(p.name)}</div><div class="mono" style="font-size:16px;color:${P.mute};letter-spacing:2px;margin-top:6px">${esc(p.sub || '')}</div></div>`;
+  let bars = '';
+  for (let i = 0; i < 46; i++) { const a = Math.abs(Math.sin(i * 1.7 + t * 7.3) * Math.sin(i * 0.61 - t * 4.1)) * (0.35 + 0.65 * Math.sin(Math.PI * i / 45)), hh = 8 + (live ? a : 0.08) * 170; bars += `<rect x="${620 + i * 15}" y="${(290 - hh / 2).toFixed(1)}" width="7" height="${hh.toFixed(1)}" rx="3" fill="${i / 45 < cl(k * 1.4) ? P.yellow : '#333'}"/>`; }
+  return `<svg width="1920" height="1080" style="position:absolute;left:0;top:0">${bars}</svg>` + who(from, 140, false) + who(to, 1360, true)
+    + `<div class="mono" style="${box(960, 150)}translate:-50% 0;white-space:nowrap;font-size:19px;color:#fff;opacity:${eo(k)}"><span style="color:${P.red};opacity:${Math.sin(t * 6) > -0.2 ? 1 : 0.25}">●</span> ${esc(label)}</div>`
+    + (text ? `<div class="head" style="${box(210, 640, 1500)}text-align:center;text-transform:none;font-size:92px;line-height:1.08;${ent(kq, 30)}">“${mark(text, hl)}”</div>` : '') + (source ? kicker(960, 890, source, { k: kq, anchor: 'center', size: 17 }) : '');
+}
+/** Reconstruction: a night street from above the pavement (SVG for #s). car 0..1 = the car arriving, walk 0..1 = the figure walking in with the
+ *  bag, take 0..1 = the bag goes from the figure to the car. Always add F.camHud + the "RECONSTRUCTION" tag. */
+export function street(t, { car = 0, walk = 1, take = 0, plate = '' } = {}) {
+  const e = eo(car), cx = 2350 - e * 1330, fx = 200 + walk * 480, bob = walk < 1 ? Math.abs(Math.sin(walk * 34)) * 6 : 0, st = walk < 1 ? Math.sin(walk * 34) * 26 : 7;
+  let o = `<defs><linearGradient id="fcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0d14"/><stop offset="1" stop-color="#1b2029"/></linearGradient><radialGradient id="fcLamp"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".6"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient><linearGradient id="fcBeam" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#fff2c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff2c4" stop-opacity="0"/></linearGradient></defs><rect width="1920" height="1080" fill="url(#fcSky)"/>`;
+  for (let i = 0; i < 9; i++) { const w = 190 + (i * 67) % 90, hh = 260 + (i * 131) % 230, x = i * 222 - 20; o += `<rect x="${x}" y="${700 - hh}" width="${w}" height="${hh}" fill="${i % 2 ? '#12151c' : '#0f1218'}"/>`; for (let r = 0; r < Math.floor(hh / 62); r++) for (let c = 0; c < 4; c++) o += `<rect x="${x + 18 + c * (w / 4.3)}" y="${720 - hh + r * 60}" width="22" height="30" fill="${(i * 7 + r * 5 + c * 3) % 9 === 0 ? '#c99a45' : '#1b202a'}"/>`; }
+  o += `<rect y="690" width="1920" height="90" fill="#262a31"/><rect y="776" width="1920" height="10" fill="#3a3f48"/><rect y="786" width="1920" height="294" fill="#15171b"/>`;
+  for (let i = 0; i < 8; i++) o += `<rect x="${i * 270 - 60}" y="944" width="130" height="9" fill="#8c7b3a" opacity=".6"/>`;
+  for (const x of [420, 1330]) o += `<ellipse cx="${x}" cy="760" rx="330" ry="70" fill="url(#fcLamp)"/><path d="M${x} 760 V330 q0 -34 44 -34" stroke="#30353e" stroke-width="12" fill="none"/><circle cx="${x + 46}" cy="300" r="78" fill="url(#fcLamp)"/><circle cx="${x + 46}" cy="300" r="13" fill="#ffe0a0"/>`;
+  const bagAt = take <= 0 ? [fx + 40, 700 - bob] : [fx + 40 + (cx - 40 - fx - 40) * eo(take), 700 - Math.sin(Math.PI * cl(take)) * 50 - eo(take) * 10];
+  o += `<g transform="translate(${fx.toFixed(1)} ${(560 - bob).toFixed(1)})" stroke-linecap="round"><ellipse cx="4" cy="${(212 + bob).toFixed(1)}" rx="70" ry="11" fill="#000" opacity=".45"/><path d="M0 112 L${(-st).toFixed(1)} 206 M0 112 L${st.toFixed(1)} 206" stroke="#0a0a0c" stroke-width="25"/><path d="M-31 26 q31 -26 62 0 l8 92 h-78z" fill="#1f232b" stroke="#454b57" stroke-width="2"/><path d="M26 36 L${take > 0.05 && take < 0.95 ? '78 82' : '42 122'}" stroke="#262b34" stroke-width="20"/><path d="M-26 36 L-38 112" stroke="#191c22" stroke-width="20"/><circle cy="-12" r="29" fill="#3a3029"/><path d="M-32 -12 q0 -38 32 -38 t32 38 q-32 -14 -64 0z" fill="#111317"/></g>`;
+  if (car > 0) o += `<g transform="translate(${cx.toFixed(1)} 742)"><ellipse cx="260" cy="126" rx="320" ry="20" fill="#000" opacity=".5"/><path d="M-20 52 L-560 10 V130 L-20 84z" fill="url(#fcBeam)"/><path d="M-20 100 V54 q4 -22 44 -28 l86 -12 q52 -66 128 -66 h98 q70 0 122 62 l58 12 q26 6 26 34 v44z" fill="#252a35" stroke="#59606f" stroke-width="3"/><path d="M136 12 q42 -46 102 -46 h12 v46z M268 -34 h66 q48 0 86 46 H268z" fill="#0c0f15" stroke="#59606f" stroke-width="2"/><rect x="-16" y="54" width="34" height="18" rx="6" fill="#fff4cf"/><rect x="520" y="54" width="22" height="20" rx="4" fill="${P.red}"/>${[96, 428].map((x) => `<circle cx="${x}" cy="104" r="43" fill="#08090b"/><circle cx="${x}" cy="104" r="23" fill="#58606d"/><path d="M${x - 23} 104 H${x + 23} M${x} 81 V127" stroke="#20242c" stroke-width="5" transform="rotate(${(-e * 1330 * 1.33).toFixed(0)} ${x} 104)"/>`).join('')}<circle cx="196" cy="-6" r="15" fill="#3a3029"/><path d="M170 30 q26 -30 52 0z" fill="#171a20"/></g>`;
+  if (take < 0.98) o += `<g transform="translate(${bagAt[0].toFixed(1)} ${bagAt[1].toFixed(1)})"><path d="M-14 -20 q14 -20 28 0" stroke="${P.yellow}" stroke-width="5" fill="none"/><rect x="-27" y="-20" width="54" height="46" rx="7" fill="${P.yellow}"/><text y="14" text-anchor="middle" font-family="FC Head" font-size="31" fill="#16130a">$</text></g>`;
+  return o;
+}
+/** Surveillance camera dressing: REC, time code, corner marks, scan lines and the honest "RECONSTRUCTION" tag. zoomTo = [x, y, k] draws a target box. */
+export function camHud(t, { label = 'FBI SURVEILLANCE', dateText = '', target = null, targetText = '', tag = 'RECONSTRUCTION' } = {}) {
+  const f = Math.floor((t % 1) * 30), s = Math.floor(t) % 60, two = (n) => String(n).padStart(2, '0');
+  let o = `<div style="${box(0, 0, 1920, 1080)}background:repeating-linear-gradient(rgba(0,0,0,.16) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 260px rgba(0,0,0,.8)"></div>`;
+  for (const [x, y, a, b] of [[60, 78, 'left', 'top'], [1790, 78, 'right', 'top'], [60, 880, 'left', 'bottom'], [1790, 880, 'right', 'bottom']]) o += `<div style="${box(x, y, 70, 70)}border-${a}:4px solid #e8e8e8;border-${b}:4px solid #e8e8e8;opacity:.75"></div>`;
+  o += `<div class="mono" style="${box(100, 104)}font-size:24px;color:#fff"><span style="color:${P.red};opacity:${t % 1 < 0.6 ? 1 : 0.15}">●</span> REC &nbsp; ${esc(label)}</div><div class="mono" style="${box(100, 146)}font-size:19px;color:#ddd;opacity:.85">${esc(dateText)} &nbsp; ${two(s)}:${two(f)}</div>`
+    + `<div class="mono" style="${box(1510, 910)}white-space:nowrap;font-size:16px;color:${P.yellow}">${esc(tag)}</div>`;
+  if (target) { const [x, y, w, h2, k] = target, g = (1 - eo(k)) * 90; if (k > 0) o += `<div style="${box(x - g, y - g, w + 2 * g, h2 + 2 * g)}border:4px solid ${P.red};opacity:${eo(k)}"></div>` + (targetText ? chip(x, y - 50, targetText, { k, red: true, size: 27 }) : ''); }
+  return o;
+}
+/** Real street / satellite map ground (the `satellite` tool, style "dark" or plain): pushes in from `from` to `to` ({x, y, z}: frame point and zoom).
+ *  Returns {html, pt(x, y)}: pt gives where a map point is on screen now, for pins drawn on top. */
+export function mapCam(url, t, d, { from = { x: 960, y: 540, z: 1 }, to = { x: 960, y: 540, z: 1.25 }, dark = 0.35 } = {}) {
+  const e = (1 - Math.cos(Math.PI * cl(t / d))) / 2, z = from.z + (to.z - from.z) * e, fx = from.x + (to.x - from.x) * e, fy = from.y + (to.y - from.y) * e;
+  const lx = Math.min(0, Math.max(1920 - 1920 * z, 960 - fx * z)), ly = Math.min(0, Math.max(1080 - 1080 * z, 540 - fy * z));
+  return { z, pt: (x, y) => [lx + x * z, ly + y * z], html: `<img src="${url}" style="position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;transform:translate(${lx.toFixed(2)}px,${ly.toFixed(2)}px) scale(${z.toFixed(4)})"><div style="${box(0, 0, 1920, 1080)}background:rgba(8,9,12,${dark});box-shadow:inset 0 0 300px rgba(0,0,0,.85)"></div>` };
+}
+/** Pin on a map: pulsing dot + label plate. side: 'right' | 'left'. */
+export function mapPin(x, y, name, { sub = '', k = 1, t = 0, red = false, side = 'right' } = {}) {
+  if (k <= 0) return '';
+  const c = red ? P.red : P.yellow, pu = (t * 0.8) % 1;
+  return `<div style="${box(x - 60 * pu, y - 60 * pu, 120 * pu, 120 * pu)}border-radius:50%;border:3px solid ${c};opacity:${((1 - pu) * 0.8).toFixed(2)};box-sizing:border-box"></div><div style="${box(x - 13, y - 13, 26, 26)}border-radius:50%;background:${c};box-shadow:0 0 0 6px rgba(0,0,0,.55);transform:scale(${eo(k).toFixed(3)})"></div>`
+    + `<div style="${side === 'right' ? box(x + 34, y - 34) : `position:absolute;right:${1920 - x + 34}px;top:${y - 34}px;`}white-space:nowrap;background:rgba(10,10,12,.9);border-${side === 'right' ? 'left' : 'right'}:6px solid ${c};padding:8px 20px 10px;${ent(k, 12)}"><div class="head" style="font-size:38px">${esc(name)}</div>${sub ? `<div class="mono" style="font-size:15px;color:${c};letter-spacing:1px;margin-top:4px">${esc(sub)}</div>` : ''}</div>`;
+}
+/** A dashed route through screen points [[x, y], ...] drawn on by k (SVG, put it in an <svg> or #s of an overlay). */
+export function route(pts, k, { c = P.yellow, w = 7 } = {}) {
+  if (k <= 0) return '';
+  const len = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])), all = len.reduce((a, b) => a + b, 0); let left = all * cl(k), d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length && left > 0; i++) { const q = Math.min(1, left / len[i - 1]); d += ` L${(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * q).toFixed(1)} ${(pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * q).toFixed(1)}`; left -= len[i - 1]; }
+  return `<svg width="1920" height="1080" style="position:absolute;left:0;top:0"><path d="${d}" fill="none" stroke="#000" stroke-opacity=".6" stroke-width="${w + 7}" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-dasharray="20 13"/></svg>`;
 }
 
 // ---- footage overlays (pages that start with `// overlay`) ------------------------------------------------------

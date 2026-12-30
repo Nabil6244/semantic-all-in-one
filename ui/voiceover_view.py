@@ -183,7 +183,7 @@ def build(view: Any, app: Any) -> None:
     ctk.CTkLabel(clone.body, text="Use 20-60 seconds of one person speaking clearly, with no music or background noise. Only clone a voice that is "
                  "yours or whose owner has agreed. OpenVoice: the Voice above reads the words and sets the pace and accent; the clone changes how it sounds. "
                  "Chatterbox Turbo: reads the script itself in the cloned voice, with its accent and rhythm (English only, about 1x real time "
-                 "on this computer, one-time 5 GB setup). Voices added before Chatterbox need adding again for it.",
+                 "on this computer, one-time 3-5 GB setup). Voices added before Chatterbox need adding again for it.",
                  text_color=T.MUTED, font=ctk.CTkFont(size=11), anchor="w", justify="left", wraplength=620).grid(row=3, column=0, columnspan=3, sticky="w", pady=(6, 0))
     ctk.CTkLabel(clone.body, textvariable=view._vo_clone_status, text_color=T.MUTED, font=ctk.CTkFont(size=12), anchor="w", justify="left",
                  wraplength=620).grid(row=4, column=0, columnspan=3, sticky="w", pady=(4, 0))
@@ -322,6 +322,12 @@ def _add_clone(view: Any, app: Any) -> None:
                 ui(finish, msg)
                 return
             say = lambda t: ui(view._vo_clone_status.set, t)  # noqa: E731
+            from voice_clone import chatterbox_engine as _cbx
+            if _cbx.use_mlx() or (_use_chatterbox(view) and _cbx.ensure_mlx_env(say)):   # MLX Chatterbox needs only the sample: no OpenVoice / PyTorch download
+                ui(view._vo_clone_status.set, "Learning the voice...")
+                engine.make_voice(name, audio, None, source=path, ffmpeg=ff)
+                ui(finish, f"Saved the voice '{name}'. {msg} Pick it under 'Narrate in' with the Chatterbox engine, then Generate.", name)
+                return
             if not engine.ensure_models(say):
                 from voice_clone import chatterbox_engine as cbx
                 ui(finish, f"The voice model could not be downloaded. Check the internet connection and try again. Details: {cbx.setup_log()}")
@@ -558,12 +564,16 @@ def _start(view: Any, app: Any, *, preview: bool) -> None:
     clone_name = view._vo_clone_var.get()
     clone_name = "" if clone_name == NO_CLONE else clone_name
     chatter = bool(clone_name) and _use_chatterbox(view)
-    if chatter and not view._vo_lang_var.get().lower().startswith("english"):
+    from voice_clone import house
+    own = house.pick(text)                        # German / French: always the owner's own narrator (house.py)
+    if own:
+        clone_name, chatter = house.NAMES[own[0]], True
+    if chatter and not own and not view._vo_lang_var.get().lower().startswith("english"):
         view._vo_status_var.set("Chatterbox Turbo speaks English only. Pick English, or switch the clone engine to OpenVoice.")
         return
     view._vo_cancel.clear()
     view._vo_progress.set(0)
-    view._vo_status_var.set("Starting...")
+    view._vo_status_var.set(f"Starting with your {clone_name} narrator..." if own else "Starting...")
     _set_busy(view, True)
 
     def ui(fn, *a):
@@ -616,6 +626,9 @@ def _start(view: Any, app: Any, *, preview: bool) -> None:
                 se = dict(engine.list_voices()).get(clone_name)
                 if not se:
                     raise RuntimeError(f"the saved voice '{clone_name}' is missing; add it again")
+                import os as _os
+                if not _os.path.isfile(se):
+                    raise RuntimeError(f"the voice '{clone_name}' was saved for Chatterbox only; pick Chatterbox as the clone engine")
                 say = lambda t: ui(view._vo_status_var.set, t)  # noqa: E731
                 cloner = engine.get_cloner(_find("ffmpeg"), say) if engine.ensure_models(say) else None
                 if cloner is None:

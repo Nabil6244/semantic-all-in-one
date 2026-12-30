@@ -15,7 +15,7 @@ async def one(sem, text, path, voice, rate):
     async with sem:
         for attempt in range(4):
             try:
-                await edge_tts.Communicate(text, voice, rate=rate).save(str(path))
+                await asyncio.wait_for(edge_tts.Communicate(text, voice, rate=rate).save(str(path)), timeout=60)
                 if path.stat().st_size > 1000:
                     return True
             except Exception:

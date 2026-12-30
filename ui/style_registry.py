@@ -460,6 +460,17 @@ EXTRA_BLURBS[HOME_COUNTDOWN] = ("Automatic 'Top 10 homes for sale' countdowns wi
 EXTRA_CARDS[HOME_COUNTDOWN] = ("\u2302", "Homes-for-sale countdowns with a host", "A topic, Zillow links or your own houses",
                                "Cheapest homes, mansions, lake houses, homes under $100K")
 
+# Reaction Compilation (ui/reaction_section.py, reaction/): appended here so nothing above changes
+REACTION = "Reaction Compilation"
+STANDALONE = STANDALONE + (REACTION,)
+GROUPS = tuple((title, names + (REACTION,) if title == "Stories" else names) for title, names in GROUPS)
+EXTRA_BLURBS[REACTION] = ("Real people's short clips on one subject (rent, layoffs, retirement, supermarket prices), for the USA or the UK, "
+                          "joined by a narrator: a cold open, chapters, number cards, verdicts, a credit for every creator, bleeped "
+                          "swearing, a thumbnail and the YouTube text. Paste clip links or use saved creators; Claude, Gemini or any AI "
+                          "chat (copy and paste) picks the stories and writes the lines, and you can edit all of it before the render.")
+EXTRA_CARDS[REACTION] = ("\u275D", "Real people's clips with a narrator", "Clip links (TikTok, Instagram, Shorts) or saved creators",
+                         "Rent went up, laid off after 20 years, UK supermarket prices")
+
 # Hometown Countdown: the Hybrid Map engine with the countdown cards (hometown/, ui/hometown_section.py); hybrid/ is not changed
 HOMETOWN = "Hometown Countdown"
 BUILT_ON[HOMETOWN] = "Hybrid Map"

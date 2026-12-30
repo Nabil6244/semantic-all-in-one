@@ -5,6 +5,7 @@ same), and this cuts them into transparent poses the actor() rig uses.
 
 cast_art.json: {"preston": {"key": "green", "look": "who they are and what they wear",
                             "sheets": [[["mug_smug", "standing, holding a steel tumbler, smug"], ... 4 poses], ...]}}
+"neck": 138 (optional) is where a very big head ends, in units from the top of a 400-high person.
 Pose names are <pose>_<face> or <pose>; add _talk for the mouth-open twin used while that person speaks. The FIRST pose of every
 sheet must be a plain standing one (arms down): it sets the scale. Sheets 2+ are painted with sheet 1 as a reference picture.
 Writes scenes/cast/<name>_<pose>.png and scenes/cast/art.js (export const ART). A painted sheet is never painted twice."""
@@ -27,7 +28,8 @@ STYLE = ("Character pose sheet for a modern American animated TV sitcom: clean 2
 
 def prompt(c: dict, sheet: list, ref: bool) -> str:
     poses = " ".join(f"({i + 1}) {d}." for i, (_, d) in enumerate(sheet))
-    same = "The same character as in the reference picture, identical face, hair, clothes and colours. " if ref else ""
+    same = ("The same people as in the reference picture, in the same order, identical faces, hair, clothes and colours. " if c.get("group") else
+            "The same character as in the reference picture, identical face, hair, clothes and colours. ") if ref else ""
     return (f"{STYLE}. {same}{c['look']}. Exactly {len(sheet)} separate full-body {'drawings of this one character' if not c.get('group') else 'people'} in a single row, left to right, all the "
             f"same size, head to shoes fully visible, feet on the same line, wide empty gaps between them, nothing overlapping: {poses} "
             f"Background is one flat {KEYS[c.get('key', 'green')][1]}, no floor, no shadow, no gradient. No text, no letters, no numbers, no labels, "
@@ -87,6 +89,52 @@ def cut(sheet_png: Path, names: list, key: str, out_dir: Path, who: str) -> dict
                      "cx": round(((feet.min() + feet.max()) / 2 - x0) * unit, 1),
                      "v": hashlib.md5(px.tobytes()).hexdigest()[:8]}        # changes with the picture, so its scenes are drawn again
     return out
+
+
+def steady_twins(art: dict, cast_dir: Path, who: str, neck: float = 0) -> None:
+    """Every <pose>_talk becomes <pose> with only the talking mouth and jaw on it. The two are painted separately, so arms, clothes and
+    place differ a little (or a lot), and swapping them as the mouth moves makes the whole person shake. `neck` = where the
+    head ends, in actor units from the top (cast_art.json "neck"; about 95 for normal people, 138 for the round-headed hero)."""
+    import numpy as np
+    from PIL import Image
+    lo, hi = (neck - 8, neck + 10) if neck else (84, 112)
+    for name in [k for k in art if k.endswith("_talk") and k[:-5] in art]:
+        base, talk = art[name[:-5]], art[name]
+        A, B = (Image.open(cast_dir / Path(q["src"]).name).convert("RGBA") for q in (base, talk))
+        u = A.height / base["h"]                                             # pixels in one actor unit
+        size = (max(1, round(talk["w"] * u)), max(1, round(talk["h"] * u)))
+        B = B if abs(B.width - size[0]) <= 2 and abs(B.height - size[1]) <= 2 else B.resize(size, Image.LANCZOS)
+        pre = lambda im: (lambda q: np.dstack([q[..., :3] * q[..., 3:] / 255, q[..., 3]]))(np.asarray(im).astype(np.float32))
+        a, b = pre(A), pre(B)
+        h, w = a.shape[:2]
+
+        def put(dx, dy):
+            o = np.zeros_like(a)
+            x0, y0, x1, y1 = max(0, dx), max(0, dy), min(w, dx + b.shape[1]), min(h, dy + b.shape[0])
+            o[y0:y1, x0:x1] = b[y0 - dy:y1 - dy, x0 - dx:x1 - dx]
+            return o
+        top, step = int(lo * 0.62 * u), max(1, int(u))                       # line the two up on the cap, hair and eyes
+        err = lambda dx, dy, q=1: float(np.abs(a[:top:q, ::q] - put(dx, dy)[:top:q, ::q]).mean())
+        gx, gy, reach = round((base["cx"] - talk["cx"]) * u), round((base["h"] - talk["h"]) * u), round(6 * u)
+        gx, gy = min(((gx + i, gy + j) for i in range(-reach, reach + 1, step) for j in range(-reach, reach + 1, step)), key=lambda q: err(*q, 3))
+        gx, gy = min(((gx + i, gy + j) for i in range(-step, step + 1) for j in range(-step, step + 1)), key=lambda q: err(*q))
+        t = put(gx, gy)
+        cols = np.where(a[: int(lo * 0.5 * u), :, 3].max(0) > 128)[0]
+        mid = (cols.min() + cols.max()) / 2
+        x, y = np.arange(w), np.arange(h)
+        near = np.abs(x - mid) < 34 * u
+        row = np.abs(a - t)[:, near].mean((1, 2))
+        row = np.convolve(row, np.ones(int(3 * u)) / int(3 * u), "same")
+        best = lambda p, q: int(p * u) + int(np.argmin(row[int(p * u): int(q * u)]))      # join where the two agree best
+        brow, seam = best(lo * 0.58, lo * 0.7), best(lo, hi)                  # under the eyes .. under the chin
+        down = (np.clip((seam - y) / (2 * u) + 0.5, 0, 1) * np.clip((y - brow) / (2 * u) + 0.5, 0, 1))[:, None]
+        side = np.clip((46 * u - np.abs(x - mid)) / (3 * u), 0, 1)[None, :]
+        m = (down * side)[..., None]                                         # a raised hand beside the face stays as it was
+        o = a * (1 - m) + t * m
+        o[..., :3] = o[..., :3] * 255 / np.maximum(o[..., 3:], 1)
+        px = o.clip(0, 255).round().astype("uint8")
+        Image.fromarray(px, "RGBA").save(cast_dir / Path(talk["src"]).name)
+        art[name] = {**base, "src": talk["src"], "v": hashlib.md5(px.tobytes()).hexdigest()[:8]}
 
 
 def _run_flow(jf: Path, sheets: Path, log) -> int:
@@ -159,6 +207,8 @@ def paint(project: str | Path, only: str = "", first: bool = False, log=print) -
                     art.setdefault(w, {}).update(cut(f, [p for p, _ in sh], spec[w].get("key", "green"), P / "scenes" / "cast", w))
                 except ValueError as exc:
                     log(f"PROBLEM {exc}: move that sheet away and paint it again")
+    for w, poses in art.items():
+        steady_twins(poses, P / "scenes" / "cast", w, float(spec[w].get("neck", 0)))
     af = P / "scenes" / "cast" / "art.js"
     if af.exists():                                           # keep the people this run did not touch
         old = json.loads(af.read_text(encoding="utf-8").split("=", 1)[1].rstrip().rstrip(";"))

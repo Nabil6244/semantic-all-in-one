@@ -268,7 +268,8 @@ PACKS = {
                  "   a dark map with a yellow pin; lists of charges and teasers are F.list, turns are F.statement cards. Footage is\n"
                  "   REAL TV news of this case from the `news` tool (stock only when it finds nothing), always an overlay with F.news. Chapter cards per act, a subscribe card ~1 min in, a verdict\n"
                  "   question every 4-6 min and at the end. Captions and the brand bug are automatic. Never invent case numbers or\n"
-                 "   quotes. What is said is what is seen."),
+                 "   quotes. Write the scenes as rows in cards.json and call build_cards (it makes plan.json and every page). After\n"
+                 "   join, make two pictures with `thumbnail` and the YouTube text with `youtube_text`. What is said is what is seen."),
     "payback": ("cartoon neighbour-justice story (payback): 3D cartoon places, a flat cartoon cast that talks, yellow stamps, evidence papers",
                 "Use the payback look pack (its rules come with the guide). First design THIS story's own cast (each person's look and\n"
                 "   colours) and its places (makeSet functions) in scenes/common.js, then use the SAME people and places in every scene.\n"
@@ -278,7 +279,9 @@ PACKS = {
                 "   sample=true for the main person, look at it, then paint_cast for everyone. If Flow cannot paint, keep the drawn cast.\n"
                 "   A new shot every 2-5 s: wide, medium, close on whoever is speaking (align says who says each sentence), inserts of the\n"
                 "   thing named, evidence papers, receipts, phones, day cards. Numbers and facts are V.stamp (1-4 words). Open on the\n"
-                "   payoff moment, then go back to day one. Captions and moving mouths are automatic. All drawn, no footage."),
+                "   payoff moment, then go back to day one. Captions and moving mouths are automatic. All drawn, no footage.\n"
+                "   Faces and extras fit the feeling of the line (`mood`), a bill stays on screen while its amounts are read, and every\n"
+                "   MUST FIX that audit_stills lists is fixed before render_all."),
     "doodle_dark": ("flat doodle story at night (doodle_dark)",
                     "Use the doodle_dark look pack (its rules come with the guide). Everything is\n"
                     "   drawn, no footage; draw every sentence new. What is said is what is seen."),
@@ -321,10 +324,19 @@ def prepare(project: str | Path, script: str | Path, voice: str | Path = "", edg
         if v.resolve() != dst.resolve():
             shutil.copyfile(v, dst)
     else:
+        from voice_clone import house
         dst = next((P / f"voice{e}" for e in (".mp3", ".wav", ".m4a") if (P / f"voice{e}").exists()), None)
         if dst is None and pack == "payback":
             log("making the voiceover, one free Edge voice per character…")
             dst = voices.make(tagged, P, edge_voice or voices.VOICES["andrew"], log=log)
+        elif dst is None and pack == "fed_case" and not edge_voice:      # the serious crime-film narrator, one take a paragraph
+            from agent_kit import voices
+            log("making the voiceover with the case-file narrator…")
+            dst = voices.make(src, P, "casefile", log=log, gap=0.36)
+        elif dst is None and house.pick((P / "script.txt").read_text(encoding="utf-8-sig")):
+            from agent_kit import voices
+            log("making the voiceover with your own German / French narrator…")
+            dst = voices.make(P / "script_tagged.txt" if (P / "script_tagged.txt").exists() else P / "script.txt", P, log=log)
         elif dst is None:
             dst = make_voice(P / "script.txt", P / "voice.mp3", edge_voice, log=log)
     scope = ("Scope: the WHOLE script and voice." if not minutes else

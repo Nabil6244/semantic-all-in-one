@@ -52,7 +52,7 @@ W, H, FPS = L.W, L.H, L.FPS          # the card canvas: every card is drawn at t
 OW, OH = 1920, 1080                  # the video: clips, grade and dims at full HD; the card layer is scaled up once, at the overlay
 PIECE_S = 10.0                      # longest piece of a long shot
 MAX_INPUTS = 8                      # clip decodes per piece: 1 clear + one per dim span
-PACK_VERSION = "war-seg-1"
+PACK_VERSION = "war-seg-3"          # 3: full-size cards, terrain maps, tilted camera (older cached segments are not reused)
 REUSE_BYTES = False                 # an unchanged card frame re-sends the previous bytes object
 HOLD_STEP = 4                       # once a picture holds still, frames are drawn this far apart (exact: any change redraws each frame)
 GOP = 50                            # closed GOP, a keyframe every 2 s and at every piece start
@@ -240,10 +240,24 @@ def _fallback_card(ly: Layer, t: float, active: Sequence[Layer], on_error, exc: 
 WALL_KIND = "wall.lay_wall"
 
 
-def _compose(t: float, active: Sequence[Layer], cards: Dict[str, Callable], on_error: Callable[[Layer, Exception], None]):
+def _is_hd(layers: Sequence[Layer], cards: Dict[str, Callable]) -> bool:
+    """Whether any of these layers is a card drawn at the film's own size (cards_hd.py)."""
+    return (OW, OH) != (W, H) and any(hasattr(cards.get(ly.kind), "native") for ly in layers)
+
+
+def _compose(t: float, active: Sequence[Layer], cards: Dict[str, Callable], on_error: Callable[[Layer, Exception], None], hd: bool = False):
+    """The frame's cards on one transparent canvas: W x H, or OW x OH with `hd` (full-size cards as drawn, the others enlarged in place)."""
     from PIL import Image
 
-    img = L.blank()
+    size = (OW, OH) if hd else (W, H)
+
+    def fit(im):
+        return im if im is None or im.size == size else im.resize(size, Image.LANCZOS)
+
+    def draw(fn, ly):
+        return fit((fn.native if hd and hasattr(fn, "native") else fn)(t - ly.start, ly.end - ly.start, ly.params))
+
+    img = Image.new("RGBA", size, (0, 0, 0, 0))
     walls = [ly for ly in active if ly.kind == WALL_KIND]
     if walls:                              # the wall is opaque and carries the shot's own look: drawn last, outside the black lift
         active = [ly for ly in active if ly.kind != WALL_KIND]
@@ -252,13 +266,13 @@ def _compose(t: float, active: Sequence[Layer], cards: Dict[str, Callable], on_e
         if fn is None:
             out = _fallback_card(ly, t, active, on_error, KeyError(f"card kind '{ly.kind}' not loaded"))
             if out is not None:
-                img = Image.alpha_composite(img, out)
+                img = Image.alpha_composite(img, fit(out))
             continue
         try:
-            out = fn(t - ly.start, ly.end - ly.start, ly.params)
+            out = draw(fn, ly)
         except Exception as exc:       # one broken card never stops the render
             on_error(ly, exc)
-            out = _fallback_card(ly, t, active, None, exc)
+            out = fit(_fallback_card(ly, t, active, None, exc))
             if out is None:
                 continue
         if out is not None:
@@ -267,7 +281,7 @@ def _compose(t: float, active: Sequence[Layer], cards: Dict[str, Callable], on_e
     for ly in walls:
         fn = cards.get(ly.kind)
         try:
-            out = fn(t - ly.start, ly.end - ly.start, ly.params) if fn is not None else None
+            out = draw(fn, ly) if fn is not None else None
         except Exception as exc:  # noqa: BLE001 - a wall frame that fails shows what is under it
             on_error(ly, exc)
             out = None
@@ -438,7 +452,7 @@ def _dissolving(piece: Piece) -> bool:
     return piece.dissolve > 0 and bool(piece.prev_path)
 
 
-def piece_graph(piece: Piece, spans_local: Sequence[Tuple[float, float]]) -> str:
+def piece_graph(piece: Piece, spans_local: Sequence[Tuple[float, float]], hd: bool = False) -> str:
     """Inputs: 0 clear clip, 1..m the same clip again (dim plates), then the previous shot's clip when this piece dissolves from it, then the overlay pipe."""
     m = len(spans_local)
     d = piece.frames / FPS
@@ -473,7 +487,7 @@ def piece_graph(piece: Piece, spans_local: Sequence[Tuple[float, float]]) -> str
             parts.append(_stage(piece.path, f"{j + 1}:v", f"pb{j}", d, piece.treat, off, f"d{j}", plate=True) + f";[pb{j}]{tail}")
         parts.append(f"[{last}][dm{j}]overlay=enable='between(t,{a0:.3f},{b0:.3f})':eof_action=pass[o{j}]")
         last = f"o{j}"
-    parts.append(f"[{m + 1 + (1 if dis else 0)}:v]{_card_scale()}[cards]")
+    parts.append(f"[{m + 1 + (1 if dis else 0)}:v]{'null' if hd else _card_scale()}[cards]")
     parts.append(f"[{last}][cards]overlay=format=auto,format=yuv420p[out]")
     return ";\n".join(parts)
 
@@ -610,7 +624,10 @@ def _render_piece(piece: Piece, layers: Sequence[Layer], out_path: Path, codec: 
     if _dissolving(piece) and not os.path.isfile(piece.prev_path):
         piece = dataclasses.replace(piece, dissolve=0.0)      # the previous clip vanished: a hard cut, never a failed render
     spans = _spans_local(piece, layers)
-    graph = piece_graph(piece, spans)
+    active_all = [ly for ly in layers if ly.end > piece.start and ly.start < piece.end]
+    hd = _is_hd(active_all, cards)             # a piece with a full-size card is piped at the film's size; the others stay at W x H (faster)
+    cw, ch = (OW, OH) if hd else (W, H)
+    graph = piece_graph(piece, spans, hd) if hd else piece_graph(piece, spans)
     script = out_path.with_suffix(".graph.txt")
     script.write_text(graph, encoding="utf-8")
     d = piece.frames / FPS
@@ -623,10 +640,9 @@ def _render_piece(piece: Piece, layers: Sequence[Layer], out_path: Path, codec: 
         if phave and pseek > phave - 0.1:
             pseek = max(0.0, phave - 0.1)
         cmd += ["-ss", f"{pseek:.3f}", "-t", f"{piece.dissolve + 0.5:.3f}", "-i", piece.prev_path]
-    cmd += ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", filter_script_option(), str(script),
+    cmd += ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{cw}x{ch}", "-r", str(FPS), "-i", "-", filter_script_option(), str(script),
             "-map", "[out]", "-an"] + _encoder_args(codec) + ["-frames:v", str(piece.frames), str(out_path)]
-    active_all = [ly for ly in layers if ly.end > piece.start and ly.start < piece.end]
-    blank = bytes(W * H * 4)
+    blank = bytes(cw * ch * 4)
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     tail = StderrTail(proc)                    # read while frames are written: a full stderr pipe would stall ffmpeg and this writer
     with procs_lock:
@@ -647,7 +663,7 @@ def _render_piece(piece: Piece, layers: Sequence[Layer], out_path: Path, codec: 
         ids = tuple(id(ly) for ly in active)
         if not active:
             return blank, ids
-        return _compose(t, active, cards, on_error).tobytes(), ids
+        return _compose(t, active, cards, on_error, hd).tobytes(), ids
 
     try:
         assert proc.stdin is not None
@@ -884,7 +900,7 @@ def bake_cards(piece: Piece, layers: Sequence[Layer], out_path: Path, codec: str
             t = f / FPS
             active = [ly for ly in layers if ly.start <= t < ly.end]
             if active:
-                over = _compose(t, active, cards, lambda ly, exc: None)
+                over = _compose(t, active, cards, lambda ly, exc: None, _is_hd(active, cards))
                 if over.size != frame.size:
                     over = over.resize(frame.size, Image.LANCZOS)
                 frame = Image.alpha_composite(frame, over)

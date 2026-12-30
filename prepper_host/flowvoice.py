@@ -419,7 +419,7 @@ def _clone_pass(cb, sample, tag, todo, device, log, cancel):
         for k in range(n):
             job = CACHE / f"clone_job_{tag}_{k}.json"
             job.write_text(json.dumps({"ref": str(sample), "device": device, "pieces": todo[k::n]}))
-            procs.append(subprocess.Popen([str(cb.env_python()), str(cb.worker_path()), str(job)], stdout=subprocess.PIPE,
+            procs.append(subprocess.Popen(cb.speak_cmd() + [str(job)], stdout=subprocess.PIPE,
                                           stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
                                           errors="replace", env=cb._child_env()))
         if n > 1:
@@ -540,7 +540,7 @@ def in_my_voice(clips, sample, log=print, cancel=None):
             job_items.append({"src": str(src), "out": str(CACHE / f"vc_out_{tag}_{src.stem[7:]}.wav"), "k": k})
         job = CACHE / f"vc_job_{tag}.json"
         job.write_text(json.dumps({"ref": str(sample), "device": "", "convert": job_items}))
-        proc = subprocess.Popen([str(cb.env_python()), str(cb.worker_path()), str(job)], stdout=subprocess.PIPE,
+        proc = subprocess.Popen(cb.speak_cmd() + [str(job)], stdout=subprocess.PIPE,
                                 stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
                                 errors="replace", env=cb._child_env())
         err = ""

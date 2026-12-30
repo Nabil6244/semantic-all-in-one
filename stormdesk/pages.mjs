@@ -7,19 +7,32 @@ import { chromium } from '../flow-engine/node_modules/playwright/index.mjs';
 const [inFile, outFile, shotDir] = process.argv.slice(2);
 const items = JSON.parse(fs.readFileSync(inFile, 'utf8'));
 fs.mkdirSync(shotDir, { recursive: true });
-const browser = await chromium.launch({ headless: true, channel: 'chrome' });
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 1600 }, deviceScaleFactor: 1.5,
+let browser = await chromium.launch({ headless: true, channel: 'chrome' });
+const CTX = () => browser.newContext({ viewport: { width: 1280, height: 1600 }, deviceScaleFactor: 1.5,
   userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36' });
+let ctx = await CTX();
 const out = [];
+const PAGE_LIMIT_MS = 60000;
+const save = () => fs.writeFileSync(outFile, JSON.stringify(out, null, 1));
 const HIDE = `[id*="cookie" i],[class*="cookie" i],[id*="consent" i],[class*="consent" i],[class*="modal" i],[class*="popup" i],
   [class*="newsletter" i],[class*="paywall" i],[class*="sticky" i],[id*="sp_message" i],[class*="overlay" i],[aria-modal="true"],
   iframe[src*="ads"],[class*="advert" i],[id*="google_ads" i],
   [class*="carousel" i],[class*="playlist" i],[class*="swiper" i],[class*="slick" i],[class*="related" i],[class*="video-list" i],
   [class*="jw-" i],[class*="vjs-" i],[class*="video-player" i],[class*="anvplayer" i]`;
 for (const it of items) {
-  const page = await ctx.newPage();
+  let page;
+  try { page = await ctx.newPage(); }
+  catch (e) {                                   // Chrome lost its tab target: start it again once
+    try { await browser.close(); } catch {}
+    browser = await chromium.launch({ headless: true, channel: 'chrome' });
+    ctx = await CTX();
+    page = await ctx.newPage();
+  }
   const rec = { id: it.id, url: it.url };
-  try {
+  page.setDefaultTimeout(20000);
+  let timer;                                     // one page with busy scripts must not hang the whole run
+  const deadline = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`page took over ${PAGE_LIMIT_MS / 1000} s`)), PAGE_LIMIT_MS); });
+  try { await Promise.race([deadline, (async () => {
     await page.goto(it.url, { waitUntil: 'domcontentloaded', timeout: 40000 });
     for (let i = 0; i < 20 && /news\.google\.com/.test(page.url()); i++) await page.waitForTimeout(500);
     await page.waitForTimeout(2500);
@@ -50,17 +63,29 @@ for (const it of items) {
     await page.evaluate(() => document.querySelectorAll('img[loading="lazy"]').forEach(i => { i.loading = 'eager'; }));
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(1500);
-    await page.addStyleTag({ content: `${HIDE}{display:none !important}` }).catch(() => {});
+    const hide = await page.addStyleTag({ content: `${HIDE}{display:none !important}` }).catch(() => null);
+    // some sites wrap the whole page in a "sticky" / "overlay" / "modal" box: if hiding pop-ups hid the headline too, undo it
+    const lost = await page.evaluate(() => { const h = document.querySelector('h1'); const r = h && h.getBoundingClientRect();
+      return !h || !r.width || !r.height || document.body.innerText.trim().length < 200; }).catch(() => false);
+    if (lost && hide) await hide.evaluate(e => e.remove()).catch(() => {});
     const h1 = await page.$('h1');
     if (h1) await h1.scrollIntoViewIfNeeded().catch(() => {});
     await page.evaluate(() => { const h = document.querySelector('h1'); if (h) window.scrollBy(0, h.getBoundingClientRect().top - 140); });
     await page.waitForTimeout(800);
     rec.shot = path.join(shotDir, `${it.id}.png`);
-    await page.screenshot({ path: rec.shot, fullPage: false });
-  } catch (e) { rec.error = String(e).slice(0, 200); }
+    let png = await page.screenshot({ path: rec.shot, fullPage: false });
+    if (png.length < 80000 && hide) {             // a blank white shot: the pop-up hiding took the page with it; shoot without it
+      await hide.evaluate(e => e.remove()).catch(() => {});
+      await page.evaluate(() => { const h = document.querySelector('h1'); if (h) window.scrollBy(0, h.getBoundingClientRect().top - 140); });
+      await page.waitForTimeout(800);
+      png = await page.screenshot({ path: rec.shot, fullPage: false });
+    }
+  })()]); } catch (e) { rec.error = String(e).slice(0, 200); if (rec.shot && !fs.existsSync(rec.shot)) delete rec.shot; }
+  clearTimeout(timer);
   out.push(rec);
-  await page.close();
+  save();                                        // keep what we have if a later page kills Chrome
+  await Promise.race([page.close({ runBeforeUnload: false }).catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
 }
-await browser.close();
-fs.writeFileSync(outFile, JSON.stringify(out, null, 1));
+await Promise.race([browser.close().catch(() => {}), new Promise(r => setTimeout(r, 10000))]);
+save();
 console.log(`pages: ${out.filter(r => !r.error).length}/${out.length} opened`);

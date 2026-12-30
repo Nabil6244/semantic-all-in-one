@@ -2,6 +2,8 @@
 
     python3 -m cinematic_explainer.war.headless scenes <project_dir> <scenes.csv> <voiceover.mp3>
     python3 -m cinematic_explainer.war.headless render <project_dir> <scenes.csv> <voiceover.mp3> <out.mp4>
+    python3 -m cinematic_explainer.war.headless make   <project_dir> <scenes.csv> <voiceover.mp3> <out.mp4>      (check, scenes, render)
+    python3 -m cinematic_explainer.war.headless check                                                            (is this computer ready?)
 
 Why this exists (2026-11-09): a hand-written script built its own YouTube downloader with transcript matching off, so every clip was cut
 from the blind middle of its video (a Pentagon briefing for "Moskva sinks"). Anything that runs War outside the app must build its
@@ -126,14 +128,14 @@ def scenes_for(csv_path: Path, voiceover: Path, log: Callable[[str], None] = pri
     if A.needs_alignment(scenes):
         scenes, frac = scenes_csv.align_to_words(scenes, word_times(voiceover), _duration(voiceover))
         log(f"[war] {len(scenes)} scenes aligned to the voice-over: {scenes_csv.match_note(frac)}")
-    return scenes
+    return A.real_first(scenes, load_settings(), lambda m: log(f"[war] {m}"))
 
 
 def generate_scenes(project_dir: Path, csv_path: Path, voiceover: Path, log: Callable[[str], None] = print) -> List[Any]:
     """Fetch the CSV's footage into <project>/assets (repeats replaced). Returns the Visuals-table rows."""
     from . import app_section as A
 
-    images = Path(project_dir) / "assets"
+    images = Path(project_dir).resolve() / "assets"
     images.mkdir(parents=True, exist_ok=True)
     scenes = scenes_for(Path(csv_path), Path(voiceover), log)
     mgr = build_manager(images, log=log)
@@ -145,14 +147,64 @@ def render(project_dir: Path, csv_path: Path, voiceover: Path, out: Path, log: C
     """Render from what <project>/assets holds (nothing is fetched)."""
     from . import app_section as A, integration
 
-    images = Path(project_dir) / "assets"
+    images = Path(project_dir).resolve() / "assets"
     scenes = scenes_for(Path(csv_path), Path(voiceover), log)
     scenes, _rows = A.fetch_csv_footage(scenes, None, images, lambda m: log(f"[war] {m}"), ai_cap=0, fetch=False)
     return integration.run_war_documentary(str(project_dir), scenes, str(voiceover), str(out),
                                            progress_cb=lambda k, m: log(f"[render] {int(k * 100)}% {m}"))
 
 
+def check(settings: Optional[Dict[str, Any]] = None, need_gb: float = 5.0) -> List[Tuple[str, str, str]]:
+    """What a War film needs on this computer: (state, name, note), state "ok" | "weak" (works, but the film is poorer) | "missing" (cannot
+    render). Reads only: nothing is downloaded, installed or changed, and no key is shown."""
+    import shutil
+
+    from . import dvids, library, relief
+    from . import tokens as T
+
+    settings = load_settings() if settings is None else settings
+    out: List[Tuple[str, str, str]] = []
+    for tool in ("ffmpeg", "ffprobe"):
+        at = shutil.which(tool)
+        out.append(("ok" if at else "missing", tool, at or "install ffmpeg"))
+    try:
+        for weight in ("display", "bold", "regular"):
+            T.font(weight, 20).getbbox("A")
+        out.append(("ok", "fonts", "the War fonts load"))
+    except Exception as exc:  # noqa: BLE001
+        out.append(("missing", "fonts", f"{type(exc).__name__}: {exc}"))
+    lib = library.root(settings)
+    n = len(library.load(lib)) if lib.is_dir() else 0
+    if not library.enabled(settings):
+        out.append(("weak", "footage library", "turned off in the settings"))
+    else:
+        out.append(("ok" if n >= 100 else "weak", "footage library", f"{n} clips on this computer" if n else f"no clips found in {lib}"))
+    out.append(("ok", "DVIDS footage", "key set") if dvids.api_key(settings) else ("weak", "DVIDS footage", "no key: subjects the library lacks go to YouTube / stock"))
+    tiles = sum(1 for _ in relief.TILE_CACHE.glob("*.png")) if relief.TILE_CACHE.is_dir() else 0
+    if not relief.enabled():
+        out.append(("weak", "map terrain", "turned off (VIDEOGEN_WAR_RELIEF=0)"))
+    else:
+        out.append(("ok" if tiles else "weak", "map terrain", f"{tiles} tiles kept here; new places need the internet once"))
+    free = shutil.disk_usage(str(Path.home())).free / 1e9
+    out.append(("ok" if free >= need_gb else "missing", "disk space", f"{free:.0f} GB free"))
+    return out
+
+
+def print_check(rows: List[Tuple[str, str, str]], log: Callable[[str], None] = print) -> bool:
+    mark = {"ok": "OK     ", "weak": "WEAK   ", "missing": "MISSING"}
+    for state, name, note in rows:
+        log(f"[war check] {mark[state]} {name}: {note}")
+    return not any(state == "missing" for state, _n, _t in rows)
+
+
 def main(argv: List[str]) -> int:
+    if argv[:1] == ["check"]:
+        return 0 if print_check(check()) else 1
+    if len(argv) >= 5 and argv[0] == "make":
+        if not print_check(check()):
+            return 1
+        generate_scenes(Path(argv[1]), Path(argv[2]), Path(argv[3]))
+        argv = ["render"] + list(argv[1:])
     if len(argv) >= 4 and argv[0] == "scenes":
         generate_scenes(Path(argv[1]), Path(argv[2]), Path(argv[3]))
         return 0

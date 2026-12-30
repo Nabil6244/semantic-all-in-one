@@ -274,7 +274,12 @@ def number_card(t: float, d: float, p: Dict, bg: Optional[Image.Image] = None) -
     img = plate(bg)
     dr = ImageDraw.Draw(img)
     a = inout(t, d, 0.45, 0.3)
-    v = float(p["value"])
+    try:
+        v = float(p["value"])
+    except (KeyError, TypeError, ValueError):     # a card with no clean number: pull one from its words, else 0
+        import re as _re
+        mm = _re.search(r"\d[\d,]*\.?\d*", " ".join(str(x) for x in p.values()))
+        v = float(mm.group().replace(",", "").rstrip(".")) if mm else 0.0
     k = ease(min(1.0, t / max(0.8, min(1.6, d * 0.45))))
     cur = v * k
     dec = int(p.get("decimals", 0 if v >= 100 or float(v).is_integer() else 1))

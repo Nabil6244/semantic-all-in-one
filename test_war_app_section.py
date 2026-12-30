@@ -261,7 +261,7 @@ class TestCsvFootage(unittest.TestCase):
         self.assertEqual(set(started) - set(done), set())
 
     def test_flow_picture_before_youtube_and_youtube_only_where_flow_made_nothing(self):
-        """Owner 2026-11-15: a scene the library has no clip for gets a Flow picture first; the YouTube search is the last resort."""
+        """The switch war_flow_before_youtube (off since 2026-12-29): a scene the library has no clip for gets a Flow picture first."""
         from unittest import mock
         from cinematic_explainer.war import app_section as AS
         from cinematic_explainer.war import flow_pictures as FPM
@@ -281,7 +281,9 @@ class TestCsvFootage(unittest.TestCase):
         with mock.patch.object(FPM, "make", side_effect=make), \
                 mock.patch.object(FDM, "run", side_effect=lambda sc, rows, *a, **k: directed.extend(r.scene_number for r in rows)), \
                 mock.patch("cinematic_explainer.war.integration.still_to_clip", return_value=str(pic)):
-            out, _rows = AS.fetch_csv_footage(scenes, _FakeManager(d), d, director=True)
+            mgr = _FakeManager(d)
+            mgr.settings = {AS.FLOW_FIRST_SETTING: True, "war_dvids_live": 0}
+            out, _rows = AS.fetch_csv_footage(scenes, mgr, d, director=True)
         self.assertEqual(set(asked[0]), {"scene_1", "scene_5"})
         self.assertIn("Kharkiv strike", asked[0]["scene_1"])
         self.assertNotIn("footage", asked[0]["scene_1"])
@@ -289,7 +291,7 @@ class TestCsvFootage(unittest.TestCase):
         self.assertTrue(out[0].get("footage"))
         self.assertTrue(out[0]["footage_meta"].get("ai_generated"))
 
-    def test_flow_first_can_be_switched_off(self):
+    def test_youtube_not_flow_by_default(self):
         from unittest import mock
         from cinematic_explainer.war import app_section as AS
         from cinematic_explainer.war import flow_pictures as FPM
@@ -297,7 +299,7 @@ class TestCsvFootage(unittest.TestCase):
 
         d = Path(tempfile.mkdtemp())
         mgr, directed = _FakeManager(d), []
-        mgr.settings = {AS.FLOW_FIRST_SETTING: False}
+        mgr.settings = {"war_dvids_live": 0}
         with mock.patch.object(FPM, "make", side_effect=AssertionError("Flow asked")), \
                 mock.patch.object(FDM, "run", side_effect=lambda sc, rows, *a, **k: directed.extend(r.scene_number for r in rows)):
             AS.fetch_csv_footage(self.scenes(), mgr, d, director=True)
@@ -368,6 +370,19 @@ class TestFlowImageRows(unittest.TestCase):
         self.assertIn("001", Path(out[0]["footage"]).name)
         self.assertTrue(out[0]["footage_meta"].get("ai_generated"))
 
+    def test_real_footage_first_keeps_two_flow_scenes(self):
+        """Owner 2026-12-29: raw clips, not Flow. Two Flow scenes stay, the rest search real footage or go to the War graphics."""
+        from cinematic_explainer.war import app_section as A
+
+        sc = [{"scene_no": i, "text": "x", "asset_type": t, "prompt": p} for i, (t, p) in enumerate([
+            ("flow_image", "a tank"), ("youtube_video", "tank column"), ("flow_video", "a drone"), ("flow_image", "burnt tanks in the snow at night"),
+            ("flow_image", "an abstract idea"), ("flow_video", "smoke over a city")], 1)]
+        got = A.real_first(sc, {})
+        self.assertEqual([s["asset_type"] for s in got], ["flow_image", "youtube_video", "flow_video", "stock_video", "none", "stock_video"])
+        self.assertIn("tanks", got[3]["prompt"])
+        self.assertEqual(sc[3]["asset_type"], "flow_image")                  # the CSV's own rows are not changed
+        self.assertIs(A.real_first(sc, {"war_real_footage": False}), sc)
+
     def test_no_flow_leaves_the_scene_to_the_graphics(self):
         from unittest import mock
         from cinematic_explainer.war import app_section as A, flow_pictures as FP
@@ -382,8 +397,9 @@ class TestFlowImageRows(unittest.TestCase):
 
         lib = Path(tempfile.mkdtemp())
         (lib / "a.mp4").write_bytes(b"x")
-        (lib / "index.json").write_text('{"clips": [{"file": "a.mp4", "subject": "ai_tank_column"}]}')
-        self.assertEqual(A.library_subjects_text(lib), "tank column")
+        (lib / "index.json").write_text('{"clips": [{"file": "a.mp4", "subject": "tank_column"}, '
+                                        '{"file": "a.mp4", "subject": "ai_gold_bars", "ai_generated": true}]}')
+        self.assertEqual(A.library_subjects_text(lib), "tank column")       # AI clips are never picked, so never promised
         t = A.csv_prompt_text("Tanks rolled in.")
         self.assertNotIn("<<<", t)
         self.assertIn("flow_image", t)

@@ -112,8 +112,8 @@ class CardsDroppedByFfmpeg(unittest.TestCase):
             cards = SG.all_cards()
             piece = SG.plan_pieces(shots, layers)[0]
 
-            def dropped(pc, spans):
-                return orig(pc, spans).replace("overlay=format=auto", f"overlay=x={SG.W}:y={SG.H}:format=auto")
+            def dropped(pc, spans, hd=False):
+                return orig(pc, spans, hd).replace("overlay=format=auto", f"overlay=x={SG.OW if hd else SG.W}:y={SG.H}:format=auto")
 
             SG.piece_graph = dropped
             out = tmp / "p.mp4"

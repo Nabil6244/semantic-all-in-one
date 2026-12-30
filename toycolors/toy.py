@@ -691,7 +691,8 @@ def ball(colour, loc, r=0.45, parent=None, name="ball"):
 SPOKEN = {"car": "car", "bus": "bus", "dump": "dump truck", "monster": "monster truck", "tanker": "water truck",
           "crane": "crane truck", "fire": "fire truck"}
 TOP = {"car": 1.62, "bus": 1.68, "dump": 1.62, "tanker": 1.62, "crane": 1.62, "fire": 1.7, "monster": 2.05,
-       "digger": 1.7, "mixer": 1.75, "ambulance": 1.66}
+       "digger": 1.7, "mixer": 1.75, "ambulance": 1.66,
+       "m_fire": 2.15, "m_dump": 2.05, "m_digger": 2.15, "m_car": 2.05}
 
 
 def vehicle(kind, rgb, loc=(0, 0, 0), yaw=0.0, name=None, rim=None, iris=None, **_):
@@ -700,6 +701,8 @@ def vehicle(kind, rgb, loc=(0, 0, 0), yaw=0.0, name=None, rim=None, iris=None, *
     eye = iris or (0.30, 0.18, 0.08)
     if kind == "monster":
         v = chibi("car", rgb, loc=loc, yaw=yaw, name=None, monster=True, rim=rim, iris=eye)
+    elif kind.startswith("m_"):                       # m_fire, m_dump, m_digger...: any chibi kind on monster tyres
+        v = chibi(kind[2:], rgb, loc=loc, yaw=yaw, name=None, monster=True, rim=rim, iris=eye)
     else:
         v = chibi(kind, rgb, loc=loc, yaw=yaw, name=None, rim=rim, iris=eye)
     if name:

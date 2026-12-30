@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from agent_kit import kit  # noqa: E402
+from agent_kit import case_cards, case_pack, kit, score  # noqa: E402
 
 PROTOCOL = "2025-06-18"
 
@@ -77,6 +77,12 @@ def look(path: str, frames: int = 8, times: str = "", at: float | None = None, d
     return content
 
 
+def thumbnail(**kw):
+    text = case_pack.thumbnail(**kw)
+    f = Path(text.splitlines()[0])
+    return [{"type": "text", "text": text}, {"type": "image", "data": base64.b64encode(f.read_bytes()).decode(), "mimeType": "image/jpeg"}]
+
+
 S, I, N, A = {"type": "string"}, {"type": "integer"}, {"type": "number"}, {"type": "array"}
 TOOLS = {
     "guide": (guide, "Read this first: how to make a video with these tools (steps, scene page rules, look, pacing). Pass "
@@ -94,6 +100,23 @@ TOOLS = {
              "Returns each clip with its channel, upload date and what the report says there: show it with F.news({source, dateText}). "
              "Use it before `find` for any real case, person or event.",
              {"project": S, "query": S, "line": S, "count": I, "seconds": N, "after": S, "before": S}, ["project", "query"]),
+    "bites": (score.bites, "fed_case, after align and before the plan: put real news SOUND BITES into the voiceover (people speaking with their own sound). "
+              "bites = the FULL list [{after: sentence number or the last words of a sentence (0 = before the first), media: a news video in the project, "
+              "start, end: seconds in that video (whole sentences), words: what is said, en: the English meaning when the person speaks another language (it becomes the captions)}]. Returns every sentence and bite with its new time; "
+              "plan from those. Call it again with the full list to change them.", {"project": S, "bites": A}, ["project", "bites"]),
+    "build_cards": (case_cards.build, "fed_case, after align (and bites): turn <project>/cards.json, one row per scene (the words it starts on + what the card shows), into "
+                    "plan.json and every scene page, with times, word cues, backs and long cards cut into parts. The rows are in the look's README. It lists every wrong row "
+                    "at once and writes nothing until all are right. Change a row and call it again; unchanged scenes keep their clips.", {"project": S}, ["project"]),
+    "thumbnail": (thumbnail, "fed_case: youtube/thumbnail_<name>.jpg. picture = a bright scene (file or painted picture's name), lead + shock = the banner's 3-6 words "
+                  "(shock in red), tag = the red label, strip = the bottom line, arrow = [x, y, degrees] on 1280x720, zoom/x/y = the crop, name = A, B. "
+                  "real_photo=true only for a real photograph (else it is marked ILLUSTRATION).",
+                  {"project": S, "picture": S, "lead": S, "shock": S, "tag": S, "strip": S, "name": S, "arrow": A, "zoom": N, "x": N, "y": N, "bright": N,
+                   "real_photo": {"type": "boolean"}}, ["project", "picture", "lead", "shock"]),
+    "youtube_text": (case_pack.metadata, "fed_case, after join: youtube/metadata.txt with titles, description, chapter times from the plan, sources, music credits, tags and a "
+                     "pinned comment. titles = 1-3, best first; opening = the name of the part before the first chapter card; chapters = better names for the chapter cards, "
+                     "in order (optional); credits = who the footage and photos belong to.",
+                     {"project": S, "titles": A, "description": S, "sources": A, "tags": A, "pinned": S, "opening": S, "chapters": A, "credits": S, "hashtags": A},
+                     ["project", "titles", "description", "sources", "tags", "pinned"]),
     "map": (kit.map_svg, "Make a sharp vector map of a region (west/south/east/north in degrees) into <project>/scenes/<name>.svg "
             "(land path #land, country borders #borders) + <name>.json (projection for K.lonlat(proj, lon, lat) to place pins, "
             "labels, routes). Use it for every place the narration names. fill=\"Russia, Ukraine, Crimea\" adds those countries or "
@@ -124,7 +147,7 @@ TOOLS = {
               "Ken Burns move), optionally with a transparent overlay_html page drawn on top. grade: doc_teal|city_lens|warm|bw|none. "
               "Always pass `at` (the scene's start in the voice): the page then gets window.WORDS for K.when('word').",
               {"project": S, "name": S, "duration": N, "html": S, "media": S, "start": N, "zoom": N, "pan": S, "grade": S,
-               "overlay_html": S, "workers": I, "at": N}, ["project", "name", "duration"]),
+               "overlay_html": S, "workers": I, "at": N, "inset": {"type": "boolean"}}, ["project", "name", "duration"]),
     "look": (look, "See your work: a contact sheet of a clip (frames spread over it, or at `times`), or stills of an HTML "
              "scene at `times` (e.g. \"0.5,2,4\") without rendering it, 960 px wide (size=1920 only when you need fine detail). "
              "Always look before moving on.",

@@ -2,7 +2,8 @@
 
 Chatterbox (Resemble AI, MIT licence, https://github.com/resemble-ai/chatterbox) runs on this computer in its own Python
 environment under the voice-clone data folder, so its pinned packages never touch the app's own. The first use downloads it once
-(about 5 GB with the model). English only. Slower than Edge + OpenVoice: roughly 1-1.5x real time on an Apple M2.
+(MLX on Apple-chip Macs, about 3.5 GB with the model; PyTorch elsewhere, about 5 GB). Turbo speaks English only; German and French scripts are read by the multilingual model in the
+owner's own German / French narrator (house.py). Slower than Edge + OpenVoice: roughly 1-1.5x real time on an Apple M2.
 Only use a voice that is yours or whose owner agreed.
 """
 from __future__ import annotations
@@ -11,6 +12,8 @@ import contextlib
 import hashlib
 import json
 import os
+import platform
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -45,7 +48,42 @@ def worker_path() -> Path:
     return Path(__file__).with_name("chatterbox_worker.py")
 
 
+def mlx_python() -> Path:
+    return engine.data_dir() / "mlx_env" / "bin" / "python"
+
+
+def mlx_worker_path() -> Path:
+    return Path(__file__).with_name("chatterbox_mlx_worker.py")
+
+
+def mlx_capable() -> bool:
+    """This Mac can run the MLX voice: an Apple chip and macOS 14 or newer. ensure_env() then sets MLX up by itself."""
+    if os.environ.get("CHATTERBOX_MLX") == "0" or sys.platform != "darwin" or platform.machine() != "arm64":
+        return False
+    try:
+        return int(platform.mac_ver()[0].split(".")[0]) >= 14
+    except ValueError:
+        return False
+
+
+def use_mlx() -> bool:
+    """Chatterbox on Apple's MLX (the full Turbo model on the Mac's graphics chip: same voice, ~4x faster than PyTorch here).
+    The default wherever its env is set up (<voice_clone data>/mlx_env with mlx-audio), for speech and for voice change
+    ("convert" jobs); CHATTERBOX_MLX=0 turns it off."""
+    return os.environ.get("CHATTERBOX_MLX") != "0" and sys.platform == "darwin" and mlx_python().is_file()
+
+
+def speak_cmd() -> list:
+    """The worker command for a job ({"ref", "pieces"} speech or {"ref", "convert"} voice change): MLX when it is set up, else
+    PyTorch. Same job file, same output."""
+    if use_mlx():
+        return [str(mlx_python()), str(mlx_worker_path())]
+    return [str(env_python()), str(worker_path())]
+
+
 def is_ready() -> bool:
+    if use_mlx():
+        return True
     py = env_python()
     if not py.is_file():
         return False
@@ -130,7 +168,6 @@ def uv_command() -> Optional[list]:
     p = _bundled_uv()
     if p:
         return [str(p)]
-    import shutil
     w = shutil.which("uv")
     if w:
         return [w]
@@ -142,10 +179,44 @@ def uv_command() -> Optional[list]:
     return None
 
 
+MLX_CHECK = ("import mlx.core as mx; mx.eval(mx.ones(2) + 1); from mlx_audio.tts.utils import load_model; "
+             "import mlx_audio.tts.models.chatterbox_turbo")
+
+
+def ensure_mlx_env(say: Optional[Callable[[str], None]] = None) -> bool:
+    """Make the MLX voice's environment once (Python 3.11 + mlx_requirements.txt, about 500 MB; the model, about 3 GB, comes
+    with the first voiceover). Built in a side folder and renamed only when it works, so mlx_env is never half-installed."""
+    if use_mlx():
+        return True
+    uv = uv_command() if mlx_capable() else None
+    if not uv:
+        return False
+    if say:
+        say("Setting up the Mac voice (one time, a few minutes; the first voiceover then downloads its 3 GB model)...")
+    final = mlx_python().parents[1]
+    new = final.with_name(f"mlx_env.new{os.getpid()}")
+    shutil.rmtree(new, ignore_errors=True)
+    py = new / "bin" / "python"
+    try:
+        if not (_run(uv + ["venv", "--relocatable", "--python", PY_VERSION, "--python-preference", "only-managed", str(new)], 1800)
+                and _run(uv + ["pip", "install", "--python", str(py), "-r", str(mlx_worker_path().with_name("mlx_requirements.txt"))], 3600)
+                and _run([str(py), "-c", MLX_CHECK], 600)):
+            return False
+        if not use_mlx():                                  # another window may have finished first
+            shutil.rmtree(final, ignore_errors=True)       # only a broken one (no Python in it) can be here
+            os.rename(new, final)
+    except OSError:
+        return use_mlx()
+    finally:
+        shutil.rmtree(new, ignore_errors=True)
+    return use_mlx()
+
+
 def ensure_env(say: Optional[Callable[[str], None]] = None) -> bool:
-    """Make the Chatterbox environment once: its own Python 3.11 (via uv, which fetches it) with chatterbox-tts installed.
-    Works the same from source, the Windows exe and the Mac .app (both ship uv)."""
-    if is_ready():
+    """Make the Chatterbox environment once: its own Python 3.11 (via uv, which fetches it). On an Apple-chip Mac that is the MLX
+    one; elsewhere (or if MLX can't be set up) PyTorch's chatterbox-tts. Works the same from source, the Windows exe and the
+    Mac .app (both ship uv)."""
+    if is_ready() or ensure_mlx_env(say):
         return True
     uv = uv_command()
     if not uv:
@@ -194,15 +265,63 @@ def save_reference(src: str, dest: Path, ffmpeg: str = "ffmpeg", seconds: float 
 
 # ---- making the voiceover -----------------------------------------------------------------------------------------------
 
+def _speak(job: dict, todo: list, wd: str, done: int, total: int, progress: Optional[Callable], cancel: Optional[Callable]) -> None:
+    """Have the worker read the pieces in todo (nothing to read: no model load); done of total are already there."""
+    if not todo:
+        return
+    want, error = done + len(todo), ""
+    job_path = os.path.join(wd, "job.json")
+    with open(job_path, "w", encoding="utf-8") as f:
+        json.dump({**job, "pieces": todo}, f)
+    try:
+        err_f = open(run_log(), "w", encoding="utf-8", errors="replace")
+    except OSError:
+        err_f = subprocess.DEVNULL
+    proc = None
+    try:
+        proc = _hs.popen(speak_cmd() + [job_path], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL,
+                         stderr=err_f, text=True, encoding="utf-8", errors="replace", env=_child_env())
+        for line in proc.stdout:
+            if cancel and cancel():
+                raise RuntimeError("stopped")
+            try:
+                ev_ = json.loads(line)
+            except ValueError:
+                continue
+            if "error" in ev_:
+                error = ev_["error"]
+            elif "done" in ev_:
+                done += 1
+                if progress:
+                    progress(done, total)
+            elif "ready" in ev_ and progress:
+                progress(done, total)
+        proc.wait()
+    finally:
+        if proc and proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        if err_f is not subprocess.DEVNULL:
+            err_f.close()
+    if done < want:
+        why = error or _log_tail(run_log())
+        raise RuntimeError("Chatterbox stopped early" + (f": {why}" if why else "") + f" (details: {run_log()})")
+
+
 def synthesize(text: str, out_mp3: str, ref_wav: str, speed: float = 1.0,
                ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe",
                progress: Optional[Callable[[int, int], None]] = None,
                cancel: Optional[Callable[[], bool]] = None, device: str = "", keep_dir: str = "") -> dict:
     """Same result shape as edge_voiceover.synthesize: {'path', 'duration', 'pieces', 'words_path'}.
     Chatterbox gives no word timings, so the words file is an empty list (later steps then transcribe as usual).
+    A German or French script is always read by the owner's German / French narrator (house.pick), whatever ref_wav says.
     keep_dir: keep the spoken pieces there, so a run that stops (disk full, crash, Stop) picks up where it left off."""
     import edge_voiceover as ev
 
+    from . import house
+    lang, own = house.pick(text) or ("", None)
+    if own:
+        text, ref_wav = house.spell(text, lang), str(own)
     pieces = ev.split_script(text, MAX_CHUNK_CHARS)
     if not pieces:
         raise ValueError("empty script")
@@ -212,53 +331,15 @@ def synthesize(text: str, out_mp3: str, ref_wav: str, speed: float = 1.0,
         os.makedirs(keep_dir, exist_ok=True)
     with (contextlib.nullcontext(keep_dir) if keep_dir else tempfile.TemporaryDirectory()) as wd:
         job = {"ref": str(ref_wav), "device": device,
-               "pieces": [{"text": t, "out": os.path.join(wd, f"piece_{i:04d}_{hashlib.md5(t.encode('utf-8')).hexdigest()[:8]}.wav")}
+               "pieces": [{"text": t, "out": os.path.join(wd, f"piece_{i:04d}_{hashlib.md5((lang + t).encode('utf-8')).hexdigest()[:8]}.wav")}
                           for i, t in enumerate(pieces)]}
+        if lang:
+            job["lang"] = lang
         todo = [q for q in job["pieces"] if not (os.path.isfile(q["out"]) and os.path.getsize(q["out"]) > 1000)]
-        job_path = os.path.join(wd, "job.json")
-        with open(job_path, "w", encoding="utf-8") as f:
-            json.dump({**job, "pieces": todo}, f)
-        done, error = len(pieces) - len(todo), ""
-        proc = None
-        if todo:                                      # every piece already kept from an earlier run: no model load needed
-            try:
-                err_f = open(run_log(), "w", encoding="utf-8", errors="replace")
-            except OSError:
-                err_f = subprocess.DEVNULL
-            try:
-                proc = _hs.popen([str(env_python()), str(worker_path()), job_path], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL,
-                                 stderr=err_f, text=True, encoding="utf-8", errors="replace", env=_child_env())
-            except Exception:
-                if err_f is not subprocess.DEVNULL:
-                    err_f.close()
-                raise
-        try:
-            for line in (proc.stdout if proc else []):
-                if cancel and cancel():
-                    raise RuntimeError("stopped")
-                try:
-                    ev_ = json.loads(line)
-                except ValueError:
-                    continue
-                if "error" in ev_:
-                    error = ev_["error"]
-                elif "done" in ev_:
-                    done += 1
-                    if progress:
-                        progress(done, len(pieces))
-                elif "ready" in ev_ and progress:
-                    progress(done, len(pieces))
-            if proc:
-                proc.wait()
-        finally:
-            if proc and proc.poll() is None:
-                proc.kill()
-                proc.wait()
-            if proc and err_f is not subprocess.DEVNULL:
-                err_f.close()
-        if done < len(pieces):
-            why = error or _log_tail(run_log())
-            raise RuntimeError("Chatterbox stopped early" + (f": {why}" if why else "") + f" (details: {run_log()})")
+        done = len(pieces) - len(todo)
+        _speak(job, todo, wd, done, len(pieces), progress, cancel)
+        if lang and todo:                             # listened back to; an unclear piece is read again
+            house.recheck(todo, lang, lambda bad: _speak(job, bad, wd, 0, len(bad), None, cancel))
 
         gap = os.path.join(wd, "gap.wav")
         _hs.run([ffmpeg, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", str(PAUSE_SEC),

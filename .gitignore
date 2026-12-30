@@ -97,3 +97,17 @@ agent_kit/vendor/node_modules/
 # Reddit Shorts: Flow downloads and replaced pictures (the b*.png pictures are kept)
 reddit_shorts/stories/*/places/raw/
 reddit_shorts/stories/*/places/old/
+# Working files that stay on this computer: other people's downloaded clips and their pages, contact sheets, caches, run logs
+postcard/facts*/clips/
+postcard/facts*/meta/
+postcard/facts*/inbox/
+postcard/facts*/sheets/
+postcard/facts*/chk/
+postcard/facts*/*.png
+memorygame/cache/
+assets/music/motivation/.levelled/
+cartoon2d/art/flow_jobs/find5_ep10_places_run/
+/state/
+/.mcp.json
+postcard/facts*/list.txt
+postcard/inbox2/meta.json

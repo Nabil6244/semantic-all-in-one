@@ -25,7 +25,7 @@ class StudioMcpTest(unittest.TestCase):
         self.assertEqual(len(r), 2)                       # the notification gets no reply
         self.assertEqual(r[0]["result"]["protocolVersion"], "2025-06-18")
         names = {t["name"] for t in r[1]["result"]["tools"]}
-        self.assertEqual(names, {"list_styles", "get_csv_prompt", "start_video", "job_status", "list_jobs", "stop_job", "queue_overnight", "techhelp_script_prompt", "techhelp_script_check",
+        self.assertEqual(names, {"list_styles", "get_csv_prompt", "start_video", "find_breakout_channels", "job_status", "list_jobs", "stop_job", "queue_overnight", "techhelp_script_prompt", "techhelp_script_check",
                                  "start_ai_director", "start_home_countdown", "storm_desk_hunt", "get_storm_desk_prompt",
                              "start_storm_desk"})
         self.assertIn("start_ai_director", r[0]["result"]["instructions"])   # no screen control for the AI Director

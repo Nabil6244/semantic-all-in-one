@@ -61,6 +61,14 @@ def _settings() -> dict:
 
 # ---- align ------------------------------------------------------------------------------------------------------
 
+def _mix_loudness(cmd: list, filters: list, mix: list, end: float) -> float | None:
+    """Loudness (LUFS) of the finished mix before its level is set; None when it cannot be measured."""
+    graph = ";".join(filters + [f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0:duration=longest,ebur128[a]"])
+    r = subprocess.run([*cmd, "-nostats", "-filter_complex", graph, "-map", "[a]", "-t", f"{end:.3f}", "-f", "null", "-"], capture_output=True, text=True)
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
+    return float(m[-1]) if r.returncode == 0 and m and float(m[-1]) > -60 else None
+
+
 def align(project: str, voice: str, script: str = "", language: str = "") -> str:
     """Transcribe the voice with word times. Writes voice/words.json and voice/sentences.json; returns the sentences."""
     P = _project(project)
@@ -299,6 +307,7 @@ GRADES = {
     "money_desk": "",   # pure white: no grade
     "prep_desk": "",    # pure white: no grade
     "payback": "",     # drawn bright already
+    "fed_case_bite": "eq=contrast=1.04:saturation=0.92",      # a sound bite in its window keeps natural colour
     "fed_case": "eq=contrast=1.06:saturation=0.78:brightness=-0.04,colorbalance=rs=0.02:bs=-0.02,vignette=PI/5",
 }
 
@@ -350,7 +359,7 @@ _PACK_IMPORTS = {
                   "import { P } from '/agent_kit/looks/prep_desk/palette.js';\n"
                   "import { host, hostAt, OUTFITS } from '/agent_kit/looks/prep_desk/host.js';\n"),
     "payback": ("import { makeSet } from '/agent_kit/looks/payback/set3d.js';\n"
-                "import { actor, cast, LOOKS, PROPS, speaking } from '/agent_kit/looks/payback/actor.js';\n"
+                "import { actor, cast, crowd, issue, LOOKS, PROPS, speaking } from '/agent_kit/looks/payback/actor.js';\n"
                 "import * as V from '/agent_kit/looks/payback/pay.js';\n"
                 "import { P, shade } from '/agent_kit/looks/payback/palette.js';\n"),
     "fed_case": ("import * as F from '/agent_kit/looks/fed_case/case.js';\n"
@@ -364,7 +373,7 @@ SHORT_FORM_NAMES = {"doc_teal": "K", "history_toon": "K, H, P, shade, person, pe
                     "small_print": "K, S (sp.js parts), P, shade, H (history_toon props), person, personAt, OUTFITS",
                     "money_desk": "K, M (md.js parts), P, host, hostAt, OUTFITS",
                     "prep_desk": "K, M (md.js parts), R (prep.js parts), P, host, hostAt, OUTFITS",
-                    "payback": "K, makeSet (set3d.js), actor, cast, LOOKS, PROPS, speaking (actor.js), V (pay.js parts), P, shade",
+                    "payback": "K, makeSet (set3d.js), actor, cast, crowd, LOOKS, PROPS, speaking (actor.js), V (pay.js parts), P, shade",
                     "fed_case": "K, F (case.js parts), P, shade, B (geo_brief brief.js: maps, pins, routes)"}
 
 
@@ -376,8 +385,43 @@ def _pack_of(P: Path) -> str:
     return lk if lk in _PACK_IMPORTS else "doc_teal"
 
 
-def _pack_head(pack: str, P: Path) -> str:
-    """fed_case: the channel name for the brand bug (plan.json "brand"), set before the scene's own script."""
+def _amounts(words: list) -> list:
+    """Every number said, with its time and whether it is money: [{"v": 45950.0, "s": 710.6, "money": True}]."""
+    from agent_kit.autodirect import words_to_numbers
+    toks, own = [], []
+    for i, w in enumerate(words):
+        for part in re.split(r"[\u2014\u2013]", w["w"]):
+            q = re.sub(r"[$,]", "", part).strip(".!?:;'\"\u201c\u201d\u2018\u2019()")
+            for x in re.findall(r"[\w.%-]+", q):
+                toks.append(x)
+                own.append(i)
+            if re.search(r"[.,!?:;]$", part) and not re.search(r"(thousand|million)[,]$", part, re.I) and part:
+                toks.append("|")
+                own.append(i)
+    out, a = [], 0
+    for b in [k for k, x in enumerate(toks) if x == "|"] + [len(toks)]:         # a comma ends a number: "seven, seven" is two of them
+        for v, k, raw in words_to_numbers(" ".join(toks[a:b])):
+            i = own[a + k]
+            after = " ".join(toks[a + k + len(raw.split()):a + k + len(raw.split()) + 2]).lower()
+            out.append({"v": v, "s": round(words[i]["s"], 3), "money": "$" in words[i]["w"] or "dollar" in raw + " " + after
+                        or (v >= 100 and not 1900 <= v <= 2099)})
+        a = b + 1
+    return out
+
+
+def _pack_head(pack: str, P: Path, name: str = "") -> str:
+    """fed_case: the channel name for the brand bug (plan.json "brand"), set before the scene's own script.
+    payback: what the plan says about this scene (its mood, the amounts read aloud), so the page can check itself."""
+    if pack == "payback":
+        try:
+            sc = next(s for s in json.loads((P / "plan.json").read_text(encoding="utf-8")).get("scenes", [])
+                      if name in (s.get("name"), Path(str(s.get("html") or "")).stem))
+            words = [{**w, "s": w["s"] - float(sc["start"])} for w in json.loads((P / "voice" / "words.json").read_text(encoding="utf-8"))
+                     if float(sc["start"]) - 0.05 <= w["s"] < float(sc["end"])]
+        except (OSError, ValueError, KeyError, StopIteration):
+            return ""
+        facts = {"mood": sc.get("mood", ""), "hero": bool(sc.get("hero")), "amounts": _amounts(words)}
+        return f"window.PB_PLAN = {json.dumps(facts)};\n"
     if pack != "fed_case":
         return ""
     try:
@@ -410,7 +454,7 @@ def _page(hp: Path, P: Path | None = None) -> Path:
             f'<svg id="tags" width="{W}" height="{H}" class="abs" style="inset:0"></svg><div class="flash" id="fl"></div>'
             + ("" if over else '<div class="vignette"></div><div class="grain"></div>') + '\n'
             "<script type=\"module\">\nimport * as K from '/agent_kit/lib/kit.js';\n" + _PACK_IMPORTS[pack] +
-            "window.sceneReady = document.fonts.ready;\n" + _pack_head(pack, P if P is not None else hp.parent.parent) + src
+            "window.sceneReady = document.fonts.ready;\n" + _pack_head(pack, P if P is not None else hp.parent.parent, hp.stem) + src
             + _pack_tail(pack) + "\n</script></body></html>\n")
     out = hp.with_name(f".{hp.stem}.full.html")
     if not out.exists() or out.read_text(encoding="utf-8") != page:
@@ -420,8 +464,10 @@ def _page(hp: Path, P: Path | None = None) -> Path:
 
 def scene(project: str, name: str, duration: float, html: str = "", media: str = "", start: float = 0.0,
           zoom: float = 1.08, pan: str = "center", grade: str = "doc_teal", overlay_html: str = "", workers: int = 3,
-          at: float | None = None) -> str:
+          at: float | None = None, inset: bool = False, cutaways: list | None = None) -> str:
     """Make clips/<name>.mp4, exactly `duration` seconds.
+    inset: show the media in a window (1500x844 at 210,78) on a dark ground: a news sound bite under F.newsFrame.
+    cutaways: [{"at": s in the clip, "dur": s, "media", "start"}]: b-roll laid over part of it while the person keeps speaking.
     html: an HTML scene file (scenes/<name>.html) defining window.renderAt(t).
     media: a video (cut from `start`) or a photo (slow Ken Burns move to `zoom`, pan left|right|up|down|center).
     overlay_html: a transparent HTML page drawn over the media (labels, lower thirds).
@@ -456,6 +502,12 @@ def scene(project: str, name: str, duration: float, html: str = "", media: str =
     is_photo = mp.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")
     base = out if not overlay_html else P / "clips" / f".{_slug(name)}_base.mp4"
     fill = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"
+    if not is_photo and not inset and float(zoom) >= 1.12:      # full-frame b-roll from a report: cropped from the top, so the station's ticker is out of the picture
+        zw, zh = int(W * float(zoom)) // 2 * 2, int(H * float(zoom)) // 2 * 2
+        fill = f"scale={zw}:{zh}:force_original_aspect_ratio=increase,crop={W}:{H}:(iw-{W})/2:0"
+    if inset:
+        fill = f"scale=1500:844:force_original_aspect_ratio=increase,crop=1500:844"
+        g = (g.replace(",vignette=PI/5", "") + "," if g else "") + f"pad={W}:{H}:210:78:color=0x101010"      # padded after the grade, so the surround stays a true grey
     if is_photo:
         n = max(1, round(dur * FPS))
         # Ken Burns on a 2x-sized frame so the move is smooth (zoompan works in whole pixels)
@@ -475,6 +527,20 @@ def scene(project: str, name: str, duration: float, html: str = "", media: str =
             vf = f"{fill},fps={FPS}"
         vf += ("," + g) if g else ""
         _run(["ffmpeg", "-hide_banner", "-y", "-ss", f"{start:.3f}", "-i", str(mp), "-vf", vf, "-t", f"{dur:.3f}", *_encode_args(base)])
+    if cutaways:                    # another picture over part of the clip while its sound goes on (a person keeps speaking)
+        cut_in, graph, prev = ["-i", str(base)], [], "0:v"
+        cw, chh, cx, cy = (1500, 844, 210, 78) if inset else (W, H, 0, 0)
+        for n, c in enumerate(cutaways, 1):
+            cm, ca, cz = Path(str(c["media"])).expanduser(), float(c["at"]), float(c["at"]) + float(c["dur"])
+            cut_in += ["-ss", f"{float(c['start']):.3f}", "-t", f"{float(c['dur']) + 0.1:.3f}", "-i", str(cm if cm.is_absolute() else P / cm)]
+            zz = max(1.0, float(c.get("zoom", 1.3)))
+            graph.append(f"[{n}:v]fps={FPS},scale={int(cw * zz) // 2 * 2}:{int(chh * zz) // 2 * 2}:force_original_aspect_ratio=increase,crop={cw}:{chh}:(iw-{cw})/2:0,"
+                         f"{GRADES.get(_pack_of(P), 'null').replace(',vignette=PI/5', '')},setpts=PTS-STARTPTS+{ca:.3f}/TB[c{n}]")
+            graph.append(f"[{prev}][c{n}]overlay={cx}:{cy}:enable='between(t,{ca:.3f},{cz - 0.5 / FPS:.3f})':eof_action=pass[o{n}]")
+            prev = f"o{n}"
+        cutf = base.with_name(base.stem + "_cut.mp4")
+        _run(["ffmpeg", "-hide_banner", "-y", *cut_in, "-filter_complex", ";".join(graph), "-map", f"[{prev}]", "-t", f"{dur:.3f}", *_encode_args(cutf)])
+        cutf.replace(base)
     if overlay_html:
         hp = Path(overlay_html).expanduser()
         hp = _page(hp if hp.is_absolute() else P / "scenes" / hp, P)
@@ -505,7 +571,7 @@ def _blank(img) -> bool:
     return ImageStat.Stat(g).stddev[0] < 14 and _ink(img) < 0.002
 
 
-def audit_stills(project: str, names: str = "", at: float = 0.85) -> str:
+def audit_stills(project: str, names: str = "", at: float = 0.85, workers: int = 3) -> str:
     """Before render_all: a still of EVERY drawn scene at `at` of its length (when its reveals are done) into
     look/audit/, contact sheets look/audit_sheet_<n>.jpg (36 a sheet, named), and automatic flags: a frame with almost
     nothing drawn on it (empty map/card), page errors, a scene that fails. Open every sheet and fix what looks broken,
@@ -516,19 +582,30 @@ def audit_stills(project: str, names: str = "", at: float = 0.85) -> str:
     want = {n.strip() for n in names.split(",") if n.strip()}
     od = P / "look" / "audit"
     od.mkdir(parents=True, exist_ok=True)
-    flags, shots = [], []
-    for sc in plan.get("scenes", []):
-        name = sc.get("name", "")
-        if sc.get("kind", "graphic") != "graphic" or (want and name not in want):
-            continue
-        hp = P / "scenes" / (sc.get("html") or f"{name}.html")
+    flags, shots, must = [], [], []
+    todo = [sc for sc in plan.get("scenes", []) if sc.get("kind", "graphic") == "graphic" and not (want and sc.get("name", "") not in want)]
+    checked = str(plan.get("look", "")).strip() == "payback"      # its scenes check themselves all the way through, not only on two stills
+
+    def stills(sc: dict):
+        hp, d = P / "scenes" / (sc.get("html") or f"{sc.get('name', '')}.html"), float(sc["end"]) - float(sc["start"])
         if not hp.exists():
-            flags.append(f"{name}: no scene file"); continue
-        d = float(sc["end"]) - float(sc["start"])
+            return None
         try:      # one still a third of the way in (the viewer must not wait on an empty frame) and one when reveals are done
-            r = look(str(hp), times=f"{max(0.3, d * 0.3):.2f},{max(0.4, d * at):.2f}", at=float(sc["start"]), duration=d, size=480)
+            return look(str(hp), times=f"{max(0.3, d * 0.3):.2f},{max(0.4, d * at):.2f}", at=float(sc["start"]), duration=d, size=480, check=checked)
         except Exception as exc:   # noqa: BLE001
-            flags.append(f"{name}: FAILED {str(exc)[:160]}"); continue
+            return exc
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max(1, int(workers))) as ex:
+        got = list(ex.map(stills, todo))
+    for sc, r in zip(todo, got):
+        name, d = sc.get("name", ""), float(sc["end"]) - float(sc["start"])
+        if r is None:
+            flags.append(f"{name}: no scene file"); continue
+        if isinstance(r, Exception):
+            flags.append(f"{name}: FAILED {str(r)[:160]}"); continue
+        for ln in r.splitlines():
+            if ln.startswith("must fix: "):
+                must.append(f"{name}: {ln[10:]}")
         paths = [Path(x) for x in r.splitlines() if x.endswith(".jpg")]
         if len(paths) < 2:
             flags.append(f"{name}: no stills"); continue
@@ -537,7 +614,7 @@ def audit_stills(project: str, names: str = "", at: float = 0.85) -> str:
         shutil.move(str(paths[0]), early)
         shutil.move(str(paths[1]), dst)
         if "page errors" in r:
-            flags.append(f"{name}: {r.splitlines()[-1][:200]}")
+            flags.append(f"{name}: " + next(x for x in r.splitlines() if x.startswith("page errors"))[:200])
         ink = _ink(Image.open(dst))
         if ink < 0.003:
             flags.append(f"{name} ({sc.get('tpl', '')}): almost nothing drawn ({ink:.1%} of the frame); an empty map or card says nothing")
@@ -568,8 +645,9 @@ def audit_stills(project: str, names: str = "", at: float = 0.85) -> str:
         sh.save(out, quality=80)
         sheets.append(str(out))
     if not want:
-        (P / "look" / "audit.json").write_text(json.dumps({"time": time.time(), "flags": flags, "sheets": sheets}), encoding="utf-8")
+        (P / "look" / "audit.json").write_text(json.dumps({"time": time.time(), "flags": flags, "must": must, "sheets": sheets}), encoding="utf-8")
     return (f"{len(shots)} stills; {len(flags)} flag(s)" + ("".join(f"\n- {x}" for x in flags)) +
+            (f"\nMUST FIX before render_all ({len(must)}):" + "".join(f"\n- {x}" for x in must) if must else "") +
             "\nOpen every sheet and look for: empty or broken pictures, the same picture again, numbers or labels that do not "
             "match the voice, overlapping text, pictures unrelated to their line:\n" + "\n".join(sheets))
 
@@ -581,6 +659,10 @@ def _audit_ok(P: Path) -> str:
     if not af.exists() or json.loads(af.read_text()).get("time", 0) < newest - 1:
         return ("no still audit newer than the plan and scene files: run audit_stills first, open its sheets and fix what is "
                 "empty, broken, repeated or unrelated to its line (then render_all)")
+    must = json.loads(af.read_text()).get("must") or []
+    if must:
+        return (f"the last audit found {len(must)} thing(s) that must be fixed first (then audit_stills again): " + "; ".join(must[:12])
+                + (f"; and {len(must) - 12} more" if len(must) > 12 else ""))
     return ""
 
 
@@ -600,6 +682,23 @@ def render_all(project: str, workers: int = 3) -> str:
     for sc in plan.get("scenes", []):
         name = sc.get("name", "")
         hp = P / "scenes" / (sc.get("html") or f"{name}.html")
+        if sc.get("kind") in ("footage", "photo") and sc.get("media") and "media_start" in sc:      # the plan says which moment: rendered here too
+            dur, med = round(float(sc["end"]) - float(sc["start"]), 3), Path(str(sc["media"])).expanduser()
+            med, out = med if med.is_absolute() else P / med, P / "clips" / f"{_slug(name)}.mp4"
+            over = str(hp) if sc.get("overlay") and hp.exists() else ""
+            stamp = f"{sc['media']}|{sc['media_start']}|{dur}|{sc.get('inset')}|{sc.get('grade')}|{sc.get('zoom')}" + (json.dumps(sc["cutaways"]) if sc.get("cutaways") else "")
+            sf = P / "clips" / f".{_slug(name)}.cut"
+            if out.exists() and sf.exists() and sf.read_text(encoding="utf-8") == stamp and (not over or out.stat().st_mtime > max(hp.stat().st_mtime, newest_dep)):
+                kept += 1
+                continue
+            try:
+                lines.append(scene(project, name, dur, media=str(med), start=float(sc["media_start"]), grade=str(sc.get("grade") or _pack_of(P)),
+                                   overlay_html=over, at=float(sc["start"]), workers=workers, inset=bool(sc.get("inset")), zoom=float(sc.get("zoom") or 1.08), cutaways=sc.get("cutaways")))
+                sf.write_text(stamp, encoding="utf-8")
+                made += 1
+            except Exception as exc:
+                lines.append(f"FAILED {name}: {exc}")
+            continue
         if sc.get("kind", "graphic") != "graphic" or not hp.exists():
             if sc.get("kind", "graphic") == "graphic":
                 lines.append(f"MISSING {name}: no {hp.name}")
@@ -822,6 +921,16 @@ def satellite(project: str, name: str, west: float, south: float, east: float, n
             break
         z -= 1
     canvas = Image.new("RGB", ((int(math.ceil(tx1)) - int(tx0)) * 256, (int(math.ceil(ty1)) - int(ty0)) * 256), (40, 42, 40))
+    def fetch(xy: tuple) -> None:         # eight at a time first: one by one, a 900-tile map took a quarter of an hour
+        f = SAT_CACHE / f"{pre}{z}_{xy[0]}_{xy[1]}.jpg"
+        if not f.exists():
+            try:
+                _download(url.format(z=z, x=xy[0], y=xy[1]), f, max_mb=5)
+            except Exception:   # noqa: BLE001 - tried once more below, then patched from a lower zoom
+                pass
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(8) as ex:
+        list(ex.map(fetch, [(x, y) for x in range(int(tx0), int(math.ceil(tx1))) for y in range(int(ty0), int(math.ceil(ty1)))]))
     missing = []          # tiles with no picture at this zoom (open water, edges): patched from a lower zoom below
     for x in range(int(tx0), int(math.ceil(tx1))):
         for y in range(int(ty0), int(math.ceil(ty1))):
@@ -1228,24 +1337,27 @@ def _visual_rules(P: Path, scenes: list, words: list) -> list:
             continue
         on = _tokens(" ".join(map(str, s.get("shows") or [])) + " " + Path(str(s.get("media") or "")).stem) - common
         hit = any(x == y or (len(x) > 4 and len(y) > 4 and x[:5] == y[:5]) for x in st for y in on)
-        if not hit and not any(_shown(it, [str(x) for x in s.get("shows") or []]) for it in _named(said)):
+        if not hit and not s.get("bite") and not any(_shown(it, [str(x) for x in s.get("shows") or []]) for it in _named(said)):   # a sound bite shows its speaker
             filler.append(s)
             probs.append(f"{s.get('name')}: nothing on screen comes from what is said here ('{' '.join(w['w'] for w in said)[:70]}'); "
                          "draw or show THIS line (its place, number, object, action), never a generic filler picture")
     about = _about(P)
+    moment = lambda s, m: " ".join(map(str, s.get("shows") or [])) if s.get("media_start") is not None else (about.get(Path(m).name) or Path(m).stem)   # noqa: E731 - one moment cut from a long report: the file's name says nothing, what was looked at does
     stems = [_tokens(Path(str(s.get("media"))).stem) for s in scenes if s.get("media")]
     rc = Counter(t for st in stems for t in st)
     region = {t for t, n in rc.items() if stems and n >= 3 and n > 0.2 * len(stems)}   # the city / state every clip names
     for s in scenes:                     # a clip's label must name what the clip shows, not a nearby place or topic
         m = str(s.get("media") or "")
-        if s.get("kind") not in ("footage", "photo") or not m:
+        if s.get("kind") not in ("footage", "photo") or not m or s.get("bite"):
             continue
         a, b = float(s["start"]), float(s["end"])
         line = " ".join(w["w"] for w in said_all if a - 2.0 <= w["s"] < b + 2.0)
         # geo_brief: the subject every scene names (the bridge, the pipeline) and the words every photo search shared are what
     # its photos show, so they count there
+        if s.get("media_start") is not None:       # a moment of a report: its `shows` was compared with the line above
+            continue
         if not clip_fits(P, m, line, about, set() if _pack_of(P) == "geo_brief" else region | common):
-            probs.append(f"{s.get('name')}: the clip shows '{(about.get(Path(m).name) or Path(m).stem)[:60]}', which is not what is "
+            probs.append(f"{s.get('name')}: the clip shows '{moment(s, m)[:60]}', which is not what is "
                          f"said here ('{line[:60]}'); use a clip of THIS line or draw it (its overlay text does not change the picture)")
             continue
         names = set()
@@ -1259,7 +1371,7 @@ def _visual_rules(P: Path, scenes: list, words: list) -> list:
         desc = _tokens(Path(m).stem + " " + about.get(Path(m).name, ""))
         if names and not any(x == y or (len(x) > 4 and len(y) > 4 and x[:5] == y[:5]) for x in names for y in desc):
             probs.append(f"{s.get('name')}: its label names {', '.join(sorted(names))} but the picture is "
-                         f"'{(about.get(Path(m).name) or Path(m).stem)[:60]}'; use a clip OF that, or label what the clip shows")
+                         f"'{moment(s, m)[:60]}'; use a clip OF that, or label what the clip shows")
     for s in scenes:                     # a number card is a picture of its number, never big text on an empty ground
         args = _scene_args(P, s.get("name", ""), "graphic") if s.get("kind", "graphic") == "graphic" else None
         if not args or args.get("tpl") != "num":
@@ -1311,15 +1423,17 @@ def _mix_rules(scenes: list, total: float, look: str, wild: bool = False) -> lis
     seen_media = {}
     for i, s in enumerate(scenes):
         nm, a = s.get("name", f"#{i + 1}"), float(s["start"])
-        run = run + 1 if is_clip(s) else 0
+        run = run + (0 if s.get("bite") else 1) if is_clip(s) else 0      # a person speaking is not a stock clip
         grun = 0 if is_clip(s) else grun + 1
         if run == (5 if wild else 3):   # a wildlife film may follow one behaviour over a few shots
             probs.append(f"{nm}: {run} footage scenes in a row; mix them: at most {run - 1} clips, then a graphic (no 'stock block, graphics block' pattern)")
         if look == "city_lens" and grun == 6:
             probs.append(f"{nm}: 6 graphics in a row with no footage; put a clip of that city between them")
-        if i and not is_clip(s) and tp(s) and tp(s) == tp(scenes[i - 1]):
+        if i and not is_clip(s) and tp(s) and tp(s) == tp(scenes[i - 1]) and not (s.get("part_of") and s.get("part_of") == scenes[i - 1].get("part_of")):   # one long card cut in parts
             probs.append(f"{nm}: the same template '{tp(s)}' twice in a row; use another kind of picture")
         m = str(s.get("media") or "")
+        if m and "media_start" in s:             # another moment of a long report is another picture
+            m = f"{m} at {round(float(s['media_start']) / 3) * 3}s"
         if is_clip(s) and m:
             if m in seen_media and a - seen_media[m] < 60:
                 probs.append(f"{nm}: clip {Path(m).name} was already shown {a - seen_media[m]:.0f}s ago; use another clip")
@@ -1586,19 +1700,110 @@ def _fed_case_rules(P: Path, scenes: list) -> list:
                      "(stock only where it finds nothing; set \"source\" on a scene that uses the owner's own clip)")
     seen = {}
     for s in foot:
-        nm = Path(str(s["media"])).name
-        if nm in seen:
+        nm = Path(str(s["media"])).name + (f" at {round(float(s['media_start']) / 3) * 3}s" if "media_start" in s else "")
+        if nm in seen and not s.get("bite"):
             probs.append(f"{s['name']}: the same news clip as {seen[nm]}; fetch another moment (`news` with this line) or another report")
-        seen[nm] = s["name"]
+        if not s.get("bite"):                       # a bite plays its own moment; another moment of that report may be b-roll
+            seen[nm] = s["name"]
+    try:
+        made = json.loads((P / "voice" / "sentences.json").read_text(encoding="utf-8")).get("bites") or []
+    except (OSError, ValueError):
+        made = []
+    total = sum(float(s.get("end", 0)) - float(s.get("start", 0)) for s in scenes)
+    if total > 90 and len(made) < int(total // 60):
+        probs.append(f"sound bites: {len(made)} in {total:.0f}s; the look lets real people speak about once a minute (interviews, prosecutors, anchors): "
+                     "call `bites` with moments from the news clips, right after the line that sets each one up")
+    for b in made:
+        on = next((s for s in scenes if s.get("bite") and float(s["start"]) - 0.6 <= b["at"] and b["end"] <= float(s["end"]) + 0.6), None)
+        if not on:
+            probs.append(f"sound bite at {b['at']}s ('{b['text'][:50]}'): no scene with \"bite\": true covers it")
+        elif on.get("kind") == "graphic":           # a voice over a real photo of the speaker: no lips to match
+            continue
+        elif Path(str(on.get("media"))).name != Path(b["media"]).name or abs((float(on.get("media_start", -9)) - float(on["start"])) - (b["media_start"] - b["at"])) > 0.05:
+            probs.append(f"{on['name']}: lips and sound do not match; use media {b['media']} with media_start {b['media_start'] - b['at'] + float(on['start']):.2f}")
+    return probs + _name_plates(P, scenes)
+
+
+_PLATE = re.compile(r"""\bwho:\s*(["'`])((?:(?!\1).)+)\1""")
+
+
+def _name_plates(P: Path, scenes: list) -> list:
+    """fed_case: a name on news footage is read as the name of whoever is on screen. An official's name over pictures of an arrested
+    person calls that person a criminal official (Guard Shack, 2026-12-26), so every named clip says who is on screen."""
+    probs = []
+    for s in scenes:
+        if s.get("kind") != "footage":
+            continue
+        page = P / "scenes" / f"{s.get('name')}.html"
+        hit = _PLATE.search(page.read_text(encoding="utf-8")) if page.exists() else None
+        who = str(s.get("who") or (hit.group(2) if hit else "")).strip()
+        if not who:
+            continue
+        seen = s.get("on_screen")
+        if seen not in ("speaker", "others"):
+            probs.append(f"{s['name']}: the name plate {who!r} is on news footage; open its frames and set \"on_screen\": \"speaker\" (that person is the one "
+                         "we see, all the time the name is up) or \"others\" (anyone else is seen)")
+        elif seen == "others" and not who.upper().startswith("VOICE"):
+            probs.append(f"{s['name']}: {who} is heard while other people are on screen; write \"VOICE: {who}\", or put the voice over a real photo of them (card bite_photo)")
     return probs
 
 
 _SHOTS = ("wide", "medium", "close", "insert", "top", "low", "card", "cctv")
 
 
+_MOODS = ("calm", "funny", "smug", "tense", "angry", "disaster", "sad", "win")
+_SAD = re.compile(r"\b(passed away|before (he|she|they|clara|mom|dad|my \w+) (died|passed)|(he|she|they) (died|passed)|funeral|grave|buried|widow(er)?|"
+                  r"my late (wife|husband|mother|father|mom|dad|son|daughter|brother|sister)|cancer|hospice|in (loving )?memory)\b", re.I)
+_BILL = re.compile(r"^(receipt|scoreboard|tab|total|tally|bill|cost|invoice)s?$")
+
+
+def _scoreboards(words: list) -> list:
+    """The moments a list of amounts is read out ("forty thousand for..., thirty-five hundred in..."): [[amount, ...], ...]."""
+    runs, run = [], []
+    for q in [x for x in _amounts(words) if x["money"]]:
+        if run and q["s"] - run[-1]["s"] > 6.5:
+            runs.append(run)
+            run = []
+        run.append(q)
+    runs.append(run)
+    near = lambda r: any(_BILL.match(_norm(w["w"])) for w in words if r[0]["s"] - 7 <= w["s"] <= r[-1]["s"] + 3)      # noqa: E731
+    return [r for r in runs if len(r) >= 3 and near(r)]
+
+
+def _noted_cards(P: Path, scenes: list, words: list) -> list:
+    """Cards the script itself asks for in square brackets ("[SPLIT-SCREEN RECEIPT: ...]"): each needs a card scene where it stands."""
+    try:
+        lines = (P / "script_tagged.txt").read_text(encoding="utf-8").split("\n")
+    except OSError:
+        return []
+    from agent_kit import voices
+    total, probs = max(1, len((P / "script.txt").read_text(encoding="utf-8").split())) if (P / "script.txt").exists() else 1, []
+    for i, ln in enumerate(lines):
+        m = re.fullmatch(r"\s*\[(.*\b(receipt|scoreboard|split.?screen|card|phone|email|citation|notice|bill)\b.*)\]\s*", ln, re.I)
+        if not m or not words:
+            continue
+        n = sum(len(t["text"].split()) for t in voices.parse("\n".join(lines[:i]))["turns"])
+        t = words[min(len(words) - 1, round(n * len(words) / total))]["s"]
+        if not any(s.get("shot") == "card" and float(s["start"]) < t + 8 and float(s["end"]) > t - 3 for s in scenes):
+            probs.append(f"script: it asks for [{m.group(1)[:70]}] at {t:.0f}s but no card scene is there; a scripted card is never skipped")
+    return probs
+
+
 def _payback_rules(scenes: list, words: list, total: float) -> list:
     """payback: all drawn, a new shot every few seconds, cut to whoever speaks, and the payoff shown first."""
     probs = []
+    for run in _scoreboards(words):              # the closing receipt stays up while its numbers are read
+        for q in run:
+            sc = next((s for s in scenes if float(s["start"]) - 0.05 <= q["s"] < float(s["end"])), None)
+            if sc and not (sc.get("shot") == "card" and sc.get("hero")):
+                probs.append(f"{sc.get('name')}: {q['v']:,.10g} is read out as part of a bill ({run[0]['s']:.0f}-{run[-1]['s']:.0f}s) but the bill is not on screen; "
+                             "one card (`\"shot\": \"card\", \"hero\": true`, V.finalBill or V.splitBill with V.rowsSaid) must stay up from the first amount to the last")
+    for s in scenes:
+        said = " ".join(w["w"] for w in words if float(s["start"]) - 0.05 <= w["s"] < float(s["end"]))
+        if s.get("who") and s.get("mood") not in _MOODS:
+            probs.append(f"{s.get('name')}: give it `mood` ({'|'.join(_MOODS)}): what its line feels like; the faces must fit it")
+        elif _SAD.search(said) and s.get("who") and s.get("mood") != "sad":
+            probs.append(f"{s.get('name')}: a sad line (\"{said[:60]}\") needs `mood`: sad, and calm, sad or worried faces")
     foot = [s["name"] for s in scenes if s.get("kind", "graphic") != "graphic"]
     if foot:
         probs.append(f"footage: {', '.join(foot[:6])}: payback is drawn only (3D set + cast + cards), no stock clips or photos")
@@ -1607,7 +1812,10 @@ def _payback_rules(scenes: list, words: list, total: float) -> list:
         if s.get("shot") not in _SHOTS or not s.get("place"):
             probs.append(f"{nm}: give it `shot` ({'|'.join(_SHOTS)}) and `place` (the set it is in)")
             continue
-        if d > 5.5:
+        if s.get("hero") and s["shot"] == "card":
+            if len(s.get("hooks") or []) < d / 3:
+                probs.append(f"{nm}: a bill on screen for {d:.0f}s needs a new row, stamp or push every 2-3 s ({len(s.get('hooks') or [])} hooks)")
+        elif d > 5.5:
             probs.append(f"{nm}: {d:.1f}s on one shot; cut to a new angle, a face or an insert (2-5 s a shot)")
         prev = scenes[i - 1] if i else {}
         if i and (s["shot"], s["place"], s.get("who")) == (prev.get("shot"), prev.get("place"), prev.get("who")) and s["shot"] != "card":
@@ -1663,7 +1871,7 @@ def check_plan(project: str) -> str:
             probs.append(f"{name}: {'gap' if gap > 0 else 'overlap'} of {abs(gap):.2f}s before {scenes[i + 1].get('name')}")
         if d < 1.5:
             probs.append(f"{name}: {d:.2f}s is too short to read; merge it with a neighbour")
-        if d > (8.0 if kind == "graphic" else 10.0 if wild else 6.0):
+        if d > (18.0 if s.get("hero") or s.get("bite") else 8.0 if kind == "graphic" else 10.0 if wild else 6.0):
             probs.append(f"{name}: {d:.2f}s is too long for one {kind} scene; split it or add new events every 2-3 s")
         if kind in ("footage", "photo") and not s.get("overlay") and d > 2.5:
             probs.append(f"{name}: bare {kind} for {d:.2f}s; add an overlay (label, number, pin, caption)")
@@ -1673,14 +1881,14 @@ def check_plan(project: str) -> str:
         said = [w for w in words if a - 0.05 <= w["s"] < b]
         spoken = {_norm(w["w"]) for w in said}
         hooks = s.get("hooks") or []
-        if kind == "graphic" and len(hooks) < 2:
+        if kind == "graphic" and len(hooks) < 2 and not s.get("bite"):       # a real voice over a photo: the person speaks, nothing is hooked
             probs.append(f"{name}: {len(hooks)} hook move(s); a graphic needs at least 2 on spoken words")
         for h in hooks:
             word = str(h).split(":", 1)[-1].strip()
             if word and not any(_norm(word) == x or (len(_norm(word)) > 3 and x.startswith(_norm(word))) for x in spoken):
                 probs.append(f"{name}: hook '{h}' is on a word not spoken in this scene")
         nxt = scenes[i + 1].get("shows") or [] if i + 1 < len(scenes) else []
-        for item in _named(said):
+        for item in _named(said) if not s.get("bite") else []:       # a sound bite: the speaker is on screen, the captions carry the words
             if not _shown(item, shows) and not _shown(item, [str(x) for x in nxt]):
                 probs.append(f"{name}: says '{item}' but does not show it")
         rows.append(f"{name:<18} {a:6.2f}-{b:6.2f} {kind:<8} says: {' '.join(w['w'] for w in said)[:110]}\n"
@@ -1709,7 +1917,7 @@ def check_plan(project: str) -> str:
     if str(plan.get("look", "")).strip() == "fed_case":
         probs += _fed_case_rules(P, scenes)
     if str(plan.get("look", "")).strip() == "payback":
-        probs += _payback_rules(scenes, words, total)
+        probs += _payback_rules(scenes, words, total) + _noted_cards(P, scenes, words)
     if str(plan.get("look", "")).strip() == "small_print":
         probs += _cold_open_rules(P, plan, scenes, words, total)
     probs += _visual_rules(P, scenes, words)
@@ -1729,7 +1937,8 @@ def check_plan(project: str) -> str:
 
 # ---- look -------------------------------------------------------------------------------------------------------
 
-def look(path: str, frames: int = 8, times: str = "", at: float | None = None, duration: float = 30.0, size: int = 960) -> str:
+def look(path: str, frames: int = 8, times: str = "", at: float | None = None, duration: float = 30.0, size: int = 960,
+         check: bool = False) -> str:
     """A contact sheet (one JPG) of a clip: `frames` frames spread over it, or the given times ("0.5,2,4").
     For an HTML scene file, JPG stills at `times`, `size` px wide (960 default; 1920 for full detail; no video is made).
     Returns the image path(s) to open."""
@@ -1740,11 +1949,12 @@ def look(path: str, frames: int = 8, times: str = "", at: float | None = None, d
         extra = _scene_words(p.parent.parent, p.stem, at, duration) if p.parent.name == "scenes" else []
         page = _page(p)
         r = subprocess.run(["node", str(HERE / "scene.mjs"), "--html", str(page), "--stills", ts, "--outdir", str(outdir),
-                            "--w", str(W), "--h", str(H), *extra], capture_output=True, text=True, timeout=600)
+                            "--w", str(W), "--h", str(H), *(["--check", f"{duration:.2f}"] if check else []), *extra], capture_output=True, text=True, timeout=600)
         ev = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
         if not ev or ev[-1].get("event") != "done":
             raise RuntimeError((ev[-1] if ev else {}).get("message") or r.stderr[-600:])
         note = f"\npage errors: {ev[-1]['errors']}" if ev[-1].get("errors") else ""
+        note += "".join(f"\nmust fix: {x}" for x in ev[-1].get("issues") or [])
         # half-size JPGs: plenty to spot cut-off text, overlaps and wrong pictures, at about a quarter of the image cost
         small = []
         for f in ev[-1]["stills"]:
@@ -1938,6 +2148,17 @@ def _profile_ambience(prof: dict, P: Path, plan_scenes: list, end: float) -> lis
     return segs
 
 
+EXPORT_CRF = {"payback": 21}       # flat cartoons: a quality target, not a fixed 14 Mbit/s (12 minutes = 100-200 MB, not 1 GB)
+
+
+def _aac() -> str:
+    """Apple's AAC encoder where ffmpeg has it: ffmpeg's own one left single-sample clicks up to +2.6 dB over the limiter (2026-12-26)."""
+    if sys.platform != "darwin":
+        return "aac"
+    got = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
+    return "aac_at" if " aac_at " in got else "aac"
+
+
 def join(project: str, clips: list, voice: str = "", music: str = "", music_db: float = -20.0, sfx: list | None = None,
          out: str = "", tail: float = 1.0, voice_end: float = 0.0) -> str:
     """Join clips (paths or names in clips/, in order) into final.mp4 with the voice, music under it (ducked while the voice
@@ -1978,6 +2199,12 @@ def join(project: str, clips: list, voice: str = "", music: str = "", music_db: 
         k += 1
     end = min(vid_len, (voice_len + tail) if voice_len else vid_len)
     prof = _sound_profile(P)                 # a look pack with its own sound (city_lens): its bed, soft effects, ambience
+    scored = ""
+    if prof and prof[0].get("score") and not music:      # fed_case: a score cut to the chapters, not one looped bed
+        from agent_kit import score as _score
+        pl = json.loads((P / "plan.json").read_text(encoding="utf-8"))
+        music, music_db = str(_score.build(P, end, prof[0], pl)), float(prof[0]["score"].get("db", 0))
+        scored = _score.credit(pl, prof[0])
     if _plan_look(P) in NO_MUSIC_LOOKS:
         music, prof = "", None
     if prof and not music:
@@ -1990,7 +2217,8 @@ def join(project: str, clips: list, voice: str = "", music: str = "", music_db: 
         filters.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo,volume={music_db}dB,"
                        f"afade=t=in:d=1.5,afade=t=out:st={max(0, end - 2.5):.2f}:d=2.5[mu0]")
         if voice:
-            filters.append("[mu0][vkey]sidechaincompress=threshold=0.03:ratio=6:attack=40:release=600[mu]")
+            duck = (prof[0].get("duck") if prof else "") or "threshold=0.03:ratio=6:attack=40:release=600"
+            filters.append(f"[mu0][vkey]sidechaincompress={duck}[mu]")
         else:
             filters.append("[mu0]anull[mu]")
         mix.append("[mu]")
@@ -2037,15 +2265,21 @@ def join(project: str, clips: list, voice: str = "", music: str = "", music_db: 
     final = Path(out).expanduser() if out else P / "final.mp4"
     cmd = ["ffmpeg", "-hide_banner", "-y", *inputs]
     if mix:
-        filters.append(f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0:duration=longest,"
-                       f"loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]")
+        level = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000"
+        if prof and prof[0].get("steady_mix"):       # one measured gain for the whole film: loudnorm rides the volume under a talking voice
+            got = _mix_loudness(cmd, filters, mix, end)
+            if got is not None:
+                level = f"volume={-14.0 - got:.2f}dB,alimiter=limit=0.84:level=0:attack=4:release=80,aresample=48000"
+        filters.append(f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0:duration=longest,{level}[a]")
         cmd += ["-filter_complex", ";".join(filters), "-map", "0:v", "-map", "[a]"]
     else:
         cmd += ["-map", "0:v"]
-    vt = sys.platform == "darwin"
-    venc = ["-c:v", "h264_videotoolbox", "-b:v", "14M", "-maxrate", "20M", "-bufsize", "28M"] if vt else \
+    vt, look_ = sys.platform == "darwin", _plan_look(P)
+    venc = ["-c:v", "libx264", "-crf", str(EXPORT_CRF[look_]), "-preset", "medium", "-r", str(FPS),
+            "-vf", "scale=out_range=tv,format=yuv420p", "-color_range", "tv"] if look_ in EXPORT_CRF else \
+           ["-c:v", "h264_videotoolbox", "-b:v", "14M", "-maxrate", "20M", "-bufsize", "28M"] if vt else \
            ["-c:v", "libx264", "-preset", "medium", "-crf", "18"]
-    cmd += ["-t", f"{end:.3f}", *venc, "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(final)]
+    cmd += ["-t", f"{end:.3f}", *venc, "-pix_fmt", "yuv420p", "-c:a", _aac(), "-b:a", "256k", "-movflags", "+faststart", str(final)]
     _run(cmd)
     pic.unlink(missing_ok=True)
     lst.unlink(missing_ok=True)
@@ -2055,6 +2289,10 @@ def join(project: str, clips: list, voice: str = "", music: str = "", music_db: 
     note = f"\nsound: the look's own bed, levelled effects and matching ambience" if prof else ""
     if dropped:
         note += f" ({dropped} effect(s) this look does not use were left out)"
+    if scored:
+        (P / "clips" / ".score.wav").unlink(missing_ok=True)
+        (P / "credits.txt").write_text(scored + "\n", encoding="utf-8")
+        note += f"\nput these music credits in the video description (also in credits.txt):\n{scored}"
     return f"{final}  {duration(final):.2f}s  ({len(files)} clips, picture {vid_len:.2f}s, voice {voice_len:.2f}s){warn}{note}"
 
 

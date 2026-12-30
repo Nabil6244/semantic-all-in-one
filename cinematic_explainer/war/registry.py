@@ -119,6 +119,16 @@ def all_cards() -> Dict[str, Any]:
                 logging.getLogger("cinematic_explainer.war.registry").warning("War cards from %s not loaded (%s: %s); those cards are skipped",
                                                                              mod, type(exc).__name__, exc)
             continue
+    if os.environ.get("VIDEOGEN_WAR_HD_CARDS", "1") != "0":          # the kinds redrawn at the film's own size take the place of their 720p versions
+        try:
+            from . import cards_hd
+
+            out.update(cards_hd.wrap(out))
+        except Exception as exc:  # noqa: BLE001 - the 720p cards stay
+            if "cards_hd" not in _REPORTED:
+                _REPORTED.add("cards_hd")
+                logging.getLogger("cinematic_explainer.war.registry").warning("full-size War cards not loaded (%s: %s); the 720p ones are used",
+                                                                             type(exc).__name__, exc)
     return out
 
 

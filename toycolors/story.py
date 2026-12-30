@@ -37,10 +37,10 @@ from toycolors.paths import blender as _blender_path
 BLENDER = _blender_path()
 CACHE = os.path.join(ROOT, "toycolors/out/shot_cache")
 CODE = ["toycolors/story_scene.py", "toycolors/toy.py", "toycolors/kit.py", "toycolors/templates.py"]
-ACTION_FN = {"idle": "a_idle", "drive_in": "a_drive_in", "spot": "a_spot", "stuck": "a_stuck", "tow": "a_tow",
+ACTION_FN = {"carwash": "a_carwash", "idle": "a_idle", "drive_in": "a_drive_in", "spot": "a_spot", "stuck": "a_stuck", "tow": "a_tow",
              "wash": "a_wash", "dance": "a_dance", "race": "a_race", "jump": "a_jump", "flat": "a_flat", "hide": "a_hide",
              "template": "template_shot", "balls": "a_balls", "bus": "a_bus", "dig": "a_dig", "mix": "a_mix", "siren": "a_siren", "parade": "a_parade"}
-MIN_DUR = {"bus": 4.0, "balls": 7.0, "dig": 5.5, "mix": 6.0, "siren": 3.5, "parade": 7.0, "idle": 2.0, "drive_in": 3.2, "spot": 3.0, "stuck": 4.5, "tow": 6.0, "wash": 5.5, "dance": 4.0,
+MIN_DUR = {"carwash": 9.0, "bus": 4.0, "balls": 7.0, "dig": 5.5, "mix": 6.0, "siren": 3.5, "parade": 7.0, "idle": 2.0, "drive_in": 3.2, "spot": 3.0, "stuck": 4.5, "tow": 6.0, "wash": 5.5, "dance": 4.0,
            "template": 16 * 60 / 112, "race": 6.0, "jump": 5.0, "flat": 6.5, "hide": 6.0,
            "convoy_line": 4.0, "convoy_drive": 7.5, "convoy_lift": 7.0}
 CONVOY = ("convoy_line", "convoy_drive", "convoy_lift")      # Truck Convoy shots: toycolors/convoy.py, own runner

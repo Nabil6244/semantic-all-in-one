@@ -12,6 +12,32 @@ def _words(text, start=0.0, step=0.4):
 
 
 class ReactionBankTest(unittest.TestCase):
+    def test_uk_price_check_clip_is_kept(self):
+        text = "Tesco clubcard price is two quid but it was one pound last year and I think that is robbery " + "price " * 30
+        words = [[w, i, i + 1] for i, w in enumerate(text.split())]
+        self.assertEqual(topics.niche_of(topics.score_topics(text))[0], "uk_cost")
+        self.assertEqual(bank.personal_check(words, 1080, 1920, "uk_cost"), "ready")
+        self.assertEqual(bank.personal_check(words, 1080, 1920, "housing"), "not_personal")
+
+    def test_british_accent_heard_as_welsh_is_redone_in_english(self):
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace as NS
+        from unittest import mock
+        calls = []
+
+        def fake(_wav, _size, **kw):
+            calls.append(kw.get("language"))
+            return [NS(words=[NS(word=" Tesco", start=0.0, end=0.5)])], NS(language=kw.get("language") or "cy")
+
+        with tempfile.TemporaryDirectory() as d:
+            clip = Path(d) / "a.mp4"
+            clip.with_suffix(".16k.wav").write_bytes(b"x")
+            clip.with_suffix(".words.json").write_text('{"lang": "cy", "words": []}')
+            with mock.patch("whisper_backend.transcribe", fake):
+                self.assertEqual(bank.transcribe(clip), [["Tesco", 0.0, 0.5]])
+        self.assertEqual(calls, [None, "en"])
+
     def test_topics_match_section8_and_niche(self):
         tags = topics.score_topics("They terminated my Section 8 voucher and the housing authority won't call back")
         self.assertIn("section8", tags)

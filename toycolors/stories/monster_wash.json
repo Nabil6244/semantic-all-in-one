@@ -1,0 +1,2568 @@
+{
+ "title": "Muddy Monster Trucks Car Wash!",
+ "set": "mud",
+ "goal_total": 5,
+ "voices": {
+  "narrator": {
+   "voice": "en-US-JennyNeural",
+   "rate": "-6%",
+   "pitch": "+0Hz"
+  },
+  "blaze": {
+   "voice": "en-US-GuyNeural",
+   "rate": "-4%",
+   "pitch": "+6Hz"
+  },
+  "patrol": {
+   "voice": "en-GB-RyanNeural",
+   "rate": "-2%",
+   "pitch": "+4Hz"
+  },
+  "chomp": {
+   "voice": "en-US-ChristopherNeural",
+   "rate": "-6%",
+   "pitch": "-2Hz"
+  },
+  "scoop": {
+   "voice": "en-US-BrianNeural",
+   "rate": "-2%",
+   "pitch": "+6Hz"
+  },
+  "mega": {
+   "voice": "en-US-AnaNeural",
+   "rate": "+0%",
+   "pitch": "+6Hz"
+  }
+ },
+ "cast": {
+  "blaze": {
+   "kind": "m_fire",
+   "colour": "red",
+   "rim": "grey"
+  },
+  "patrol": {
+   "kind": "m_car",
+   "colour": "blue",
+   "rim": "grey"
+  },
+  "chomp": {
+   "kind": "m_dump",
+   "colour": "green",
+   "rim": "grey"
+  },
+  "scoop": {
+   "kind": "m_digger",
+   "colour": "yellow",
+   "rim": "grey"
+  },
+  "mega": {
+   "kind": "m_car",
+   "colour": "purple",
+   "rim": "grey"
+  }
+ },
+ "shots": [
+  {
+   "action": "parade",
+   "set": "mud2",
+   "cast": {
+    "blaze": {
+     "muddy": true
+    },
+    "patrol": {
+     "muddy": true
+    },
+    "chomp": {
+     "muddy": true
+    },
+    "scoop": {
+     "muddy": true
+    },
+    "mega": {
+     "muddy": true
+    }
+   },
+   "lines": [],
+   "args": {
+    "order": [
+     "blaze",
+     "patrol",
+     "chomp",
+     "scoop",
+     "mega"
+    ]
+   },
+   "camera": {
+    "aim": [
+     -5.0,
+     0,
+     0.9
+    ],
+    "dist": 11,
+    "side": 18,
+    "push": 0.0,
+    "pan": 12,
+    "lens": 40
+   },
+   "title": "Muddy Monster Trucks Car Wash!",
+   "song": {
+    "file": "toycolors/songs/monster_wash/song_a1.mp3",
+    "from": 0,
+    "to": 17.5
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -6,
+     "muddy": true
+    },
+    "patrol": {
+     "x": -3,
+     "muddy": true
+    },
+    "chomp": {
+     "x": 0,
+     "muddy": true
+    },
+    "scoop": {
+     "x": 3,
+     "muddy": true
+    },
+    "mega": {
+     "x": 6,
+     "muddy": true
+    }
+   },
+   "lines": [],
+   "camera": {
+    "aim": [
+     0,
+     0,
+     1.0
+    ],
+    "dist": 14,
+    "side": 25,
+    "push": 0.1
+   },
+   "song": {
+    "file": "toycolors/songs/monster_wash/song_a1.mp3",
+    "from": 17.5,
+    "to": 32.0
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -6,
+     "muddy": true
+    },
+    "patrol": {
+     "x": -3,
+     "muddy": true
+    },
+    "chomp": {
+     "x": 0,
+     "muddy": true
+    },
+    "scoop": {
+     "x": 3,
+     "muddy": true
+    },
+    "mega": {
+     "x": 6,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     0,
+     1.0
+    ],
+    "dist": 14,
+    "side": 25,
+    "push": 0.12
+   },
+   "lines": [
+    [
+     "narrator",
+     "Whoa! Look at all five monster trucks! They jumped in the giant mud puddle and got super messy!"
+    ],
+    [
+     "narrator",
+     "Oh no! They are covered in brown mud, from their roofs to their giant wheels!"
+    ],
+    [
+     "narrator",
+     "Can YOU help me wash all five muddy monster trucks in the Rainbow Car Wash?"
+    ]
+   ],
+   "min": 6
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -6,
+     "muddy": true
+    },
+    "patrol": {
+     "x": -3,
+     "muddy": true
+    },
+    "chomp": {
+     "x": 0,
+     "muddy": true
+    },
+    "scoop": {
+     "x": 3,
+     "muddy": true
+    },
+    "mega": {
+     "x": 6,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     0,
+     1.0
+    ],
+    "dist": 14,
+    "side": 25,
+    "push": 0.12
+   },
+   "lines": [
+    [
+     "narrator",
+     "Yay! Let's count how many muddy trucks need a bath."
+    ]
+   ],
+   "min": 4
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -6,
+     "muddy": true
+    },
+    "patrol": {
+     "x": -3,
+     "muddy": true
+    },
+    "chomp": {
+     "x": 0,
+     "muddy": true
+    },
+    "scoop": {
+     "x": 3,
+     "muddy": true
+    },
+    "mega": {
+     "x": 6,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": [
+     -6,
+     0,
+     1.0
+    ],
+    "dist": 12,
+    "side": 25,
+    "push": 0.08,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "One!"
+    ]
+   ],
+   "min": 2.6,
+   "texts": [
+    {
+     "t": 0.3,
+     "text": "1",
+     "kind": "number",
+     "colour": "yellow",
+     "dur": 1.8
+    }
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -6,
+     "muddy": true
+    },
+    "patrol": {
+     "x": -3,
+     "muddy": true
+    },
+    "chomp": {
+     "x": 0,
+     "muddy": true
+    },
+    "scoop": {
+     "x": 3,
+     "muddy": true
+    },
+    "mega": {
+     "x": 6,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": [
+     -3,
+     0,
+     1.0
+    ],
+    "dist": 12,
+    "side": 25,
+    "push": 0.08,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Two!"
+    ]
+   ],
+   "min": 2.6,
+   "texts": [
+    {
+     "t": 0.3,
+     "text": "2",
+     "kind": "number",
+     "colour": "yellow",
+     "dur": 1.8
+    }
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -6,
+     "muddy": true
+    },
+    "patrol": {
+     "x": -3,
+     "muddy": true
+    },
+    "chomp": {
+     "x": 0,
+     "muddy": true
+    },
+    "scoop": {
+     "x": 3,
+     "muddy": true
+    },
+    "mega": {
+     "x": 6,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     0,
+     1.0
+    ],
+    "dist": 12,
+    "side": 25,
+    "push": 0.08,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Three!"
+    ]
+   ],
+   "min": 2.6,
+   "texts": [
+    {
+     "t": 0.3,
+     "text": "3",
+     "kind": "number",
+     "colour": "yellow",
+     "dur": 1.8
+    }
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -6,
+     "muddy": true
+    },
+    "patrol": {
+     "x": -3,
+     "muddy": true
+    },
+    "chomp": {
+     "x": 0,
+     "muddy": true
+    },
+    "scoop": {
+     "x": 3,
+     "muddy": true
+    },
+    "mega": {
+     "x": 6,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": [
+     3,
+     0,
+     1.0
+    ],
+    "dist": 12,
+    "side": 25,
+    "push": 0.08,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Four!"
+    ]
+   ],
+   "min": 2.6,
+   "texts": [
+    {
+     "t": 0.3,
+     "text": "4",
+     "kind": "number",
+     "colour": "yellow",
+     "dur": 1.8
+    }
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -6,
+     "muddy": true
+    },
+    "patrol": {
+     "x": -3,
+     "muddy": true
+    },
+    "chomp": {
+     "x": 0,
+     "muddy": true
+    },
+    "scoop": {
+     "x": 3,
+     "muddy": true
+    },
+    "mega": {
+     "x": 6,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": [
+     6,
+     0,
+     1.0
+    ],
+    "dist": 12,
+    "side": 25,
+    "push": 0.08,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Five!"
+    ]
+   ],
+   "min": 2.6,
+   "texts": [
+    {
+     "t": 0.3,
+     "text": "5",
+     "kind": "number",
+     "colour": "yellow",
+     "dur": 1.8
+    }
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -6,
+     "muddy": true
+    },
+    "patrol": {
+     "x": -3,
+     "muddy": true
+    },
+    "chomp": {
+     "x": 0,
+     "muddy": true
+    },
+    "scoop": {
+     "x": 3,
+     "muddy": true
+    },
+    "mega": {
+     "x": 6,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     0,
+     1.0
+    ],
+    "dist": 14,
+    "side": 25,
+    "push": 0.1
+   },
+   "lines": [
+    [
+     "narrator",
+     "Five muddy trucks! Ready? Let's call Truck Number One!"
+    ]
+   ],
+   "min": 4
+  },
+  {
+   "action": "drive_in",
+   "set": "plaza",
+   "cast": {
+    "blaze": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "args": {
+    "who": "blaze",
+    "to": 0.0
+   },
+   "camera": {
+    "dist": 9,
+    "side": 30,
+    "push": 0.14
+   },
+   "lines": [
+    [
+     "narrator",
+     "Here comes Truck Number One! Vroom, vroom!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "blaze",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Whoa, look at that giant ladder on top! And it's covered in gooey brown mud!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "blaze",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "min": 9,
+   "lines": [
+    [
+     "narrator",
+     "What color do you think is hiding under the mud?"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "blaze",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "min": 4.5,
+   "lines": [
+    [
+     "narrator",
+     "Can you say 'Bubbles on'?"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "blaze",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Bubbles on! Here comes the foam!"
+    ]
+   ]
+  },
+  {
+   "action": "carwash",
+   "cast": {
+    "blaze": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "args": {
+    "who": "blaze"
+   },
+   "camera": {
+    "aim": [
+     0.6,
+     0,
+     1.0
+    ],
+    "dist": 9.0,
+    "side": 35,
+    "height": 2.2,
+    "push": 0.1
+   },
+   "lines": [],
+   "song": {
+    "file": "toycolors/songs/monster_wash/song_b2.mp3",
+    "from": 0,
+    "to": 29.5
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": 0.0
+    }
+   },
+   "camera": {
+    "aim": "blaze",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Wait a second! Look through the bubbles. I see a bright color peeking out!"
+    ],
+    [
+     "narrator",
+     "Now let's rinse all the soap away. Splash, splash, splash! Ta-da! Look how shiny and clean!"
+    ],
+    [
+     "narrator",
+     "What color is Truck Number One?"
+    ]
+   ],
+   "min": 13
+  },
+  {
+   "action": "siren",
+   "cast": {
+    "blaze": {
+     "x": 0.0
+    }
+   },
+   "args": {
+    "who": "blaze"
+   },
+   "camera": {
+    "aim": "blaze",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "YES! It's RED! A shiny RED Fire Monster Truck!"
+    ],
+    [
+     "blaze",
+     "Hooray!"
+    ]
+   ],
+   "min": 5,
+   "texts": [
+    {
+     "t": 0.5,
+     "text": "RED!",
+     "kind": "big",
+     "colour": "red",
+     "dur": 2.5
+    }
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": 0.0
+    }
+   },
+   "camera": {
+    "aim": "blaze",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Wee-ooo, wee-ooo! Can you make a fire truck sound with me?"
+    ]
+   ],
+   "min": 9
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": 0.0,
+     "y": 0.0
+    }
+   },
+   "camera": {
+    "aim": [
+     -3,
+     2,
+     1.0
+    ],
+    "dist": 15,
+    "side": 22,
+    "push": 0.1
+   },
+   "lines": [
+    [
+     "narrator",
+     "Awesome job! The Red Fire Monster Truck rolls into the red parking spot. That's ONE clean truck, four more to go!"
+    ]
+   ],
+   "count": 1,
+   "min": 5
+  },
+  {
+   "action": "drive_in",
+   "set": "plaza",
+   "cast": {
+    "patrol": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "args": {
+    "who": "patrol",
+    "to": 0.0
+   },
+   "camera": {
+    "dist": 9,
+    "side": 30,
+    "push": 0.14
+   },
+   "lines": [
+    [
+     "narrator",
+     "Here comes Truck Number Two! Vroom, vroom!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "patrol": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "patrol",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Uh-oh, this monster truck drove through a super sticky mud puddle! Even the flashing light bar on its roof is muddy!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "patrol": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "patrol",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "min": 9,
+   "lines": [
+    [
+     "narrator",
+     "What color do you think Truck Number Two is?"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "patrol": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "patrol",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "min": 4.5,
+   "lines": [
+    [
+     "narrator",
+     "Let's get our scrubbing hands ready! Rub your hands together like this. Scrub, scrub, scrub!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "patrol": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "patrol",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Ready to wash Truck Number Two? Let's go!"
+    ]
+   ]
+  },
+  {
+   "action": "carwash",
+   "cast": {
+    "patrol": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "args": {
+    "who": "patrol"
+   },
+   "camera": {
+    "aim": [
+     0.6,
+     0,
+     1.0
+    ],
+    "dist": 9.0,
+    "side": 35,
+    "height": 2.2,
+    "push": 0.1
+   },
+   "lines": [],
+   "song": {
+    "file": "toycolors/songs/monster_wash/song_b2.mp3",
+    "from": 0,
+    "to": 29.5
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "patrol": {
+     "x": 0.0
+    }
+   },
+   "camera": {
+    "aim": "patrol",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Whoa, look at those giant spinning brushes go! Round and round!"
+    ],
+    [
+     "narrator",
+     "Now wash away the foam with cool clean water. Whoosh! Sparkle, sparkle! Look at that bright, shiny paint!"
+    ],
+    [
+     "narrator",
+     "What color is Truck Number Two?"
+    ]
+   ],
+   "min": 13
+  },
+  {
+   "action": "jump",
+   "cast": {
+    "patrol": {
+     "x": 0.0
+    }
+   },
+   "args": {
+    "who": "patrol",
+    "ramp_x": 0.0
+   },
+   "camera": {
+    "aim": "patrol",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "YES! It's BLUE! A shiny BLUE Police Monster Truck!"
+    ],
+    [
+     "patrol",
+     "Hooray!"
+    ]
+   ],
+   "min": 5,
+   "texts": [
+    {
+     "t": 0.5,
+     "text": "BLUE!",
+     "kind": "big",
+     "colour": "blue",
+     "dur": 2.5
+    }
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "patrol": {
+     "x": 0.0
+    }
+   },
+   "camera": {
+    "aim": "patrol",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Whoop-whoop! Can you wave hello to the Blue Police Monster Truck?"
+    ]
+   ],
+   "min": 9
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "patrol": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "blaze": {
+     "x": -9.0,
+     "y": 5.0
+    }
+   },
+   "camera": {
+    "aim": [
+     -3,
+     2,
+     1.0
+    ],
+    "dist": 15,
+    "side": 22,
+    "push": 0.1
+   },
+   "lines": [
+    [
+     "narrator",
+     "Hi, Blue Truck! Let's park it right next to the Red Fire Truck. Count with me: one, two! Two clean monster trucks!"
+    ]
+   ],
+   "count": 2,
+   "min": 5
+  },
+  {
+   "action": "drive_in",
+   "set": "plaza",
+   "cast": {
+    "chomp": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "args": {
+    "who": "chomp",
+    "to": 0.0
+   },
+   "camera": {
+    "dist": 9,
+    "side": 30,
+    "push": 0.14
+   },
+   "lines": [
+    [
+     "narrator",
+     "Here comes Truck Number Three! Vroom, vroom!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "chomp": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "chomp",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Rumble, rumble! Here comes a HUGE one! Look at that big boxy back! It worked hard all day cleaning up the park, and now its giant wheels are covered in mud!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "chomp": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "chomp",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "min": 9,
+   "lines": [
+    [
+     "narrator",
+     "What color do you think Truck Number Three is?"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "chomp": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "chomp",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "min": 4.5,
+   "lines": [
+    [
+     "narrator",
+     "Let's blow some big bubbles together to start the wash! Take a deep breath... and blow! Pffft!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "chomp": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "chomp",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Look at all those bubbles! Into the wash we go!"
+    ]
+   ]
+  },
+  {
+   "action": "carwash",
+   "cast": {
+    "chomp": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "args": {
+    "who": "chomp"
+   },
+   "camera": {
+    "aim": [
+     0.6,
+     0,
+     1.0
+    ],
+    "dist": 9.0,
+    "side": 35,
+    "height": 2.2,
+    "push": 0.1
+   },
+   "lines": [],
+   "song": {
+    "file": "toycolors/songs/monster_wash/song_b2.mp3",
+    "from": 0,
+    "to": 29.5
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "chomp": {
+     "x": 0.0
+    }
+   },
+   "camera": {
+    "aim": "chomp",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Scrub those giant tires! Scrub the big boxy back!"
+    ],
+    [
+     "narrator",
+     "Rinse, rinse, rinse! Whoa, shine bright!"
+    ],
+    [
+     "narrator",
+     "What color is Truck Number Three?"
+    ]
+   ],
+   "min": 13
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "chomp": {
+     "x": 0.0
+    }
+   },
+   "args": {},
+   "camera": {
+    "aim": "chomp",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "YES! It's GREEN! A shiny GREEN Garbage Monster Truck!"
+    ],
+    [
+     "chomp",
+     "Hooray!"
+    ]
+   ],
+   "min": 5,
+   "texts": [
+    {
+     "t": 0.5,
+     "text": "GREEN!",
+     "kind": "big",
+     "colour": "green",
+     "dur": 2.5
+    }
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "chomp": {
+     "x": 0.0
+    }
+   },
+   "camera": {
+    "aim": "chomp",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Crunch, crunch, lift! Look how happy and clean it is!"
+    ]
+   ],
+   "min": 9
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "chomp": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "blaze": {
+     "x": -9.0,
+     "y": 5.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 5.0
+    }
+   },
+   "camera": {
+    "aim": [
+     -3,
+     2,
+     1.0
+    ],
+    "dist": 15,
+    "side": 22,
+    "push": 0.1
+   },
+   "lines": [
+    [
+     "narrator",
+     "Let's park the Green Garbage Monster Truck in the green spot. Let's count our clean trucks: one, two, three! Three clean monster trucks!"
+    ]
+   ],
+   "count": 3,
+   "min": 5
+  },
+  {
+   "action": "drive_in",
+   "set": "plaza",
+   "cast": {
+    "scoop": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "args": {
+    "who": "scoop",
+    "to": 0.0
+   },
+   "camera": {
+    "dist": 9,
+    "side": 30,
+    "push": 0.14
+   },
+   "lines": [
+    [
+     "narrator",
+     "Here comes Truck Number Four! Vroom, vroom!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "scoop": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "scoop",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Watch out! Look at the front of this muddy monster truck. It has a giant bulldozer scoop! It was digging in the mud pit all morning!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "scoop": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "scoop",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "min": 9,
+   "lines": [
+    [
+     "narrator",
+     "What color do you think Truck Number Four is?"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "scoop": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "scoop",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "min": 4.5,
+   "lines": [
+    [
+     "narrator",
+     "Can you scoop the air with your arms like a bulldozer? Scoop up... scoop down!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "scoop": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "scoop",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Great scooping! Now let's send this muddy bulldozer truck through the Rainbow Car Wash!"
+    ]
+   ]
+  },
+  {
+   "action": "carwash",
+   "cast": {
+    "scoop": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "args": {
+    "who": "scoop"
+   },
+   "camera": {
+    "aim": [
+     0.6,
+     0,
+     1.0
+    ],
+    "dist": 9.0,
+    "side": 35,
+    "height": 2.2,
+    "push": 0.1
+   },
+   "lines": [],
+   "song": {
+    "file": "toycolors/songs/monster_wash/song_b2.mp3",
+    "from": 0,
+    "to": 29.5
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "scoop": {
+     "x": 0.0
+    }
+   },
+   "camera": {
+    "aim": "scoop",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Bubble, bubble, scrub that giant scoop! Spin, spin go the brushes!"
+    ],
+    [
+     "narrator",
+     "Now splash with sparkling clean water! Ta-da! Oh, it's bright like the sunshine!"
+    ],
+    [
+     "narrator",
+     "What color is Truck Number Four?"
+    ]
+   ],
+   "min": 13
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "scoop": {
+     "x": 0.0
+    }
+   },
+   "args": {},
+   "camera": {
+    "aim": "scoop",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "YES! It's YELLOW! A shiny YELLOW Construction Monster Truck!"
+    ],
+    [
+     "scoop",
+     "Hooray!"
+    ]
+   ],
+   "min": 5,
+   "texts": [
+    {
+     "t": 0.5,
+     "text": "YELLOW!",
+     "kind": "big",
+     "colour": "yellow",
+     "dur": 2.5
+    }
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "scoop": {
+     "x": 0.0
+    }
+   },
+   "camera": {
+    "aim": "scoop",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Beep, beep, scoop! Let's drive our shiny Yellow Truck onto the yellow spot."
+    ]
+   ],
+   "min": 9
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "scoop": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "blaze": {
+     "x": -9.0,
+     "y": 5.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 5.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 5.0
+    }
+   },
+   "camera": {
+    "aim": [
+     -3,
+     2,
+     1.0
+    ],
+    "dist": 15,
+    "side": 22,
+    "push": 0.1
+   },
+   "lines": [
+    [
+     "narrator",
+     "Count with me: one, two, three, four! Only ONE muddy truck left!"
+    ]
+   ],
+   "count": 4,
+   "min": 5
+  },
+  {
+   "action": "drive_in",
+   "set": "plaza",
+   "cast": {
+    "mega": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "args": {
+    "who": "mega",
+    "to": 0.0
+   },
+   "camera": {
+    "dist": 9,
+    "side": 30,
+    "push": 0.14
+   },
+   "lines": [
+    [
+     "narrator",
+     "Here comes Truck Number Five!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "mega": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "mega",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Yay! Here comes our very last muddy friend! Whoa, this is the BIGGEST, muddiest monster truck of all! It even has mud on its giant bumper and roof!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "mega": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "mega",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "min": 9,
+   "lines": [
+    [
+     "narrator",
+     "What color do you think Truck Number Five is?"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "mega": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "mega",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "min": 4.5,
+   "lines": [
+    [
+     "narrator",
+     "Let's give it an extra-big countdown to start the Mega Rainbow Wash! Count with me: three... two... one... wash!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "mega": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "camera": {
+    "aim": "mega",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Here we go!"
+    ]
+   ]
+  },
+  {
+   "action": "carwash",
+   "cast": {
+    "mega": {
+     "x": 0.0,
+     "muddy": true
+    }
+   },
+   "args": {
+    "who": "mega"
+   },
+   "camera": {
+    "aim": [
+     0.6,
+     0,
+     1.0
+    ],
+    "dist": 9.0,
+    "side": 35,
+    "height": 2.2,
+    "push": 0.1
+   },
+   "lines": [],
+   "song": {
+    "file": "toycolors/songs/monster_wash/song_b2.mp3",
+    "from": 0,
+    "to": 29.5
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "mega": {
+     "x": 0.0
+    }
+   },
+   "camera": {
+    "aim": "mega",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Extra bubbles! Extra spin! Wash off every single spot of mud!"
+    ],
+    [
+     "narrator",
+     "Splash, splash, dry! WHOA! Look at those shiny gold stars on the side!"
+    ],
+    [
+     "narrator",
+     "What color is Truck Number Five?"
+    ]
+   ],
+   "min": 13
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "mega": {
+     "x": 0.0
+    }
+   },
+   "args": {},
+   "camera": {
+    "aim": "mega",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "YES! It's PURPLE! A shiny PURPLE Mega Star Monster Truck!"
+    ],
+    [
+     "mega",
+     "Hooray!"
+    ]
+   ],
+   "min": 5,
+   "texts": [
+    {
+     "t": 0.5,
+     "text": "PURPLE!",
+     "kind": "big",
+     "colour": "purple",
+     "dur": 2.5
+    }
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "mega": {
+     "x": 0.0
+    }
+   },
+   "camera": {
+    "aim": "mega",
+    "dist": 6.4,
+    "side": 50,
+    "height": 1.5,
+    "push": 0.1,
+    "lens": 50
+   },
+   "lines": [
+    [
+     "narrator",
+     "Look at the counter! Five out of five! Every single monster truck is sparkling clean!"
+    ]
+   ],
+   "min": 9
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "mega": {
+     "x": 0.0,
+     "y": 0.0
+    },
+    "blaze": {
+     "x": -9.0,
+     "y": 5.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 5.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 5.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 5.0
+    }
+   },
+   "camera": {
+    "aim": [
+     -3,
+     2,
+     1.0
+    ],
+    "dist": 15,
+    "side": 22,
+    "push": 0.1
+   },
+   "lines": [
+    [
+     "narrator",
+     "Give yourself a big clap!"
+    ]
+   ],
+   "count": 5,
+   "min": 5
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "title": "Color Match Game!",
+   "lines": [
+    [
+     "narrator",
+     "Before our clean monster trucks zoom away to play, let's play a super fun Color Game! Look at all five shiny trucks!"
+    ]
+   ],
+   "min": 5
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "min": 5.5,
+   "lines": [
+    [
+     "narrator",
+     "Can you point to the YELLOW Construction Monster Truck?"
+    ]
+   ]
+  },
+  {
+   "action": "siren",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "args": {
+    "who": "scoop"
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "min": 4.5,
+   "lines": [
+    [
+     "narrator",
+     "There it is! The shiny Yellow Truck!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "min": 5.5,
+   "lines": [
+    [
+     "narrator",
+     "Can you point to the RED Fire Monster Truck?"
+    ]
+   ]
+  },
+  {
+   "action": "siren",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "args": {
+    "who": "blaze"
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "min": 4.5,
+   "lines": [
+    [
+     "narrator",
+     "Yay! Wee-ooo, there's the Red Fire Truck!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "min": 5.5,
+   "lines": [
+    [
+     "narrator",
+     "Can you point to the GREEN Garbage Monster Truck?"
+    ]
+   ]
+  },
+  {
+   "action": "siren",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "args": {
+    "who": "chomp"
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "min": 4.5,
+   "lines": [
+    [
+     "narrator",
+     "You found it! Great job!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "min": 5.5,
+   "lines": [
+    [
+     "narrator",
+     "Can you point to the BLUE Police Monster Truck?"
+    ]
+   ]
+  },
+  {
+   "action": "siren",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "args": {
+    "who": "patrol"
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "min": 4.5,
+   "lines": [
+    [
+     "narrator",
+     "Spot on! Whoop-whoop!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "min": 5.5,
+   "lines": [
+    [
+     "narrator",
+     "Can you point to the PURPLE Mega Star Monster Truck?"
+    ]
+   ]
+  },
+  {
+   "action": "siren",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "args": {
+    "who": "mega"
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "min": 4.5,
+   "lines": [
+    [
+     "narrator",
+     "Hooray! You know ALL five colors!"
+    ]
+   ]
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -9.0,
+     "y": 3.0
+    },
+    "patrol": {
+     "x": -4.5,
+     "y": 3.0
+    },
+    "chomp": {
+     "x": 0.0,
+     "y": 3.0
+    },
+    "scoop": {
+     "x": 4.5,
+     "y": 3.0
+    },
+    "mega": {
+     "x": 9.0,
+     "y": 3.0
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     3,
+     1.0
+    ],
+    "dist": 17,
+    "side": 18,
+    "push": 0.05
+   },
+   "count": 5,
+   "lines": [
+    [
+     "narrator",
+     "Let's sing our clean monster truck parade song!"
+    ]
+   ],
+   "min": 3
+  },
+  {
+   "action": "parade",
+   "set": "plaza",
+   "cast": {
+    "blaze": {},
+    "patrol": {},
+    "chomp": {},
+    "scoop": {},
+    "mega": {}
+   },
+   "args": {
+    "order": [
+     "blaze",
+     "patrol",
+     "chomp",
+     "scoop",
+     "mega"
+    ]
+   },
+   "lines": [],
+   "camera": {
+    "aim": [
+     -5.0,
+     0,
+     0.9
+    ],
+    "dist": 11,
+    "side": 18,
+    "push": 0.0,
+    "pan": 12,
+    "lens": 40
+   },
+   "song": {
+    "file": "toycolors/songs/monster_wash/song_c2.mp3",
+    "from": 0,
+    "to": 10.5
+   }
+  },
+  {
+   "action": "dance",
+   "cast": {
+    "blaze": {
+     "x": -6
+    },
+    "patrol": {
+     "x": -3
+    },
+    "chomp": {
+     "x": 0
+    },
+    "scoop": {
+     "x": 3
+    },
+    "mega": {
+     "x": 6
+    }
+   },
+   "lines": [],
+   "camera": {
+    "aim": [
+     0,
+     0,
+     1.0
+    ],
+    "dist": 14,
+    "side": 25,
+    "push": 0.1
+   },
+   "song": {
+    "file": "toycolors/songs/monster_wash/song_c2.mp3",
+    "from": 10.5,
+    "to": 18.4
+   }
+  },
+  {
+   "action": "idle",
+   "cast": {
+    "blaze": {
+     "x": -6
+    },
+    "patrol": {
+     "x": -3
+    },
+    "chomp": {
+     "x": 0
+    },
+    "scoop": {
+     "x": 3
+    },
+    "mega": {
+     "x": 6
+    }
+   },
+   "camera": {
+    "aim": [
+     0,
+     0,
+     1.0
+    ],
+    "dist": 15,
+    "side": 25,
+    "push": 0.1
+   },
+   "min": 26,
+   "lines": [
+    [
+     "narrator",
+     "Bye-bye, clean monster trucks! Next time, watch out for giant paint buckets in Paint and Wash Rescue Trucks! See you soon!"
+    ]
+   ]
+  }
+ ]
+}

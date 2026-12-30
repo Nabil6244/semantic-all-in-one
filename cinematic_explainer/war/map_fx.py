@@ -24,8 +24,8 @@ from . import maps as MP
 LOOKS = ("night", "blueprint", "table")
 
 _PAL: Dict[str, Dict[str, Tuple[int, int, int]]] = {
-    "night": {"sea": (13, 19, 27), "land": (36, 41, 48), "neigh": (31, 35, 42), "border": (118, 128, 142), "obl": (60, 68, 80), "river": (84, 138, 196),
-              "rim": (96, 150, 206), "shelf": (30, 52, 78)},
+    "night": {"sea": (12, 24, 38), "land": (62, 70, 78), "neigh": (48, 54, 62), "border": (196, 206, 220), "obl": (88, 98, 110), "river": (92, 152, 214),
+              "rim": (112, 170, 226), "shelf": (28, 58, 88)},
     "blueprint": {"sea": (8, 22, 44), "land": (16, 46, 82), "neigh": (13, 37, 68), "border": (122, 180, 232), "obl": (40, 88, 138), "river": (130, 196, 244),
                   "rim": (120, 190, 250), "shelf": (22, 60, 104)},
     "table": {"sea": (44, 60, 74), "land": (98, 106, 94), "neigh": (80, 88, 82), "border": (198, 204, 192), "obl": (126, 134, 120), "river": (112, 164, 204),

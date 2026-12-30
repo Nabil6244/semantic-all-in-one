@@ -345,7 +345,7 @@ class MotionFill(unittest.TestCase):
                   "kit_radar": {"label": "Drones filled the sky"}, "kit_keywords": {"items": ["Fuel", "Ammunition", "Food"], "title": "What they needed"},
                   "kit_title": {"text": "The road to Kyiv"}, "kit_datecard": {"date": "February 2022"}, "kit_quote": {"quote": "Not a ride."}, "kit_field": {"seed": 3}}
         for kind, fn in MOTION_CARDS.items():
-            self.assertIs(cards[kind], fn)
+            self.assertIs(getattr(cards[kind], "_plain", cards[kind]), fn)      # a full-size card keeps the 720p one behind it
             early, late = fn(0.3, 5.0, params[kind]), fn(2.5, 5.0, params[kind])
             self.assertEqual(late.size, (1280, 720))
             self.assertNotEqual(early.tobytes(), late.tobytes())          # it moves
@@ -583,7 +583,9 @@ class WarFetch(unittest.TestCase):
         from cinematic_explainer.war.app_section import csv_prompt_text
 
         t = csv_prompt_text()
-        self.assertIn("70 to 80 percent", t)
+        self.assertIn("60 to 70 percent of the scenes real footage", t)       # 2026-12-29: raw clips, not Flow
+        self.assertIn("flow_image at most 2", t)
+        self.assertNotIn("use it freely", t)
         self.assertIn("No more than two none scenes in a row", t)
 
 

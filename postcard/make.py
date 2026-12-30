@@ -142,7 +142,7 @@ def _caption_words(caption: str) -> list[tuple[str, int]]:
     """'A *travel chess block* opens' -> [(A,0),(travel,1),(chess,1),(block,1),(opens,0)].
 
     The number is the highlight span (0 = plain), so the fact look can alternate colours."""
-    words, span, on = [], 0, False
+    words, span, on, prev = [], 0, False, ""
     for part in re.split(r"(\*)", caption.strip()):
         if part == "*":
             on = not on
@@ -150,11 +150,15 @@ def _caption_words(caption: str) -> list[tuple[str, int]]:
                 span += 1
             continue
         toks = part.split()
-        # "*years*." -> the "." stays glued to "years" instead of becoming its own word
-        if toks and words and part[:1].strip() and not part[:1].isalnum():
+        # "*years*." -> the "." stays glued to "years" instead of becoming its own word,
+        # but "This *'Fat Mac'*" keeps its space: glue only when no space came before
+        if (toks and words and part[:1].strip() and not part[:1].isalnum()
+                and prev[-1:].strip()):
             words[-1] = (words[-1][0] + toks.pop(0), words[-1][1])
         for w in toks:
             words.append((w, span if on else 0))
+        if part:
+            prev = part
     return words
 
 

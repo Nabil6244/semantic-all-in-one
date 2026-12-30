@@ -566,6 +566,45 @@ def test_fed_case_news_clips_not_stock(tmp_path):
     assert "news" in M.TOOLS and "line" in M.TOOLS["news"][2]
 
 
+def test_fed_case_sound_bites_score_and_voice(tmp_path):
+    """Real people speak inside the film: a bite moves every later word, its captions are the checked words, its lips are checked;
+    the score covers the film; one narrator's paragraphs are separate takes; the new parts are in the pack."""
+    import wave
+    import numpy as np
+    from agent_kit import kit, score, voices
+    P = tmp_path / "p"
+    (P / "voice").mkdir(parents=True)
+    (P / "clips").mkdir()
+
+    def tone(f, secs, hz):
+        x = (0.2 * np.sin(np.arange(int(48000 * secs)) * 2 * np.pi * hz / 48000) * 32767).astype("<i2")
+        with wave.open(str(f), "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes(x.tobytes())
+    tone(P / "voice.wav", 4, 200)
+    tone(P / "talk.wav", 6, 300)
+    (P / "talk.words.json").write_text(json.dumps([{"w": "I", "s": 1.1, "e": 1.3}, {"w": "was", "s": 1.3, "e": 1.6}, {"w": "concentrated.", "s": 1.6, "e": 2.6}]), encoding="utf-8")
+    (P / "voice" / "words.json").write_text(json.dumps([{"w": "She", "s": 0.1, "e": 0.5}, {"w": "spoke.", "s": 0.6, "e": 1.5}, {"w": "He", "s": 2.2, "e": 2.6}, {"w": "ran.", "s": 2.7, "e": 3.5}]), encoding="utf-8")
+    (P / "voice" / "sentences.json").write_text(json.dumps({"voice": str(P / "voice.wav"), "duration": 4.0, "sentences": [
+        {"n": 1, "start": 0.1, "end": 1.5, "text": "She spoke."}, {"n": 2, "start": 2.2, "end": 3.5, "text": "He ran."}]}), encoding="utf-8")
+    heard = score._reword([{"w": "I", "s": 0.1, "e": 0.3}, {"w": "was", "s": 0.3, "e": 0.6}, {"w": "concentrated.", "s": 0.6, "e": 1.6}], "I was then incarcerated.")
+    assert [h["w"] for h in heard] == ["I", "was", "then", "incarcerated."] and heard[-1]["e"] == 1.6 and heard[1]["s"] == 0.3
+    prof = json.loads((ROOT / "agent_kit" / "looks" / "fed_case" / "sound.json").read_text(encoding="utf-8"))
+    plan = {"look": "fed_case", "scenes": [{"name": "a", "start": 0, "end": 40}, {"name": "b", "start": 40, "end": 52, "tpl": "chapter"}]}
+    assert [c["at"] for c in score.cues(plan, prof)] == [0, 40]
+    made = [{"at": 2.0, "end": 5.0, "media": "src/n1.mp4", "media_start": 30.0, "after": 1, "text": "I was."}]
+    (P / "voice" / "sentences.json").write_text(json.dumps({"bites": made}), encoding="utf-8")
+    sc = {"name": "b1", "kind": "footage", "media": "src/n1.mp4", "bite": True, "start": 1.9, "end": 5.1, "media_start": 29.9}
+    assert "lips" not in " ".join(kit._fed_case_rules(P, [sc]))
+    assert "lips and sound do not match" in " ".join(kit._fed_case_rules(P, [{**sc, "media_start": 31.0}]))
+    turns = voices.parse("@cast\nNarrator = casefile\n@end\nHe was a cop.\n\nThen he took the bag.\n")["turns"]
+    assert len(turns) == 2 and "casefile" in voices.STYLED
+    js = (ROOT / "agent_kit" / "looks" / "fed_case" / "case.js").read_text(encoding="utf-8")
+    for part in ("back", "newsFrame", "leak", "titleWall", "checklist", "lineup", "crowd", "timeline", "receipt", "wiretap", "street", "camHud", "mapCam", "mapPin", "route"):
+        assert f"export function {part}(" in js or f"export const {part} " in js, part
+    import agent_kit_mcp as M
+    assert "bites" in M.TOOLS and "inset" in M.TOOLS["scene"][2]
+
+
 def test_payback_pack_is_wired(tmp_path):
     """Payback Stories (cartoon neighbour-justice) is offered everywhere a pack is chosen, and its page draws the captions."""
     from agent_kit import kit, runner
@@ -657,3 +696,168 @@ def test_payback_paint_cast_tool(tmp_path):
     assert af.read_text() != old                           # repainted, same size: scenes are drawn again
     px = Image.open(tmp_path / "scenes" / "cast" / "dana_stand_calm.png")
     assert px.mode == "RGBA" and px.getpixel((px.width // 2, px.height // 2)) == (120, 40, 140, 255)
+
+
+def test_payback_natural_voices(tmp_path, monkeypatch):
+    """Natural voices: one steady gain per person (no loudnorm), acted sounds stay out of the captions, kept pieces are not read again."""
+    import re
+    import subprocess as sp
+
+    from agent_kit import voices as V
+    t = tmp_path / "in.txt"
+    t.write_text("@cast\nPreston = guy\n@end\nHe looked at me.\nPreston: [laugh] Send me a bill. [DAY 2]\nSo I did.\n")
+    p = V.parse(t.read_text())
+    assert p["turns"][1] == {"who": "Preston", "text": "Send me a bill.", "say": "[laugh] Send me a bill."}
+    asked = []
+
+    def fake(turns, cast, keep, log):
+        out = []
+        for i, x in enumerate(turns):
+            f = tmp_path / f"p{i}.wav"
+            sp.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"sine=f=220:d=1:sample_rate=24000,volume={'-20' if x['who'] == 'Preston' else '-6'}dB", str(f)], check=True)
+            out.append((i, f))
+            asked.append(x["who"])
+        return out
+    monkeypatch.setattr(V, "_natural", fake)
+    out = V.make(t, tmp_path, log=lambda *_: None, engine="natural")
+    assert asked == ["Narrator", "Preston", "Narrator"] and out.exists()
+    lv = []
+    for at in (0.2, 1.5, 2.7):                     # both people end at the same level
+        r = sp.run(["ffmpeg", "-hide_banner", "-ss", str(at), "-t", "0.5", "-i", str(out), "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True).stderr
+        lv.append(float(re.search(r"mean_volume: (-?[\d.]+)", r).group(1)))
+    assert max(lv) - min(lv) < 1.5, lv
+    import inspect
+    assert "loudnorm=" not in inspect.getsource(V.make)
+
+
+def test_payback_numbers_are_spelled_and_checked(tmp_path, monkeypatch):
+    """The natural voice misread "$412" as 424, and the captions (script words) hid it."""
+    from types import SimpleNamespace as O
+
+    import whisper_backend
+    from agent_kit import voices as V
+    for a, b in {"a $9 timer": "a nine-dollar timer", "It was $412. Usually $90 a month": "It was four hundred twelve dollars. Usually ninety dollars a month",
+                 "$8.99.": "eight ninety-nine.", "a $3.5 million fine": "a three point five million dollar fine", "in 2019": "in twenty nineteen",
+                 "at 9:30, call 911": "at nine thirty, call nine one one", "12% of 1,250": "twelve percent of one thousand two hundred fifty",
+                 "unit 12B": "unit 12B"}.items():
+        assert V.spell_numbers(a) == b
+    turns = [{"who": "Narrator", "text": "The bill came. $412. Usually $90."}]
+    monkeypatch.setattr(whisper_backend, "transcribe", lambda *a, **k: ([O(text="The bill came, $424. Usually $90.")], None))
+    assert V._wrong_numbers(turns, [(0, tmp_path / "a.wav")]) == {0: [412.0]}
+    monkeypatch.setattr(whisper_backend, "transcribe", lambda *a, **k: ([O(text="The bill came, $412. Usually ninety dollars.")], None))
+    assert V._wrong_numbers(turns, [(0, tmp_path / "a.wav")]) == {}
+    turns[0]["text"] = "One timer. $8.99."
+    for said, ok in (("One timer. 899.", True), ("One timer, eight ninety-nine.", True), ("One timer. $8.99", True), ("One timer. $9.89", False)):
+        monkeypatch.setattr(whisper_backend, "transcribe", lambda *a, _s=said, **k: ([O(text=_s)], None))
+        assert (V._wrong_numbers(turns, [(0, tmp_path / "a.wav")]) == {}) is ok, said
+
+
+def test_payback_episode_checks(tmp_path):
+    """Episode 1's faults: the bill left the screen while it was read, a grin on a sad line, a scripted card skipped, a 1 GB file."""
+    from agent_kit import kit
+    said = "Final scoreboard: forty thousand for a launch, thirty-five hundred in fines, and twenty-four hundred fifty in tow. Forty-five thousand, nine hundred fifty dollars."
+    words = [{"w": w, "s": 1 + i * 0.4, "e": 1.3 + i * 0.4, "who": "Narrator"} for i, w in enumerate(said.split())]
+    assert [[q["v"] for q in r] for r in kit._scoreboards(words)] == [[40000, 3500, 2450, 45950]]
+    base = {"kind": "graphic", "place": "yard", "who": []}
+    cut = [{**base, "name": "a", "start": 0, "end": 5, "shot": "card", "hero": True, "hooks": ["punch:x"] * 3}, {**base, "name": "b", "start": 5, "end": 13, "shot": "close", "who": ["Gus"], "mood": "win"}]
+    assert any(p.startswith("b: 2,450 is read out") for p in kit._payback_rules(cut, words, 13))
+    whole = [{**base, "name": "a", "start": 0, "end": 13, "shot": "card", "hero": True, "hooks": ["punch:x"] * 5}]
+    assert not kit._payback_rules(whole, words, 13)
+    w2 = [{"w": w, "s": i * 0.3, "e": i * 0.3 + 0.2} for i, w in enumerate("We rebuilt it the summer before he passed.".split())]
+    one = {**base, "name": "c", "start": 0, "end": 3, "shot": "close", "who": ["Gus"]}
+    assert any("sad line" in p for p in kit._payback_rules([{**one, "mood": "funny"}], w2, 3)) and not kit._payback_rules([{**one, "mood": "sad"}], w2, 3)
+    assert any("give it `mood`" in p for p in kit._payback_rules([one], w2, 3))
+    (tmp_path / "script_tagged.txt").write_text("We rebuilt it\n[SPLIT-SCREEN RECEIPT: $28 vs $30,000]\nthe summer before he passed.\n")
+    (tmp_path / "script.txt").write_text("We rebuilt it the summer before he passed.")
+    assert kit._noted_cards(tmp_path, [{**one, "mood": "sad"}], w2) and not kit._noted_cards(tmp_path, whole, w2)
+    assert kit.EXPORT_CRF["payback"] == 21
+    (tmp_path / "look").mkdir()
+    (tmp_path / "look" / "audit.json").write_text(json.dumps({"time": 9e9, "must": ["a: the phone is empty"]}))
+    assert "the phone is empty" in kit._audit_ok(tmp_path)
+
+
+def test_payback_voice_reads_hard_words(tmp_path):
+    from agent_kit import voices as V
+    for a, b in {"Drop my G-Wagon at 6:15 AM.": "Drop my Gee-Wagon at six fifteen A M.", "§44-112: $250/day": "Section forty-four dash one twelve: two hundred fifty dollars a day",
+                 "The HOA filmed it in 4K.": "The H O A filmed it in four K.", "at seven A.M., billed": "at seven A M, billed", "I am here": "I am here"}.items():
+        assert V.spoken(a) == b
+    p = V.parse("@say\nVale = vail\n@end\nMr. Vale called the HOA.\n")
+    assert p["turns"][0]["text"] == "Mr. Vale called the HOA." and V.spoken("Mr. Vale", p["say_as"]) == "Mr. vail"
+
+
+def _case_project(tmp_path):
+    P = tmp_path / "case"
+    for d in ("voice", "scenes", "media/paint", "src"):
+        (P / d).mkdir(parents=True, exist_ok=True)
+    text = ("The FBI paid 1400 dollars a month. The island begins here tonight. Officers carried guns and "
+            "bricks across the room while hidden cameras recorded everything they said about money").split()
+    words = [{"w": w, "s": round(0.2 + i * 0.6, 3), "e": round(0.7 + i * 0.6, 3)} for i, w in enumerate(text)]
+    (P / "voice" / "words.json").write_text(json.dumps(words), encoding="utf-8")
+    (P / "voice" / "sentences.json").write_text(json.dumps({"duration": 17.6, "sentences": [], "bites": []}), encoding="utf-8")
+    (P / "media" / "paint" / "cash.png").write_bytes(b"x")
+    cards = [{"card": "number", "name": "a", "say": "The FBI paid", "value": 1400, "pre": "$", "label": "A MONTH", "on": "1400", "back": "cash"},
+             {"card": "chapter", "name": "b", "say": "The island", "text": "THE ISLAND"},
+             {"card": "picture", "name": "c", "say": "Officers carried", "picture": "cash", "chip": "GUNS </script>", "hooks": ["slam:bricks", "pop:never"]}]
+    return P, cards
+
+
+def test_fed_case_cards_json_builds_the_film(tmp_path):
+    """One row per scene makes the plan and every page; a wrong row is reported and nothing is written; an unchanged page is left alone."""
+    from agent_kit import case_cards
+    P, cards = _case_project(tmp_path)
+    save = lambda c: (P / "cards.json").write_text(json.dumps({"cards": c}), encoding="utf-8")      # noqa: E731
+    save([*cards, {"card": "picture", "name": "d", "say": "words never spoken", "picture": "missing"}, {"card": "quote", "name": "e", "say": "about money", "text": "x", "back": "cash"}])
+    said = case_cards.build(str(P))
+    assert "does not say 'words never spoken'" in said and "missing.png" in said and 'e: a quote needs its "source"' in said
+    assert not (P / "plan.json").exists()
+    save(cards)
+    assert "scenes" in case_cards.build(str(P))
+    S = json.loads((P / "plan.json").read_text(encoding="utf-8"))["scenes"]
+    assert [s["name"] for s in S][:3] == ["a", "b", "c_p1"] and S[0]["start"] == 0 and S[-1]["part_of"] == "c"
+    assert all(abs(x["end"] - y["start"]) < 0.002 for x, y in zip(S, S[1:])) and all(len(s["hooks"]) >= 2 for s in S)
+    assert not any("never" in h for s in S for h in s["hooks"]) and any("slam:bricks" in s["hooks"] for s in S)
+    page = P / "scenes" / "c_p1.html"
+    assert "</script>" not in page.read_text(encoding="utf-8") and "K.when(" not in page.read_text(encoding="utf-8")
+    before = page.stat().st_mtime_ns
+    assert "0 page(s) new or changed" in case_cards.build(str(P)) and page.stat().st_mtime_ns == before
+
+
+def test_fed_case_names_on_news_footage(tmp_path):
+    """An official's name never sits over pictures of somebody else; a voice over a photo has no lips to match."""
+    from agent_kit import kit
+    P, _ = _case_project(tmp_path)
+    (P / "scenes" / "n.html").write_text("// overlay\nh.innerHTML = F.newsFrame({ who: 'ERIC HOLDER', role: '' });", encoding="utf-8")
+    (P / "scenes" / "m.html").write_text("// overlay\nh.innerHTML = F.newsFrame({ who: '', role: 'CITY LAWYER' });", encoding="utf-8")
+    s = {"name": "n", "kind": "footage"}
+    assert "set \"on_screen\"" in kit._name_plates(P, [s])[0]
+    assert "VOICE: ERIC HOLDER" in kit._name_plates(P, [{**s, "on_screen": "others"}])[0]
+    assert not kit._name_plates(P, [{**s, "on_screen": "speaker"}, {"name": "m", "kind": "footage"}, {**s, "who": "VOICE: ERIC HOLDER", "on_screen": "others"}])
+    made = [{"at": 2.0, "end": 5.0, "media": "src/n1.mp4", "media_start": 30.0, "after": 1, "text": "I was."}]
+    (P / "voice" / "sentences.json").write_text(json.dumps({"bites": made}), encoding="utf-8")
+    assert not kit._fed_case_rules(P, [{"name": "p", "kind": "graphic", "bite": True, "start": 1.9, "end": 5.1}])
+
+
+def test_fed_case_packaging_and_foreign_voices(tmp_path):
+    """Chapters come from the plan, titles and tags keep YouTube's limits, a thumbnail is never BREAKING, and a foreign voice gets English captions."""
+    import pytest
+    import agent_kit_mcp as M
+    from agent_kit import case_pack, score
+    P, _ = _case_project(tmp_path)
+    (P / "plan.json").write_text(json.dumps({"scenes": [{"name": "a", "start": 0, "end": 70}, {"name": "b", "start": 70.4, "end": 200, "tpl": "chapter", "shows": ["THE ISLAND"]},
+                                                        {"name": "c", "start": 200, "end": 400, "tpl": "chapter", "chapter": "The Trial"}]}), encoding="utf-8")
+    good = "FBI Busts 89 Puerto Rico Officers — Every Drug Deal They Guarded Was Fake"
+    make = lambda t=good, tags=("fbi",): case_pack.metadata(str(P), [t], "Text.", ["https://www.justice.gov/x"], list(tags), "Fair?", opening="The Raid")      # noqa: E731
+    out = make()
+    assert "0:00 The Raid\n1:10 THE ISLAND\n3:20 The Trial" in out and "pattern" not in out and "join the film first" in out
+    assert "does not follow the channel's pattern" in make("The Shocking Truth About Police")
+    for bad in ("BREAKING: " + good, good + " x" * 40):
+        with pytest.raises(ValueError):
+            make(bad)
+    with pytest.raises(ValueError):
+        make(tags=["police corruption case"] * 30)
+    for lead, shock in (("BREAKING", "FBI raid"), ("one two three four", "five six seven")):
+        with pytest.raises(ValueError):
+            case_pack.thumbnail(str(P), "cash", lead, shock)
+    caps = score._spread("Today is a sad day.", 3.0)
+    assert " ".join(w["w"] for w in caps) == "Today is a sad day." and caps[-1]["e"] <= 3 and all(a["e"] <= b["s"] for a, b in zip(caps, caps[1:]))
+    assert {"build_cards", "thumbnail", "youtube_text"} <= set(M.TOOLS) and "cards.json" in M.guide("fed_case")

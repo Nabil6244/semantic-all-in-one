@@ -141,7 +141,7 @@ def _layout_words(words: Sequence[str], f, max_w: int) -> List[List[int]]:
 
 def kit_kinetic(t: float, dur: float, p: dict) -> Optional[Image.Image]:
     p = p or {}
-    words = [w for w in str(p.get("text") or "").upper().split() if w][:12]
+    words = [w for w in str(p.get("text") or "").upper().split() if w][:18]
     if not words:
         return None
     key = {str(k).upper().strip(".,;:!?") for k in (p.get("key") or [])}

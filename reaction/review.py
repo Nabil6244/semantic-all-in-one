@@ -26,7 +26,7 @@ def dump(query: str = "", niche: str = "", only_new: bool = True, n: int = 40, c
     q = [w for w in query.lower().split() if len(w) > 2]
     out = []
     for r in rows:
-        if only_new and r["review"]:
+        if only_new and json.loads(r["review"] or "{}").get("kind"):     # marks by reaction.catalogue have no kind
             continue
         text = (r["transcript"] or "")
         if q and not any(w in (text + " " + (r["caption"] or "")).lower() for w in q):
@@ -42,7 +42,7 @@ def dump(query: str = "", niche: str = "", only_new: bool = True, n: int = 40, c
 
 def set_verdicts(path: Path) -> int:
     con = bank.db()
-    items = json.loads(Path(path).read_text())
+    items = json.loads(Path(path).read_text(encoding="utf-8"))
     for v in items:
         cid = v.pop("id")
         con.execute("UPDATE clips SET review=? WHERE id=?", (json.dumps(v), cid))
