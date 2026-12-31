@@ -218,7 +218,25 @@ Look and notes from the owner: {look}
 """
 
 
+# you_story: the AI writes rows, the code makes the film, so a low-cost model is enough and it never waits for a render
+STORY_TASK = """You are the director of a fast, funny cartoon story. The app draws, paints, cuts, adds the sounds and renders everything; you only write
+short rows that say what is seen. Work alone, without asking me anything.
+
+Project folder (work only inside it): {project}
+Script: {project}/script.txt   Voice: already there
+{scope}
+Notes from the owner: {look}
+
+1. Call the videokit `guide` tool with pack="you_story" and follow its steps exactly, in order.
+2. Pass project="{project}" to every tool. Write story.json (and shots_1.json, shots_2.json, ... for a long film) in that folder.
+3. Every row shows exactly what its own words say. Fix everything `story_check` lists with `story_fix` until it says OK, then `story_paint`, then `story_stills`.
+4. When the pictures are right, stop and report in two sentences. Do not call story_render and do not write HTML or code: the app renders the film.
+   Save credits: do not re-read files you wrote, and send all fixes of a round together in one `story_fix` call instead of editing the file.
+"""
+
+
 PACKS = {
+    "you_story": ("fast cartoon story starring YOU (you_story): painted places from many angles, cartoon people who act every line", "Use the you_story look pack."),
     "doc_teal": ("teal documentary (doc_teal), calm and cinematic",
                  "Use the doc_teal look pack: 3D first (terrain3d for seas, coasts and lands named; block3d for anything underground or\n"
                  "   underwater; globe for the planet), at most 6 words on screen, real animal footage whenever an animal is named or the\n"
@@ -300,18 +318,31 @@ def server_command() -> dict:
 
 
 def prepare(project: str | Path, script: str | Path, voice: str | Path = "", edge_voice: str = "en-US-AndrewNeural", look: str = "",
-            minutes: float = 0.0, log: Callable = print, pack: str = "doc_teal", model: str = "") -> dict:
+            minutes: float = 0.0, log: Callable = print, pack: str = "doc_teal", model: str = "", shape: str = "16:9") -> dict:
     """Set up the project folder: script.txt, the voice (copied, or made with Edge), TASK.md, and the kit's server config for
     Claude (mcp.json) and Gemini (.gemini/settings.json, GEMINI.md). Returns the job description run() needs."""
     P = Path(project).expanduser().resolve()
+    if shape == "9:16" and pack != "you_story":
+        raise ValueError("9:16 Shorts are only for the You Story look")
+    if shape == "9:16" and not P.name.endswith("_short"):      # its own folder, so the normal video of the same script stays as it is
+        P = P.with_name(P.name + "_short")
     P.mkdir(parents=True, exist_ok=True)
     src = Path(script).expanduser()
     if not src.is_file():
         raise FileNotFoundError(f"no script file: {src}")
+    if shape == "9:16":
+        from agent_kit import you_story
+        made = you_story.short_of(P, src, minutes)
+        if made and voice:                  # another voice file than the normal video had: a new story, not the same one
+            had = next(iter(made.glob("voice.*")), None)
+            made = made if had and Path(voice).is_file() and had.read_bytes() == Path(voice).read_bytes() else None
+        if made:
+            you_story.make_short(made, P, log=log)
+            return {"project": str(P), "task": "", "minutes": minutes, "model": model, "pack": pack, "ready": True}
     if src.resolve() != (P / "script.txt").resolve():
         shutil.copyfile(src, P / "script.txt")
     tagged = src
-    if pack == "payback":                  # "Preston: ..." lines: keep who speaks (cast.json), take the tags out of the spoken script
+    if pack in ("payback", "you_story"):   # "Preston: ..." lines: keep who speaks (cast.json), take the tags out of the spoken script
         from agent_kit import voices
         if src.resolve() == (P / "script.txt").resolve() and (P / "script_tagged.txt").exists():
             tagged = P / "script_tagged.txt"      # this project again: script.txt has no tags any more
@@ -328,6 +359,9 @@ def prepare(project: str | Path, script: str | Path, voice: str | Path = "", edg
         dst = next((P / f"voice{e}" for e in (".mp3", ".wav", ".m4a") if (P / f"voice{e}").exists()), None)
         if dst is None and pack == "payback":
             log("making the voiceover, one free Edge voice per character…")
+            dst = voices.make(tagged, P, edge_voice or voices.VOICES["andrew"], log=log)
+        elif dst is None and pack == "you_story" and voices.parse(tagged.read_text(encoding="utf-8-sig"))["tagged"]:
+            log("making the voiceover, one voice per character…")
             dst = voices.make(tagged, P, edge_voice or voices.VOICES["andrew"], log=log)
         elif dst is None and pack == "fed_case" and not edge_voice:      # the serious crime-film narrator, one take a paragraph
             from agent_kit import voices
@@ -346,6 +380,10 @@ def prepare(project: str | Path, script: str | Path, voice: str | Path = "", edg
     task = TASK.format(project=P, voice_ext=dst.suffix, scope=scope, look=look.strip() or PACKS.get(pack, PACKS["doc_teal"])[0],
                        pack_rules=PACKS.get(pack, PACKS["doc_teal"])[1], pack=pack if pack in PACKS else "doc_teal",
                        voice_end_hint=", voice_end=<the last sentence's end>" if minutes else "")
+    if pack == "you_story":
+        (P / "you_story.json").write_text(json.dumps({"minutes": minutes, "shape": shape}), encoding="utf-8")
+        task = STORY_TASK.format(project=P, look=look.strip() or "none", scope="Scope: the whole script." if not minutes else
+                                 f"Scope: a test of the first ~{minutes:g} minutes. story_lines shows only the sentences to film; write shots for those.")
     (P / "TASK.md").write_text(task, encoding="utf-8")
     server = server_command()
     (P / "mcp.json").write_text(json.dumps({"mcpServers": {"videokit": {"type": "stdio", **server}}}, indent=1), encoding="utf-8")
@@ -357,7 +395,7 @@ def prepare(project: str | Path, script: str | Path, voice: str | Path = "", edg
                                                               indent=1), encoding="utf-8")
     (P / "GEMINI.md").write_text("Read TASK.md and do it with the videokit tools. Call the videokit `guide` tool first.\n", encoding="utf-8")
     log(f"project ready: {P}")
-    return {"project": str(P), "task": task, "minutes": minutes, "model": model}
+    return {"project": str(P), "task": task, "minutes": minutes, "model": model, "pack": pack}
 
 
 def _agy_model(exe: str, tier: str) -> str:
@@ -485,6 +523,10 @@ def run(agent: str, job: dict, log: Callable = print, cancel: Callable[[], bool]
     """Run the agent headless until it finishes (or Stop). Returns final.mp4. The agent's own log: <project>/agent.log."""
     if agent not in AGENTS:
         raise ValueError(f"agent must be one of {AGENTS}")
+    if job.get("ready"):                    # a Short of a story that is already made: no AI at all
+        from agent_kit import you_story
+        you_story.finish(job["project"], log=log, cancel=cancel)
+        return Path(job["project"]) / "final.mp4"
     exe = find_agent(agent)
     if not exe:
         raise RuntimeError(install_hint(agent))
@@ -535,6 +577,9 @@ def run(agent: str, job: dict, log: Callable = print, cancel: Callable[[], bool]
     if proc.returncode not in (0, None):
         tail = (P / "agent.log").read_text(encoding="utf-8", errors="replace").splitlines()[-6:]
         raise RuntimeError(f"{agent} exited with code {proc.returncode}:\n" + "\n".join(tail))
+    if job.get("pack") == "you_story":        # the AI wrote and checked the rows; painting what is missing, drawing and sound need no AI
+        from agent_kit import you_story
+        you_story.finish(str(P), log=log, cancel=cancel)
     if not final.exists() or final.stat().st_mtime <= before:
         raise RuntimeError(f"{agent} finished but did not write final.mp4; see {P / 'agent.log'}")
     return final
@@ -553,10 +598,11 @@ def main() -> int:
     ap.add_argument("--model", default="fast", help="fast (Sonnet / Gemini Flash), best (Opus / top Gemini), a model name, "
                     "or empty = the account's default")
     ap.add_argument("--minutes", type=float, default=0.0, help="test only the first N minutes (0 = all)")
+    ap.add_argument("--shape", choices=("16:9", "9:16"), default="16:9", help="9:16 = a Short / Reel (you_story only)")
     ap.add_argument("--out", required=True, help="the project folder")
     ap.add_argument("--prepare-only", action="store_true")
     a = ap.parse_args()
-    job = prepare(a.out, a.script, a.voice, a.edge_voice, a.look, a.minutes, pack=a.pack, model=a.model if a.agent != "gemini" else "")
+    job = prepare(a.out, a.script, a.voice, a.edge_voice, a.look, a.minutes, pack=a.pack, model=a.model if a.agent != "gemini" else "", shape=a.shape)
     if a.prepare_only:
         print(json.dumps({"project": job["project"], "command": _cmd(a.agent, find_agent(a.agent) or a.agent, job)[:1]}))
         return 0

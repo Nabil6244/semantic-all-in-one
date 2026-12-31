@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from agent_kit import case_cards, case_pack, kit, score  # noqa: E402
+from agent_kit import case_cards, case_pack, kit, score, you_story  # noqa: E402
 
 PROTOCOL = "2025-06-18"
 
@@ -29,6 +29,10 @@ def guide(pack: str = "") -> str:
     """The guide. With pack=<look pack>: only the parts that pack needs, plus its README (shorter = fewer credits)."""
     text = (HERE / "agent_kit" / "GUIDE.md").read_text(encoding="utf-8")
     pack = (pack or "").strip()
+    if pack == "you_story_script":      # for whoever writes the script, before the film is started
+        return (HERE / "agent_kit" / "looks" / "you_story" / "SCRIPT.md").read_text(encoding="utf-8")
+    if pack == "you_story":             # rows only, its own tools: none of the scene-writing guide is needed
+        return (HERE / "agent_kit" / "looks" / pack / "README.md").read_text(encoding="utf-8")
     if not pack:
         return text
     parts = text.split("\n## ")
@@ -77,6 +81,11 @@ def look(path: str, frames: int = 8, times: str = "", at: float | None = None, d
     return content
 
 
+def story_stills(project: str, shots: str = ""):
+    text, *sheets = you_story.stills(project, shots)
+    return [{"type": "text", "text": text + "\n" + "\n".join(sheets)}] + [{"type": "image", "data": base64.b64encode(Path(f).read_bytes()).decode(), "mimeType": "image/jpeg"} for f in sheets[:12]]
+
+
 def thumbnail(**kw):
     text = case_pack.thumbnail(**kw)
     f = Path(text.splitlines()[0])
@@ -85,8 +94,18 @@ def thumbnail(**kw):
 
 S, I, N, A = {"type": "string"}, {"type": "integer"}, {"type": "number"}, {"type": "array"}
 TOOLS = {
+    "story_lines": (you_story.lines, "you_story, step 1: every spoken sentence with its time and how many shots to write (it aligns the voice in the project folder first).", {"project": S}, ["project"]),
+    "story_check": (you_story.check, "you_story, step 3: check <project>/story.json (and shots_*.json): lists every mistake at once in plain words; says OK when the film can be drawn. "
+                    "Call it again after every change.", {"project": S}, ["project"]),
+    "story_fix": (you_story.fix, "you_story: change MANY shots in one step, then it checks again by itself. rows = JSON list: {\"row\": 5, ...the whole new shot} replaces, "
+                  "{\"row\": 9, \"delete\": true} removes, {\"after\": 12, ...shot} adds. things = JSON object of things to add or change. Always send all fixes together.",
+                  {"project": S, "rows": S, "things": S}, ["project"]),
+    "story_paint": (you_story.paint, "you_story, step 4, after story_check says OK: Flow paints the missing places and things. Finished pictures are kept.", {"project": S}, ["project"]),
+    "story_stills": (story_stills, "you_story, step 5: sheets with one picture of every shot and its words, to look at. shots=\"3,7\" shows only those rows.", {"project": S, "shots": S}, ["project"]),
+    "story_render": (you_story.render, "you_story, only when you work without the app's AI Director page: draw the film with voice and sounds into <project>/final.mp4. "
+                     "If it says NOT FINISHED, call it again.", {"project": S}, ["project"]),
     "guide": (guide, "Read this first: how to make a video with these tools (steps, scene page rules, look, pacing). Pass "
-              "pack=<look pack> (doc_teal, history_toon, doodle_dark, city_lens, geo_brief, small_print, money_desk, prep_desk, fed_case, payback) to get only what that look needs.", {"pack": S}, []),
+              "pack=<look pack> (doc_teal, history_toon, doodle_dark, city_lens, geo_brief, small_print, money_desk, prep_desk, fed_case, payback, you_story) to get only what that look needs.", {"pack": S}, []),
     "align": (kit.align, "Step 1. Transcribe the voiceover with word times into the project folder. Returns every sentence with its "
               "start and end time; word times are in <project>/voice/words.json.",
               {"project": S, "voice": S, "script": S, "language": S}, ["project", "voice"]),

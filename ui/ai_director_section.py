@@ -28,7 +28,7 @@ from .widgets import make_button
 
 STYLE = "AI Director"
 # Style cards that open this same page with one look pack chosen (they show under their own name in the picker)
-PRESETS = {"City Planning": "city_lens", "Geo Brief": "geo_brief", "Small Print": "small_print", "Money Desk": "money_desk", "Prep Desk UK": "prep_desk", "Fed Case Files": "fed_case", "Payback Stories": "payback"}
+PRESETS = {"City Planning": "city_lens", "Geo Brief": "geo_brief", "Small Print": "small_print", "Money Desk": "money_desk", "Prep Desk UK": "prep_desk", "Fed Case Files": "fed_case", "Payback Stories": "payback", "You Story": "you_story"}
 TAG = "[AI DIRECTOR]"
 AGENTS = {"Claude Code": "claude", "Gemini CLI": "gemini", "Antigravity CLI (Google AI Pro)": "antigravity"}
 VOICES = {"Custom voiceover (my own file)": "", "Andrew (US, calm man)": "en-US-AndrewNeural", "Brian (US)": "en-US-BrianNeural",
@@ -41,7 +41,9 @@ PACKS = {"Teal documentary (3D + footage)": "doc_teal", "Cartoon history (drawn)
          "Money desk finance (white, suited host)": "money_desk",
          "Prep desk UK survival (white, suited host)": "prep_desk",
          "Federal case files (true crime, FBI/DEA raids)": "fed_case",
-         "Payback stories (3D cartoon, one voice each)": "payback"}
+         "Payback stories (3D cartoon, one voice each)": "payback",
+         "You story (What if YOU..., low credits)": "you_story"}
+SHAPES = {"Normal video (16:9)": "16:9", "Short / Reel (9:16, big captions)": "9:16"}      # You Story only
 SCOPES = {"Test: first 2 minutes": 2.0, "Test: first 5 minutes": 5.0, "Whole video": 0.0}
 _ROOT = Path(__file__).resolve().parent.parent
 
@@ -72,6 +74,7 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     app._ad_model_var = ctk.StringVar(value=next(iter(MODELS)))
     app._ad_agent_var = ctk.StringVar(value=next(iter(AGENTS)))
     app._ad_scope_var = ctk.StringVar(value=next(iter(SCOPES)))
+    app._ad_shape_var = ctk.StringVar(value=next(iter(SHAPES)))
     app._ad_status_var = ctk.StringVar(value="")
     app._ad_cancel = threading.Event()
     app._ad_running = getattr(app, "_ad_running", False)
@@ -123,6 +126,15 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     ctk.CTkOptionMenu(out, values=list(MODELS), variable=app._ad_model_var, width=260).grid(row=4, column=1, pady=(8, 0), sticky="w")
     _label(out, "Length", 1)
     ctk.CTkOptionMenu(out, values=list(SCOPES), variable=app._ad_scope_var, width=220).grid(row=1, column=1, pady=(8, 0), sticky="w")
+    # Shape: only looks that can be drawn tall show it (You Story)
+    app._ad_shape_row = ctk.CTkFrame(out, fg_color="transparent")
+    app._ad_shape_row.grid(row=5, column=0, columnspan=2, pady=(8, 0), sticky="w")
+    _label(app._ad_shape_row, "Shape", 0)
+    ctk.CTkOptionMenu(app._ad_shape_row, values=list(SHAPES), variable=app._ad_shape_var, width=260).grid(row=0, column=1, sticky="w")
+    ctk.CTkLabel(app._ad_shape_row, text="for YouTube Shorts, Reels and TikTok; a story you already made as a normal video\nbecomes a Short without AI credits (same script)",
+                 font=ctk.CTkFont(size=11), text_color=T.MUTED, justify="left").grid(row=0, column=2, padx=(10, 0), sticky="w")
+    app._ad_pack_var.trace_add("write", lambda *_a: _sync_shape(app))
+    _sync_shape(app)
     _label(out, "Look pack", 2)
     pack_row = ctk.CTkFrame(out, fg_color="transparent")
     pack_row.grid(row=2, column=1, pady=(8, 0), sticky="w")
@@ -158,7 +170,7 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
                  font=ctk.CTkFont(size=11), text_color=T.MUTED, anchor="w", justify="left", wraplength=600).grid(row=2, column=0, sticky="w", pady=(6, 0))
     render_panel(app, body, row=3)
     block.grid_remove()
-    for v in (app._ad_script_var, app._ad_voice_var, app._ad_edge_var, app._ad_look_var, app._ad_pack_var, app._ad_model_var, app._ad_agent_var, app._ad_scope_var):
+    for v in (app._ad_script_var, app._ad_voice_var, app._ad_edge_var, app._ad_look_var, app._ad_pack_var, app._ad_model_var, app._ad_agent_var, app._ad_scope_var, app._ad_shape_var):
         v.trace_add("write", lambda *_a: _changed(app))
 
 
@@ -166,7 +178,18 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
 def _picks(app: Any) -> dict:
     return {"script": app._ad_script_var.get().strip(), "voice": app._ad_voice_var.get().strip(), "edge": app._ad_edge_var.get(),
             "look": app._ad_look_var.get().strip(), "pack": app._ad_pack_var.get(), "model": app._ad_model_var.get(), "agent": app._ad_agent_var.get(),
-            "scope": app._ad_scope_var.get()}
+            "scope": app._ad_scope_var.get(), "shape": app._ad_shape_var.get()}
+
+
+def _shape(p: dict) -> str:
+    """The picked shape; every look but You Story is 16:9."""
+    return SHAPES.get(p.get("shape", ""), "16:9") if PACKS.get(p.get("pack", "")) == "you_story" else "16:9"
+
+
+def _sync_shape(app: Any) -> None:
+    row = getattr(app, "_ad_shape_row", None)
+    if row is not None:
+        row.grid() if PACKS.get(app._ad_pack_var.get()) == "you_story" else row.grid_remove()
 
 
 def _pasted_file(app: Any) -> Optional[Path]:
@@ -374,7 +397,7 @@ def _restore(app: Any) -> None:
     try:
         p = d.get("picks") or {}
         for var, k, allowed in ((app._ad_script_var, "script", None), (app._ad_voice_var, "voice", None), (app._ad_edge_var, "edge", VOICES),
-                                (app._ad_look_var, "look", None), (app._ad_pack_var, "pack", PACKS), (app._ad_model_var, "model", MODELS), (app._ad_agent_var, "agent", AGENTS), (app._ad_scope_var, "scope", SCOPES)):
+                                (app._ad_look_var, "look", None), (app._ad_pack_var, "pack", PACKS), (app._ad_model_var, "model", MODELS), (app._ad_agent_var, "agent", AGENTS), (app._ad_scope_var, "scope", SCOPES), (app._ad_shape_var, "shape", SHAPES)):
             v = p.get(k)
             if v is not None and (allowed is None or v in allowed):
                 var.set(v)
@@ -561,7 +584,7 @@ def on_generate(app: Any) -> None:
         try:
             job = rn.prepare(work, p["script"], p["voice"], edge or "en-US-AndrewNeural", p["look"], minutes, log=log,
                              pack=PACKS.get(p.get("pack", ""), "doc_teal"),
-                             model=MODELS.get(p.get("model", ""), "fast") if agent != "gemini" else "")
+                             model=MODELS.get(p.get("model", ""), "fast") if agent != "gemini" else "", shape=_shape(p))
             final = rn.run(agent, job, log=log, cancel=app._ad_cancel.is_set)
             shutil.copyfile(final, out_path)
         except Exception as exc:  # noqa: BLE001 - shown to the user, never silent

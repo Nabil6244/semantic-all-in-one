@@ -6,6 +6,7 @@
 //
 //   node agent_kit/scene.mjs --html scene.html --out clip.mp4 --duration 6 [--fps 30 --w 1920 --h 1080 --workers 3]
 //   node agent_kit/scene.mjs --html scene.html --stills 0.5,2,4 --outdir stills/        (PNG stills, nothing encoded)
+//   --hq: lossless PNG frames, crf 16, preset slow, BT.709 (final masters; slower)
 //   node agent_kit/scene.mjs --html overlay.html --over media.mp4 --out clip.mp4 ...    (transparent page drawn over a clip)
 //
 // Pages are served from the repository root, so a scene can load /agent_kit/lib/kit.js, /agent_kit/lib/three.module.js and
@@ -159,15 +160,16 @@ async function main() {
       const f0 = wi * per, f1 = Math.min(N, f0 + per);
       if (f0 >= f1) return null;
       const seg = path.join(tmp, `seg${wi}.mp4`);
-      const enc = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-an', seg];
+      const enc = a.hq && !over ? ['-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p',
+        '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-r', String(FPS), '-an', seg] : ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', String(FPS), '-an', seg];
       const args = over
         ? ['-ss', ((f0 / FPS)).toFixed(4), '-i', over, '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
            '-filter_complex', `[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},fps=${FPS},setpts=PTS-STARTPTS[b];[b][1:v]overlay=0:0:shortest=1[v]`,
            '-map', '[v]', '-frames:v', String(f1 - f0), ...enc]
-        : ['-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', ...enc];
+        : ['-f', 'image2pipe', '-framerate', String(FPS), '-c:v', a.hq ? 'png' : 'mjpeg', '-i', '-', ...enc];
       const ff = ffmpeg(args);
       for (let f = f0; f < f1; f++) {
-        const buf = await frame(page, f / FPS, W, H, !!over);
+        const buf = await frame(page, f / FPS, W, H, !!over || !!a.hq);
         if (!ff.p.stdin.write(buf)) await new Promise((r) => ff.p.stdin.once('drain', r));
         doneFrames++;
         if (Date.now() - lastLog > 3000) { lastLog = Date.now(); emit({ event: 'progress', frames: doneFrames, of: N }); }

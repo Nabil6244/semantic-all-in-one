@@ -33,7 +33,7 @@ class TableTest(unittest.TestCase):
         # start_ai_director, not autorun's button driver. Reddit Shorts takes a story (title + text) on its own page.
         not_automated = {"Motivation", "Game Launch", "Toon Tales", "Toy Vehicles", "Kids Stories", "Ocean Predators", "City Planning", "Geo Brief", "Small Print",
                          "AI Director", "Doodle Survival", "Money Desk", "Prep Desk UK", "Reddit Shorts",
-                         "Fed Case Files", "Payback Stories", "Home Countdown", "Reaction Compilation"}
+                         "Fed Case Files", "Payback Stories", "You Story", "Home Countdown", "Reaction Compilation"}
         self.assertEqual({s["pick"] for s in J.STYLES.values()}, cards - not_automated)
         for k, s in J.STYLES.items():
             self.assertTrue((ROOT / s["csv_prompt"]).is_file(), k)

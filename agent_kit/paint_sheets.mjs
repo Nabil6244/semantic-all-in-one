@@ -1,5 +1,5 @@
 // payback painted cast: paint pose sheets with Flow (pictures only). Called by agent_kit/paint_cast.py; the Flow server must be up.
-//   node agent_kit/paint_sheets.mjs job.json     job = { id, raw, sheets: [{ name, prompt, refs: [] }] }
+//   node agent_kit/paint_sheets.mjs job.json     job = { id, raw, sheets: [{ name, prompt, refs: [], tall: false }] }  (tall = a 9:16 picture)
 // One result line per sheet: SHEET <name> <path> | MISSING <name>. Exit 4 = Flow is busy with another job (nothing was sent: a new
 // GENERATE would stop that job).
 import WebSocket from '../flow-engine/node_modules/ws/wrapper.mjs';
@@ -20,10 +20,10 @@ if (state !== false) { console.log(state ? 'BUSY Flow is making something else; 
 // Flow accounts never used for sheets, by exact label (owner 2026-12-24: skip Account 3). FLOW_SKIP_ACCOUNTS="A,B" changes the list, "" clears it.
 const SKIP = new Set((process.env.FLOW_SKIP_ACCOUNTS ?? 'Account 3').split(',').map((x) => x.trim()).filter(Boolean));
 if (!accounts.some((a) => a.authenticated && !SKIP.has(a.label))) { console.log(`ERROR no signed-in Flow account left after skipping ${[...SKIP].join(', ')}; nothing was sent`); process.exit(3); }     // an empty list would mean "use them all"
-const groups = new Map(); for (const s of job.sheets) { const k = JSON.stringify(s.refs || []); groups.set(k, [...(groups.get(k) || []), s]); }
+const groups = new Map(); for (const s of job.sheets) { const k = JSON.stringify([s.refs || [], !!s.tall]); groups.set(k, [...(groups.get(k) || []), s]); }
 let ok = 0;
 for (const [k, list] of groups) {
-  const refs = JSON.parse(k), got = {}, seen = {}, raw = `${job.raw}/run-${Date.now()}`; fs.mkdirSync(raw, { recursive: true }); let done = false;
+  const [refs, tall] = JSON.parse(k), got = {}, seen = {}, raw = `${job.raw}/run-${Date.now()}`; fs.mkdirSync(raw, { recursive: true }); let done = false;
   onMsg = (m) => {
     if (m.type === 'PROMPT_RESULT' && Number.isInteger(m.index)) { seen[m.index] = true; const p = m.path || (m.paths || [])[0]; if (p && !got[m.index]) got[m.index] = p; }
     if (m.generateError) { console.log('ERROR', String(m.generateError).slice(0, 200)); done = true; }
@@ -31,7 +31,7 @@ for (const [k, list] of groups) {
     if (Object.keys(got).length >= list.length) done = true;
   };
   ws.send(JSON.stringify({ type: 'GENERATE', prompts: list.map((s) => s.prompt.replace(/\s*\n\s*/g, ' ')).join('\n'), settings: {
-    mediaKind: 'image', model: 'BELUGA', aspectRatio: 'IMAGE_ASPECT_RATIO_LANDSCAPE', imageCount: 1, autoDownload: true, outputDir: raw, folder: job.id,
+    mediaKind: 'image', model: 'BELUGA', aspectRatio: tall ? 'IMAGE_ASPECT_RATIO_PORTRAIT' : 'IMAGE_ASPECT_RATIO_LANDSCAPE', imageCount: 1, autoDownload: true, outputDir: raw, folder: job.id,
     generationMode: 'ui' /* rpc paints, then its download is often refused (HTTP 401) */, ...(refs.length ? { referenceImages: refs } : {}), delayMin: 2, delayMax: 4, refreshFrequency: 50 }, accountIds: accounts.filter((a) => a.authenticated && !SKIP.has(a.label)).slice(0, list.length).map((a) => a.id) }));     // no more accounts than sheets: each extra one waits its 20 s turn for nothing
   const end = Date.now() + 15 * 60 * 1000; while (!done && Date.now() < end) await new Promise((r) => setTimeout(r, 500));
   list.forEach((s, i) => { if (got[i] && fs.existsSync(got[i])) { ok++; console.log(`SHEET ${s.name} ${got[i]}`); } else console.log(`MISSING ${s.name}`); });

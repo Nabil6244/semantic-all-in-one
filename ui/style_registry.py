@@ -448,6 +448,20 @@ EXTRA_CARDS[PAYBACK] = ("\u2692", "Cartoon revenge stories, one voice each", "A 
                         "Bad neighbours, HOA fights, landlords, bosses, legal traps")
 
 
+# You Story: the AI Director page with the you_story look set (the AI writes rows, the code makes the film); appended so nothing above changes
+YOU_STORY = "You Story"
+STANDALONE = STANDALONE + (YOU_STORY,)
+GROUPS = tuple((title, names + (YOU_STORY,) if title == "Stories" else names) for title, names in GROUPS)
+BUILT_ON[YOU_STORY] = AI_DIRECTOR
+EXTRA_BLURBS[YOU_STORY] = ("Fast 'What if YOU...' cartoon stories: painted places seen from several angles, round-headed cartoon people who act every phrase, "
+                           "big close-ups of objects, numbers on real things, one sound for every action, a new picture about every two seconds. A low-cost AI "
+                           "(Sonnet or Gemini Flash) only writes short rows; the app checks them, Flow paints the places and objects once, and the app draws, "
+                           "voices and renders the film. Write 'Grandpa: ...' in the script for people who speak. Test the first 2 minutes first. "
+                           "Shape: a normal 16:9 video, or a 9:16 Short / Reel with big word captions; a story you already made becomes a Short without AI credits.")
+EXTRA_CARDS[YOU_STORY] = ("\u263a", "What if YOU... cartoon stories, low credits", "A script (+ your voiceover, or free voices)",
+                          "What if you..., survival, spy, school and family comedy stories")
+
+
 # Home Countdown (ui/home_countdown_section.py, home_countdown/): appended here so nothing above changes
 HOME_COUNTDOWN = "Home Countdown"
 STANDALONE = STANDALONE + (HOME_COUNTDOWN,)

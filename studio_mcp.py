@@ -204,7 +204,7 @@ def stop_job(job: str) -> str:
     return f"stopped {p.name} (pid {pid})"
 
 
-AI_PACKS = ("doodle_dark", "history_toon", "city_lens", "doc_teal", "geo_brief", "small_print", "money_desk", "prep_desk", "fed_case", "payback")
+AI_PACKS = ("doodle_dark", "history_toon", "city_lens", "doc_teal", "geo_brief", "small_print", "money_desk", "prep_desk", "fed_case", "payback", "you_story")
 AI_AGENTS = ("claude", "gemini", "antigravity")
 
 
@@ -226,8 +226,10 @@ def _ai_runner() -> list:
 
 
 def start_ai_director(script: str, voice: str = "", look_pack: str = "doodle_dark", agent: str = "claude", minutes: float = 0,
-                      model: str = "fast", notes: str = "", out: str = "") -> str:
+                      model: str = "fast", notes: str = "", out: str = "", shape: str = "16:9") -> str:
     script, voice = _path(script), _path(voice)
+    if shape not in ("16:9", "9:16") or (shape == "9:16" and look_pack != "you_story"):
+        raise ValueError("shape must be 16:9, or 9:16 (a Short / Reel) with look_pack you_story")
     if not script or not Path(script).is_file():
         raise ValueError(f"script file not found: {script or '(none)'}")
     if voice and (not Path(voice).is_file() or Path(voice).suffix.lower() not in M.VOICE_EXT):
@@ -247,6 +249,9 @@ def start_ai_director(script: str, voice: str = "", look_pack: str = "doodle_dar
         cmd += ["--voice", voice]
     if notes:
         cmd += ["--look", notes]
+    if shape == "9:16":
+        cmd += ["--shape", shape]
+        project = project if project.name.endswith("_short") else project.with_name(project.name + "_short")
     job = JOBS_DIR / f"ai_{stamp}.json"
     log = job.with_suffix(".log")
     job.write_text(json.dumps({"kind": "ai_director", "project": str(project), "started": time.time(), "agent": agent,
@@ -431,10 +436,10 @@ TOOLS = {
     "start_ai_director": (start_ai_director, "Start the AI Director (the app's Visual Director / AI Director page) headless, with "
                           "no window and no screen control: an AI agent (Claude Code by default) plans, draws and renders the whole "
                           "video from a script (.txt) and an optional voiceover (else a free Edge voice is made). look_pack: "
-                          "doodle_dark (Doodle night story, drawn), history_toon, city_lens, doc_teal, geo_brief (geopolitics news, drawn from every line) small_print (the full story of a claim on old paper) payback (cartoon neighbour revenge stories, one voice per character from 'Name: line' scripts) or fed_case (true-crime federal case files: FBI/DEA raids, subject files, court papers). minutes>0 = a test of the "
+                          "doodle_dark (Doodle night story, drawn), history_toon, city_lens, doc_teal, geo_brief (geopolitics news, drawn from every line) small_print (the full story of a claim on old paper) payback (cartoon neighbour revenge stories, one voice per character from 'Name: line' scripts) fed_case (true-crime federal case files: FBI/DEA raids, subject files, court papers) or you_story (fast 'What if YOU...' cartoon stories: the AI only writes short rows, so it costs few credits; 'Name: line' in the script gives people their own voice. If you write its script, read agent_kit/looks/you_story/SCRIPT.md first: something must HAPPEN in every sentence). shape: 16:9, or 9:16 = a Short / Reel with big word captions (you_story only; the same script and out folder as a finished 16:9 story reuses it, no AI). minutes>0 = a test of the "
                           "first N minutes. model: fast (Sonnet, the default: use it) or best (Opus, many times slower and dearer: only when the user asks for Opus or best drawings). Only call this when the user asked for the video. Returns a job id "
                           "for job_status / stop_job.",
-                          {"script": S, "voice": S, "look_pack": S, "agent": S, "minutes": N, "model": S, "notes": S, "out": S},
+                          {"script": S, "voice": S, "look_pack": S, "agent": S, "minutes": N, "model": S, "notes": S, "shape": S, "out": S},
                           ["script"]),
     "start_home_countdown": (start_home_countdown, "Make a Home Countdown video ('Top 10 homes for sale' with a talking host) headless: "
                              "topic like '10 cheapest homes in Texas' (the app finds the listings with RealtyAPI), or links (Zillow listing "
