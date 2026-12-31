@@ -329,3 +329,21 @@ class ChatterboxPackagedSetupTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_mlx_capable_under_rosetta(monkeypatch):
+    """An Intel build on an Apple-chip Mac (machine() says x86_64) still counts as MLX-capable."""
+    from voice_clone import chatterbox_engine as cbx
+    monkeypatch.delenv("CHATTERBOX_MLX", raising=False)
+    monkeypatch.setattr(cbx.sys, "platform", "darwin")
+    monkeypatch.setattr(cbx.platform, "machine", lambda: "x86_64")
+    monkeypatch.setattr(cbx, "native_arm", lambda: True)
+    monkeypatch.setattr(cbx, "mac_major", lambda: 14)
+    assert cbx.mlx_capable()
+    monkeypatch.setattr(cbx, "mac_major", lambda: 13)
+    assert not cbx.mlx_capable()
+
+
+def test_mlx_langs_are_codes():
+    from voice_clone import chatterbox_engine as cbx
+    assert cbx.MLX_LANGS["German"] == "de" and "English" not in cbx.MLX_LANGS

@@ -56,14 +56,43 @@ def mlx_worker_path() -> Path:
     return Path(__file__).with_name("chatterbox_mlx_worker.py")
 
 
-def mlx_capable() -> bool:
-    """This Mac can run the MLX voice: an Apple chip and macOS 14 or newer. ensure_env() then sets MLX up by itself."""
-    if os.environ.get("CHATTERBOX_MLX") == "0" or sys.platform != "darwin" or platform.machine() != "arm64":
+def native_arm() -> bool:
+    """The Mac has an Apple chip, even when this process is the Intel build running under Rosetta (machine() then says x86_64)."""
+    if sys.platform != "darwin":
         return False
+    if platform.machine() == "arm64":
+        return True
     try:
-        return int(platform.mac_ver()[0].split(".")[0]) >= 14
-    except ValueError:
+        r = subprocess.run(["/usr/sbin/sysctl", "-n", "hw.optional.arm64"], capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL)
+        return r.stdout.strip() == "1"
+    except (OSError, subprocess.TimeoutExpired):
         return False
+
+
+def mac_major() -> int:
+    """macOS major version, true even under Rosetta / an old Python build that reports 10.16 for every newer macOS."""
+    try:
+        env = dict(os.environ, SYSTEM_VERSION_COMPAT="0")
+        r = subprocess.run(["/usr/bin/sw_vers", "-productVersion"], capture_output=True, text=True, timeout=10, stdin=subprocess.DEVNULL, env=env)
+        return int(r.stdout.strip().split(".")[0])
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        try:
+            return int(platform.mac_ver()[0].split(".")[0])
+        except ValueError:
+            return 0
+
+
+def mlx_capable() -> bool:
+    """This Mac can run the MLX voice: an Apple chip (also under Rosetta) and macOS 14 or newer. ensure_mlx_env() sets MLX up."""
+    if os.environ.get("CHATTERBOX_MLX") == "0" or not native_arm():
+        return False
+    return mac_major() >= 14
+
+
+# Chatterbox Multilingual v3 (MLX): the Voiceover tab's language -> its code. English is read by Turbo.
+MLX_LANGS = {"Arabic": "ar", "Hindi": "hi", "Spanish": "es", "Portuguese": "pt", "French": "fr", "German": "de", "Italian": "it",
+             "Dutch": "nl", "Polish": "pl", "Russian": "ru", "Turkish": "tr", "Malay": "ms", "Chinese (Mandarin)": "zh",
+             "Japanese": "ja", "Korean": "ko", "Swahili": "sw"}
 
 
 def use_mlx() -> bool:
@@ -183,6 +212,16 @@ MLX_CHECK = ("import mlx.core as mx; mx.eval(mx.ones(2) + 1); from mlx_audio.tts
              "import mlx_audio.tts.models.chatterbox_turbo")
 
 
+def reinstall_mlx(say: Optional[Callable[[str], None]] = None) -> bool:
+    """The Voiceover tab's "Install MLX voice" button: set MLX up, or throw a broken env away and set it up again."""
+    if use_mlx():
+        py = mlx_python()
+        if _run([str(py), "-c", MLX_CHECK], 600):
+            return True
+        shutil.rmtree(py.parents[1], ignore_errors=True)
+    return ensure_mlx_env(say)
+
+
 def ensure_mlx_env(say: Optional[Callable[[str], None]] = None) -> bool:
     """Make the MLX voice's environment once (Python 3.11 + mlx_requirements.txt, about 500 MB; the model, about 3 GB, comes
     with the first voiceover). Built in a side folder and renamed only when it works, so mlx_env is never half-installed."""
@@ -198,7 +237,8 @@ def ensure_mlx_env(say: Optional[Callable[[str], None]] = None) -> bool:
     shutil.rmtree(new, ignore_errors=True)
     py = new / "bin" / "python"
     try:
-        if not (_run(uv + ["venv", "--relocatable", "--python", PY_VERSION, "--python-preference", "only-managed", str(new)], 1800)
+        pyreq = PY_VERSION if platform.machine() == "arm64" else f"cpython-{PY_VERSION}-macos-aarch64"   # Intel build on an Apple chip: still an arm64 Python
+        if not (_run(uv + ["venv", "--relocatable", "--python", pyreq, "--python-preference", "only-managed", str(new)], 1800)
                 and _run(uv + ["pip", "install", "--python", str(py), "-r", str(mlx_worker_path().with_name("mlx_requirements.txt"))], 3600)
                 and _run([str(py), "-c", MLX_CHECK], 600)):
             return False
@@ -311,7 +351,7 @@ def _speak(job: dict, todo: list, wd: str, done: int, total: int, progress: Opti
 def synthesize(text: str, out_mp3: str, ref_wav: str, speed: float = 1.0,
                ffmpeg: str = "ffmpeg", ffprobe: str = "ffprobe",
                progress: Optional[Callable[[int, int], None]] = None,
-               cancel: Optional[Callable[[], bool]] = None, device: str = "", keep_dir: str = "") -> dict:
+               cancel: Optional[Callable[[], bool]] = None, device: str = "", keep_dir: str = "", lang_code: str = "") -> dict:
     """Same result shape as edge_voiceover.synthesize: {'path', 'duration', 'pieces', 'words_path'}.
     Chatterbox gives no word timings, so the words file is an empty list (later steps then transcribe as usual).
     A German or French script is always read by the owner's German / French narrator (house.pick), whatever ref_wav says.
@@ -322,6 +362,10 @@ def synthesize(text: str, out_mp3: str, ref_wav: str, speed: float = 1.0,
     lang, own = house.pick(text) or ("", None)
     if own:
         text, ref_wav = house.spell(text, lang), str(own)
+    elif lang_code and use_mlx():                     # another language, in the user's own saved voice (Multilingual v3)
+        lang = lang_code
+        if lang in ("de", "fr"):
+            text = house.spell(text, lang)
     pieces = ev.split_script(text, MAX_CHUNK_CHARS)
     if not pieces:
         raise ValueError("empty script")
@@ -338,7 +382,7 @@ def synthesize(text: str, out_mp3: str, ref_wav: str, speed: float = 1.0,
         todo = [q for q in job["pieces"] if not (os.path.isfile(q["out"]) and os.path.getsize(q["out"]) > 1000)]
         done = len(pieces) - len(todo)
         _speak(job, todo, wd, done, len(pieces), progress, cancel)
-        if lang and todo:                             # listened back to; an unclear piece is read again
+        if lang in ("de", "fr") and todo:             # listened back to; an unclear piece is read again
             house.recheck(todo, lang, lambda bad: _speak(job, bad, wd, 0, len(bad), None, cancel))
 
         gap = os.path.join(wd, "gap.wav")

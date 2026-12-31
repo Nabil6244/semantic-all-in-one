@@ -79,7 +79,18 @@ LANGUAGES = [
 
 
 NO_CLONE = "Off - use the voice above as it is"
-CLONE_ENGINES = ["OpenVoice - fast, any language", "Chatterbox Turbo - closest match, slower (English)"]
+def _chatterbox_label() -> str:
+    """The Chatterbox menu entry names MLX when this Mac runs it (Apple chip, macOS 14+): that is the fast one."""
+    try:
+        from voice_clone import chatterbox_engine as _cbx
+        if _cbx.use_mlx() or _cbx.mlx_capable():
+            return "Chatterbox MLX - closest match, fast on this Mac (English)"
+    except Exception:
+        pass
+    return "Chatterbox Turbo - closest match, slower (English)"
+
+
+CLONE_ENGINES = ["OpenVoice - fast, any language", _chatterbox_label()]
 
 
 def voices_for(language: str) -> list:
@@ -180,10 +191,14 @@ def build(view: Any, app: Any) -> None:
     cb.grid(row=2, column=0, columnspan=3, sticky="w", pady=(6, 0))
     make_button(cb, "Add a voice from a recording...", lambda: _add_clone(view, app), width=230).grid(row=0, column=0, padx=(0, 8))
     make_button(cb, "Remove selected", lambda: _remove_clone(view), width=140).grid(row=0, column=1)
+    view._vo_mlx_btn = make_button(cb, "Install MLX voice (Apple chip)", lambda: _install_mlx(view, app), width=230)
+    view._vo_mlx_btn.grid(row=0, column=2, padx=(8, 0))
     ctk.CTkLabel(clone.body, text="Use 20-60 seconds of one person speaking clearly, with no music or background noise. Only clone a voice that is "
                  "yours or whose owner has agreed. OpenVoice: the Voice above reads the words and sets the pace and accent; the clone changes how it sounds. "
-                 "Chatterbox Turbo: reads the script itself in the cloned voice, with its accent and rhythm (English only, about 1x real time "
-                 "on this computer, one-time 3-5 GB setup). Voices added before Chatterbox need adding again for it.",
+                 "Chatterbox: reads the script itself in the cloned voice, with its accent and rhythm (Turbo: English, about 1x real time, 3-5 GB setup). "
+                 "Chatterbox MLX (Apple-chip Mac, macOS 14+): fast, and also Arabic, Hindi, Spanish, Portuguese, French, German, Italian, Dutch, Polish, "
+                 "Russian, Turkish, Malay, Chinese, Japanese, Korean and Swahili in your own voice; use the Install button once. "
+                 "Voices added before Chatterbox need adding again for it.",
                  text_color=T.MUTED, font=ctk.CTkFont(size=11), anchor="w", justify="left", wraplength=620).grid(row=3, column=0, columnspan=3, sticky="w", pady=(6, 0))
     ctk.CTkLabel(clone.body, textvariable=view._vo_clone_status, text_color=T.MUTED, font=ctk.CTkFont(size=12), anchor="w", justify="left",
                  wraplength=620).grid(row=4, column=0, columnspan=3, sticky="w", pady=(4, 0))
@@ -243,6 +258,38 @@ def _clone_names() -> list:
         return [n for n, _ in engine.list_voices()]
     except Exception:
         return []
+
+
+def _install_mlx(view: Any, app: Any) -> None:
+    """Button: set up (or repair) the fast Mac voice, English and 16 other languages, in the user's own voice."""
+    import threading
+
+    from voice_clone import chatterbox_engine as cbx
+
+    if not cbx.mlx_capable() and not cbx.use_mlx():
+        view._vo_clone_status.set("The MLX voice needs a Mac with an Apple chip (M1 or newer) and macOS 14 or newer. This computer can't run it.")
+        return
+    view._vo_mlx_btn.configure(state="disabled")
+    view._vo_clone_status.set("Setting up the MLX voice (one time, a few minutes)...")
+
+    def ui(fn, *a):
+        try:
+            app.ui_call(lambda: fn(*a))
+        except Exception:
+            pass
+
+    def work():
+        try:
+            ok = cbx.reinstall_mlx(lambda t: ui(view._vo_clone_status.set, t))
+            msg = ("The MLX voice is ready. Pick the Chatterbox MLX engine; any language in the list above is read in your own voice "
+                   "(the first line in each language downloads its 3 GB model once).") if ok else \
+                  f"The MLX voice could not be set up (no internet, a blocked download, or low disk space). Details: {cbx.setup_log()}"
+        except Exception as exc:  # noqa: BLE001
+            msg = f"The MLX voice could not be set up: {type(exc).__name__}: {exc} (details: {cbx.setup_log()})"
+        ui(view._vo_clone_status.set, msg)
+        ui(view._vo_mlx_btn.configure, state="normal")
+
+    threading.Thread(target=work, daemon=True).start()
 
 
 def _use_chatterbox(view: Any) -> bool:
@@ -568,9 +615,14 @@ def _start(view: Any, app: Any, *, preview: bool) -> None:
     own = house.pick(text)                        # German / French: always the owner's own narrator (house.py)
     if own:
         clone_name, chatter = house.NAMES[own[0]], True
+    lang_code = ""
     if chatter and not own and not view._vo_lang_var.get().lower().startswith("english"):
-        view._vo_status_var.set("Chatterbox Turbo speaks English only. Pick English, or switch the clone engine to OpenVoice.")
-        return
+        from voice_clone import chatterbox_engine as _cbx
+        lang_code = _cbx.MLX_LANGS.get(view._vo_lang_var.get(), "")
+        if not (lang_code and (_cbx.use_mlx() or _cbx.mlx_capable())):
+            view._vo_status_var.set(f"Chatterbox can't read {view._vo_lang_var.get()} here (Turbo is English only; the MLX voice covers 16 languages "
+                                    "on Apple-chip Macs). Pick English, or switch the clone engine to OpenVoice.")
+            return
     view._vo_cancel.clear()
     view._vo_progress.set(0)
     view._vo_status_var.set(f"Starting with your {clone_name} narrator..." if own else "Starting...")
@@ -614,7 +666,7 @@ def _start(view: Any, app: Any, *, preview: bool) -> None:
                 keep = Path(out).parent / f".{Path(out).stem}_pieces_{hashlib.md5(str(ref).encode('utf-8')).hexdigest()[:8]}"
                 res = cbx.synthesize(text, str(out), str(ref), speed=speed, ffmpeg=_find("ffmpeg"), ffprobe=_find("ffprobe"),
                                      progress=lambda d, t: ui(_progress, view, d, t, "Chatterbox: piece"),
-                                     cancel=view._vo_cancel.is_set, keep_dir=str(keep))
+                                     cancel=view._vo_cancel.is_set, keep_dir=str(keep), lang_code=lang_code)
                 shutil.rmtree(keep, ignore_errors=True)
                 ui(_done, view, app, res, preview, ws is not None)
                 return
