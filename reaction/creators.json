@@ -129,7 +129,22 @@
  "hoa": [
   {
    "platform": "tiktok",
+   "handle": "acainechey",
+   "source": "manual"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "adrianaraujo1",
+   "source": "manual"
+  },
+  {
+   "platform": "tiktok",
    "handle": "brokebackcontessa",
+   "source": "manual"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "carmengetitt_krystals",
    "source": "manual"
   },
   {
@@ -160,6 +175,16 @@
   {
    "platform": "tiktok",
    "handle": "keyrealtors",
+   "source": "manual"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "mendy.lee",
+   "source": "manual"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "raccooncorpse_",
    "source": "manual"
   },
   {
@@ -1148,8 +1173,28 @@
   },
   {
    "platform": "tiktok",
+   "handle": "allydoitright",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "askpaul",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "aznfinanceguy",
    "source": "link"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "babyplight",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "backwardshatbarrister",
+   "source": "web"
   },
   {
    "platform": "tiktok",
@@ -1158,13 +1203,28 @@
   },
   {
    "platform": "tiktok",
+   "handle": "bonkers.ie",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "calltoleap",
    "source": "link"
   },
   {
    "platform": "tiktok",
+   "handle": "cardinalandpine",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "carisa.nicole",
    "source": "link"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "cbsnews",
+   "source": "web"
   },
   {
    "platform": "tiktok",
@@ -1178,6 +1238,16 @@
   },
   {
    "platform": "tiktok",
+   "handle": "courttabb",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "damoncassidy",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "daveramsey",
    "source": "link"
   },
@@ -1188,8 +1258,23 @@
   },
   {
    "platform": "tiktok",
+   "handle": "dupealeru",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "elite.recruiter",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "flossingtofreedomrdh",
    "source": "link"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "fmsmith319",
+   "source": "web"
   },
   {
    "platform": "tiktok",
@@ -1203,6 +1288,11 @@
   },
   {
    "platform": "tiktok",
+   "handle": "giardinimedicare",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "globalfighttalk",
    "source": "link"
   },
@@ -1213,13 +1303,48 @@
   },
   {
    "platform": "tiktok",
+   "handle": "hollyrandallunfiltered",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "homedepot",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "humphreytalks",
    "source": "link"
   },
   {
    "platform": "tiktok",
+   "handle": "hyper_tower",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "illuminate.your.wealth",
    "source": "link"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "insuranceadvisorsdirect",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "invisiblepeopletv",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "itssozer",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "jordandb16",
+   "source": "web"
   },
   {
    "platform": "tiktok",
@@ -1233,13 +1358,48 @@
   },
   {
    "platform": "tiktok",
+   "handle": "katiecouric",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "keds_economist",
    "source": "link"
   },
   {
    "platform": "tiktok",
+   "handle": "kitathepro",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "lils_yi",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "middleeasteye",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "moveoverseasnow",
    "source": "link"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "mygovexpert",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "nbcchicago",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "news3lasvegas",
+   "source": "web"
   },
   {
    "platform": "tiktok",
@@ -1253,13 +1413,33 @@
   },
   {
    "platform": "tiktok",
+   "handle": "raianymachado43",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "realraywilliam",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "retirementassistant0",
    "source": "link"
   },
   {
    "platform": "tiktok",
+   "handle": "retirementhouse",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "seanholguin",
    "source": "link"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "sherrygrossi",
+   "source": "web"
   },
   {
    "platform": "tiktok",
@@ -1278,8 +1458,23 @@
   },
   {
    "platform": "tiktok",
+   "handle": "storydrama21",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "talibbabb",
    "source": "link"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "te_erika",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "theajbaron",
+   "source": "web"
   },
   {
    "platform": "tiktok",
@@ -1288,8 +1483,23 @@
   },
   {
    "platform": "tiktok",
+   "handle": "timesaver9000",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "timguestau",
+   "source": "web"
+  },
+  {
+   "platform": "tiktok",
    "handle": "travelingtoretirement",
    "source": "link"
+  },
+  {
+   "platform": "tiktok",
+   "handle": "wave.x.ray",
+   "source": "web"
   }
  ],
  "uk_cost": [

@@ -170,23 +170,21 @@ def draw_verdict(im: Image.Image, question: str, verdict: str, good: bool = Fals
     d.text((cx - vw / 2, y + (36 + 54 * pop + 6) * fit), verdict.upper(), font=fv, fill=col)
 
 
-def draw_chapter(im: Image.Image, n: int, of: int, title: str) -> None:
+def draw_part(im: Image.Image, n: int, of: int, title: str) -> int:
+    """Which part of the video starts here: a small label top-left over the moving picture. Returns its lower edge."""
     d = ImageDraw.Draw(im)
-    fp, ft = font(40, "b"), font(110)
-    lines = _wrap(d, title.upper(), ft, 1500)
-    d.text(((W - d.textlength(f"PART {n}", font=fp)) / 2, 300), f"PART {n}", font=fp, fill=YELLOW,
-           stroke_width=4, stroke_fill=BLACK)
-    y = 370
-    for l in lines:
-        d.text(((W - d.textlength(l, font=ft)) / 2, y), l, font=ft, fill=WHITE, stroke_width=9, stroke_fill=BLACK)
-        y += 124
-    # progress: one bar per part, done parts filled
-    seg, gap = 120, 16
-    total = of * seg + (of - 1) * gap
-    x = (W - total) / 2
-    for i in range(of):
-        d.rounded_rectangle((x, y + 40, x + seg, y + 58), 9, fill=YELLOW if i < n else (255, 255, 255, 110))
-        x += seg + gap
+    text, size = title.upper(), 36
+    while size > 22 and d.textlength(text, font=font(size)) > 520:
+        size -= 2
+    fp, ft = font(26, "b"), font(size)
+    w = max(d.textlength(text, font=ft), d.textlength(f"PART {n} OF {of}", font=fp)) + 44
+    box = (60, 60, 60 + w, 60 + 64 + size)
+    _shadow(im, box, 10, 10, 120)
+    d.rounded_rectangle(box, 10, fill=(16, 16, 20, 235))
+    d.rectangle((60, 70, 66, box[3] - 10), fill=YELLOW)
+    d.text((82, 70), f"PART {n} OF {of}", font=fp, fill=YELLOW)
+    d.text((82, 104), text, font=ft, fill=WHITE)
+    return int(box[3])
 
 
 def draw_progress(im: Image.Image, frac: float) -> None:
@@ -232,9 +230,23 @@ def caption_groups(words: List[list], t0: float, t1: float, n: int = 4) -> List[
 
 
 # ---------------------------------------------------------------- engagement layer (who / compare / fact / prompts)
-def draw_who(im: Image.Image, text: str, y: int = 60) -> None:
-    """Who this person is, in a few words ("59 · CAN'T RETIRE"): yellow label top-left, black text."""
-    draw_tag(im, text, xy=(60, y), bg=YELLOW, fg=BLACK, size=36)
+def draw_who(im: Image.Image, text: str, y: int = 60, width: int = 560) -> Tuple[int, int]:
+    """Who this person is, in a few words ("59 · CAN'T RETIRE"): yellow label top-left, black text. Never wider than `width`:
+    a long one goes on two lines, then gets smaller."""
+    d, text, width = ImageDraw.Draw(im), text.upper(), max(width, 280)
+    wide = lambda t, s: d.textlength(t, font=font(s)) + 40
+    lines, size, ws = [text], 36, text.split()
+    if wide(text, size) > width and len(ws) > 1:
+        k = min(range(1, len(ws)), key=lambda k: max(wide(" ".join(ws[:k]), size), wide(" ".join(ws[k:]), size)))
+        lines = [" ".join(ws[:k]), " ".join(ws[k:])]
+    while size > 16 and max(wide(t, size) for t in lines) > width:
+        size -= 2
+    box = (60, y, 60 + max(wide(t, size) for t in lines), y + len(lines) * (size + 8) + 18)
+    _shadow(im, box, 10, 10, 120)
+    d.rounded_rectangle(box, 10, fill=YELLOW)
+    for k, t in enumerate(lines):
+        d.text((80, y + 10 + k * (size + 8)), t, font=font(size), fill=BLACK)
+    return int(box[2]), int(box[3])
 
 
 def draw_credit(im: Image.Image, text: str) -> None:

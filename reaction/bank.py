@@ -437,7 +437,7 @@ def process(con, limit: int = 0, log: LogFn = print, cancel=None, ids: Optional[
 
 # ---------------------------------------------------------------- search
 def find(con, query: str, n: int = 20, niche: Optional[str] = None, unused_only: bool = True) -> List[dict]:
-    """Ready clips ranked for a topic: topic match first, then the strength of the best window, then views."""
+    """Ready clips ranked for a topic: topic match first, then the strength of the best window, then comments, then views."""
     want = topics.query_topics(query)
     qwords = [w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2]
     out = []
@@ -455,7 +455,8 @@ def find(con, query: str, n: int = 20, niche: Optional[str] = None, unused_only:
         if match <= 0:
             continue
         views = r["views"] or 0
-        score = match * 2 + (r["peak_score"] or 0) + min(views, 2_000_000) ** 0.25 / 4
+        score = match * 2 + (r["peak_score"] or 0) + min(views, 2_000_000) ** 0.25 / 4 \
+            + min(r["comments"] or 0, 5_000) ** 0.5 / 10
         out.append({"id": r["id"], "score": round(score, 2), "match": round(match, 1), "handle": r["handle"],
                     "url": r["url"], "path": r["path"], "duration": r["duration"], "views": views,
                     "peaks": json.loads(r["peaks"] or "[]"), "niche": r["niche"]})

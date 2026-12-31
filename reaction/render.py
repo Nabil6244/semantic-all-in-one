@@ -4,9 +4,9 @@ Segment kinds (plan["segments"], in order):
     clip     {"path", "start", "end", "words"?, "tag"?, "counter_add"?, "counter_at"?, "stat"?}
     host     {"say", "stat"?: {"value", "caption", "source"}, "flow_clip"?}
     verdict  {"say", "question", "verdict", "good"?: false, "flow_clip"?}
-    chapter  {"n", "of", "title"}
+    chapter  {"n", "of", "title"}: no time of its own, a small label on the segment that follows
 A host / verdict line is spoken by the host's Flow talking clip when "flow_clip" points at one (framed like a clip, its
-own voice), otherwise by the Edge voice over the blurred last frame. The host is never shown as a still.
+own voice), otherwise by the Edge voice over muted footage of the person the line is about, or a soft blurred picture (fresh_footage). The host is never shown as a still.
 
 Each segment is rendered to its own mp4 (same codec settings), joined without re-encoding, then the music bed is laid
 under it, ducked by the speech. Captions, cards, counter and progress bar are one transparent overlay track per segment.
@@ -104,7 +104,7 @@ def pop_events(t0: float, t1: float, draw) -> List[tuple]:
             (t0 + 2 * f, t1, lambda im, lt: draw(im, 1.0))]
 
 
-_CODE_REV = "2026-12-26b"   # bump when a change to the drawing must re-render cached segments
+_CODE_REV = "2026-12-31c"   # bump when a change to the drawing must re-render cached segments
 SWEAR = re.compile(r"^(mother)?(fuck|shit|bullshit|cunt|wank|twat|bollock|piss|bastard)", re.I)
 
 
@@ -248,7 +248,7 @@ def render_segment(seg: Dict, i: int, wd: Path, state: Dict) -> Path:
         fg = None
     a_src = None
     muted_fg = False
-    if not fg and seg.get("_bg_clip") and kind != "chapter":
+    if not fg and seg.get("_bg_clip") and not seg.get("_soft"):
         fg, muted_fg = seg["_bg_clip"][0], True      # never a still: the neighbouring clip keeps playing, muted
 
     # ---- the one card of this segment (stat / fact / compare), shown beside the clip
@@ -315,17 +315,25 @@ def render_segment(seg: Dict, i: int, wd: Path, state: Dict) -> Path:
     words = tidy_words(seg.get("_words") or [], seg.get("fix"))
     beeps = bleeps(seg.get("_words") or [], float(seg["start"]), float(seg["end"])) if kind == "clip" else []
     t0w = float(seg.get("start", 0)) if kind == "clip" else 0.0
-    if not words and kind == "host" and fg and not muted_fg and seg.get("say"):
+    if not words and kind == "host" and (seg.get("_soft") or (fg and not muted_fg)) and seg.get("say"):
         ws = seg["say"].split()
         span = max(0.5, dur - 0.35)
         words = [[w, 0.1 + span * k / len(ws), 0.1 + span * (k + 1) / len(ws)] for k, w in enumerate(ws)]
+    top = 60
+    if seg.get("_part"):
+        n_, of_, title_ = seg["_part"]
+        events += pop_events(0.0, min(dur, 4.0), lambda im, sc: look.draw_part(im, n_, of_, title_))
+        top = look.draw_part(look.blank(), n_, of_, title_) + 20
+        if sfx("chapter"):
+            sfx_at.append((0.0, sfx("chapter")))
     if kind == "clip":
         if seg.get("tag"):
-            tag = seg["tag"]
-            events.append((0, min(dur, 4.5), lambda im, lt: look.draw_tag(im, tag)))
+            tag, ty = seg["tag"], top
+            events.append((0, min(dur, 4.5), lambda im, lt: look.draw_tag(im, tag, xy=(60, ty))))
+            top += 80
         if seg.get("who"):
-            who, wy = seg["who"], (140 if seg.get("tag") else 60)
-            events += pop_events(0.1, min(dur, 4.5), lambda im, sc: look.draw_who(im, who, wy))
+            who, wy, room = seg["who"], top, (box[0] - 90 if fg else 700)       # ends before the phone picture starts
+            events += pop_events(0.1, min(dur, 4.5), lambda im, sc: look.draw_who(im, who, wy, room))
         if seg.get("credit") and seg.get("handle"):
             handle = "@" + str(seg["handle"]).lstrip("@")
             events.append((0, dur, lambda im, lt: look.draw_credit(im, handle)))
@@ -341,17 +349,12 @@ def render_segment(seg: Dict, i: int, wd: Path, state: Dict) -> Path:
         pr = seg.get("prompt") or f"COMMENT BELOW: {q}"
         pt = min(dur - 0.4, vt + 0.8)
         events.append((pt, dur, lambda im, lt: look.draw_prompt(im, pr)))
-    elif kind == "chapter":
-        n, of, title = seg["n"], seg["of"], seg["title"]
-        events += pop_events(0.0, dur, lambda im, sc: look.draw_chapter(im, n, of, title))
-        if sfx("chapter"):
-            sfx_at.append((0.0, sfx("chapter")))
     if kind in ("host", "verdict") and seg.get("subscribe"):
         events += pop_events(0.3, dur, lambda im, sc: look.draw_subscribe(im, sc))
     if kind == "host" and seg.get("prompt"):
         pr = seg["prompt"]
         events.append((0.3, dur, lambda im, lt: look.draw_prompt(im, pr, y=760)))
-    if muted_fg:
+    if muted_fg or (card and not fg):
         words = []                   # narrator over a muted clip: that clip's own captions stay the only text
     if words and kind in ("clip", "host"):
         for a, b, ws in look.caption_groups(words, t0w, t0w + dur):
@@ -458,6 +461,82 @@ def check(plan: Dict) -> List[str]:
     return probs
 
 
+def fold_chapters(plan: Dict) -> None:
+    """A chapter takes no time of its own (a full-screen card is where people leave): it labels the segment after it."""
+    out, part = [], None
+    for s in plan["segments"]:
+        if s["kind"] == "chapter":
+            part = [s["n"], s["of"], s["title"]]
+            continue
+        if part:
+            s["_part"], part = part, None
+        out.append(s)
+    plan["segments"] = out
+
+
+def fresh_footage(segs: List[Dict], log=print) -> None:
+    """What plays, muted, under each line spoken off camera. Three rules:
+    1. the right person: who the line is about ("about": a clip id; "other": a real case of somebody else), else who just spoke;
+    2. nothing that was already shown;
+    3. nothing given away: people's videos carry their own captions, so when this person comes back later, a stretch that says
+       what the video only tells later (two new words in common) is left out.
+    When nothing fits: a soft blurred picture with the narrator's words on it, never somebody else's face."""
+    from reaction.ai import _content
+    clips = [s for s in segs if s["kind"] == "clip"]
+    who = lambda c: c.get("handle") or c.get("clip_id") or c["path"]
+    taken: Dict[str, List[tuple]] = {}
+    for s in segs:
+        if s["kind"] == "clip":
+            taken.setdefault(s["path"], []).append((float(s["start"]), float(s["end"])))
+        elif s.get("bg"):
+            taken.setdefault(s["bg"][0], []).append((float(s["bg"][1]), float(s["bg"][1]) + s["_dur"]))
+    length = {p: probe(p)["dur"] - 0.4 for p in taken}          # the last frames can be an end card
+
+    def spoken(c: Dict, a: float, b: float) -> set:
+        return _content(" ".join(str(w[0]) for w in c.get("_words") or [] if float(w[2]) > a and float(w[1]) < b))
+
+    said = [spoken(s, float(s["start"]), float(s["end"])) if s["kind"] == "clip" else _content(s.get("say") or "") for s in segs]
+
+    def room(c: Dict, need: float, after: float, heard: Optional[set], ahead: set) -> Optional[float]:
+        """The start of a free stretch of this video: one that follows `after` first, else the first of the file.
+        heard: None = this person does not come back, any stretch will do."""
+        t, end, starts = 0.0, length[c["path"]], []
+        for a, b in sorted(taken[c["path"]]) + [(end, end)]:
+            while t + need <= min(a, end):
+                starts.append(t)
+                t += 1.0
+            t = max(t, b)
+        for t in sorted(starts, key=lambda t: (t < after, t)):
+            if heard is None or (c.get("_words") and len((spoken(c, t, t + need) - heard) & ahead) < 2):
+                return t
+        return None
+
+    soft = 0.0                                                  # the blurred picture keeps moving from piece to piece
+    for i, s in enumerate(segs):
+        if s["kind"] == "clip" or (s.get("flow_clip") and Path(s["flow_clip"]).exists()):
+            soft = 0.0
+            continue
+        if s.get("bg"):                                         # the plan names the footage that fits this line: [path, start]
+            s["_bg_clip"] = (s["bg"][0], float(s["bg"][1]))
+            continue
+        before = [x for x in reversed(segs[:i]) if x["kind"] == "clip"]
+        last = (before or clips)[0]
+        about = s.get("about")
+        subject = who(last) if not about and before else next((who(c) for c in clips if about and c.get("clip_id") == about), None)
+        later = any(x["kind"] == "clip" and who(x) == subject for x in segs[i + 1:])
+        need = s["_dur"] + 0.1
+        heard, ahead = set().union(*said[:i]) if later else None, set().union(*said[i + 1:])
+        for c in [x for x in before + clips if subject and who(x) == subject]:
+            t = room(c, need, float(c["end"]) if c is last else 0.0, heard, ahead)
+            if t is not None:
+                s["_bg_clip"] = (c["path"], t)
+                taken[c["path"]].append((t, t + need))
+                break
+        else:
+            s["_bg_clip"], s["_soft"] = (last["path"], soft % max(0.1, length[last["path"]] - need)), True
+            soft += s["_dur"]
+
+
 def prepare(plan: Dict, wd: Path, log=print) -> Dict:
     from reaction import voice as host_voice
     voice = plan.get("voice") or "en-US-AndrewNeural"
@@ -472,36 +551,16 @@ def prepare(plan: Dict, wd: Path, log=print) -> Dict:
             res = list(ex.map(lambda s: _voice(s["say"], wd, voice), todo))
     for s, r in zip(todo, res):
         s["_voice"], s["_words"], s["_dur"] = r["path"], r["words"], r["dur"] + 0.45
-    last_src = None
     for s in segs:
         if s["kind"] == "clip":
             s["_dur"] = float(s["end"]) - float(s["start"])
             if s.get("words") is None and s.get("clip_id"):
                 s["words"] = _clip_words(s["clip_id"])
             s["_words"] = s.get("words") or []
-            last_src = (s["path"], float(s["end"]) - 0.1)
         elif s.get("flow_clip") and Path(s["flow_clip"]).exists():
             full = probe(s["flow_clip"])["dur"]
             s["_dur"] = float(s.get("clip_out", full)) - float(s.get("clip_in", 0))
-        elif s["kind"] == "chapter":
-            s["_dur"] = float(s.get("seconds", 2.4))
-    # backgrounds for card-only segments: the clip before (or, at the start, the clip after)
-    for idx, s in enumerate(segs):
-        if s["kind"] == "clip" or (s.get("flow_clip") and Path(s["flow_clip"]).exists()):
-            continue
-        if s.get("bg"):                       # the plan names the footage that fits this line: [path, start]
-            s["_bg_clip"] = (s["bg"][0], float(s["bg"][1]))
-            continue
-        src = None
-        rng = (list(range(idx + 1, len(segs))) if s["kind"] == "chapter" else list(range(idx - 1, -1, -1))) \
-            + list(range(idx + 1, len(segs)))
-        for j in rng:
-            if segs[j]["kind"] == "clip":
-                a_, b_ = float(segs[j]["start"]), float(segs[j]["end"])
-                # moving footage: the next clip from its start, or the last seconds of the clip before (replayed)
-                src = (segs[j]["path"], a_ if j > idx else max(a_, b_ - 6.0))
-                break
-        s["_bg_clip"] = src or (last_src[0], max(0.0, last_src[1] - 6.0))
+    fresh_footage(segs, log)
     # timeline + counter
     t, total_money, shown = 0.0, 0, False
     for s in segs:
@@ -537,11 +596,13 @@ def render(plan_path: Path, out: Optional[Path] = None, workers: int = 3, log=pr
         raise SystemExit("Plan not ready:\n  " + "\n  ".join(probs))
     wd = Path(plan_path).parent / "work"
     wd.mkdir(exist_ok=True)
+    fold_chapters(plan)
     state = prepare(plan, wd, log)
     log(f"{len(plan['segments'])} segments, {state['total'] / 60:.1f} min")
     segs = plan["segments"]
     (wd / "timeline.json").write_text(json.dumps(
-        [{"t": round(s["_t"], 2), "kind": s["kind"], "title": s.get("title", "")} for s in segs]), encoding="utf-8")
+        [x for s in segs for x in ([{"t": round(s["_t"], 2), "kind": "chapter", "title": s["_part"][2]}] if s.get("_part") else [])
+         + [{"t": round(s["_t"], 2), "kind": s["kind"], "title": ""}]]), encoding="utf-8")
     done = []
 
     def one(a):

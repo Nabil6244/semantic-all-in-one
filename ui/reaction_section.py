@@ -133,7 +133,7 @@ def build(app: Any, parent: Any, *, row: int = 9) -> None:
     app._rx_check_btn = make_button(r, "Check", lambda: _check_ai(app), size="sm", width=80)
     app._rx_check_btn.grid(row=0, column=2)
     app._rx_ai_note = _note(body, "", 1)
-    _label(body, "Facts it may use, each with its source (optional). Numbers that are in no clip and not here are flagged.", 2)
+    _label(body, "Facts and real cases, each with its source: 10 to 15 make the narrator worth hearing. Numbers in no clip and not here are flagged.", 2)
     app._rx_facts_box = _box(app, body, 3, 64)
     ctk.CTkEntry(body, textvariable=v["notes"], height=34, placeholder_text="Optional wish: focus on single parents · end on a hopeful story"
                  ).grid(row=4, column=0, sticky="ew", pady=(8, 0))
@@ -776,7 +776,7 @@ def on_render(app: Any) -> None:
     except Exception as exc:  # noqa: BLE001
         messagebox.showerror("Cannot start", f"The script could not be read ({exc}). Click Generate again.")
         return
-    stop = [p for p in d["problems"] if p["kind"] != "number"]
+    stop = [p for p in d["problems"] if p["kind"] in rn.ai.BLOCKING]
     if stop:
         messagebox.showerror("Not ready to render", "Fix these in Review first:\n\n" + "\n".join(_where(p) + p["text"] for p in stop[:8]))
         return

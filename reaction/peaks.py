@@ -112,5 +112,7 @@ def story_window(words: Sequence[Sequence], min_s: float = STORY_MIN, max_s: flo
         if x["end"] - t0 > max_s and keep and keep[-1]["end"] - t0 >= min_s:
             break
         keep.append(x)
+    while len(keep) > 1 and not keep[-1]["text"].rstrip("\"' ").endswith((".", "?", "!")) and keep[-2]["end"] - t0 >= min_s:
+        keep.pop()                      # never stop in the middle of a sentence
     return {"start": round(max(0.0, t0 - 0.15), 2), "end": round(min(keep[-1]["end"], t0 + max_s + 8) + 0.3, 2),
             "text": " ".join(x["text"] for x in keep)}

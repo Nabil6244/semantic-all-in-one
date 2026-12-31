@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from reaction import ai, bank, render as rr, runner, tools
+from reaction import ai, bank, peaks, render as rr, runner, tools
 
 TALK = "My rent was $900 last year. Now they want $1,250 a month. I have two kids and one job. I do not know what we will do."
 
@@ -85,6 +85,109 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(ai.read_answer(answer("It went from $900 to twelve hundred and fifty dollars."), req)[1], [])
         self.assertEqual(ai.read_answer(answer("Up 37 percent since 2019."), {**req, "facts": "Rents rose 37% since 2019 (Census)"})[1], [])
         self.assertTrue(ai.read_answer(answer(value="$5,000", caption="gone"), req)[1])
+
+    def test_the_ai_sees_views_and_comments(self):
+        con = _bank(self.d)
+        con.execute("UPDATE clips SET views=57200, comments=1597 WHERE id='tiktok_0'")
+        con.commit()
+        req = runner.gather(PARAMS, self.d / "w", log=lambda *_: None)
+        self.assertIn("57,200 views, 1,597 comments", ai.prompt(req))
+
+    def test_a_story_goes_on_later_but_nothing_plays_twice(self):
+        req = self._gather()
+        part = lambda a, b: {"clip": "tiktok_0", "from": a, "to": b}
+        spec, p = ai.read_answer(json.dumps({"segments": [part(1, 2), {"host": "Hold on to that letter."}, part(3, 4), part(2, 3)]}), req)
+        self.assertEqual([next(iter(s)) for s in spec["segments"]], ["clip", "host", "clip"])
+        self.assertIn("already played", p[0]["text"])
+
+    def test_a_clip_ends_on_a_finished_sentence(self):
+        s = [{"text": t, "start": i * 5.0, "end": i * 5.0 + 5} for i, t in enumerate(["I was fired.", "They said I was", "too old.", "And then I"])]
+        self.assertEqual(ai._full_stop(s, 1, 2, 75.0), 3)
+        self.assertEqual(ai._full_stop(s, 1, 4, 75.0), 3)
+        self.assertEqual(ai._full_stop(s, 1, 2, 12.0), 2)       # nothing earlier than the first sentence to fall back on
+        self.assertEqual(peaks.story_window([[w, i * 6.0, i * 6.0 + 5.5] for i, w in enumerate(("One. " * 8 + "and then they").split())])["text"].split()[-1], "One.")
+
+    def test_a_line_that_repeats_the_clip_is_caught(self):
+        clip = "So they lay you off on Friday but tell you we need you to work for the next two weeks."
+        self.assertTrue(ai.recap("Laid off Friday, but asked to work two more weeks.", clip))
+        self.assertFalse(ai.recap("Federal law gives anybody over 40 at least 21 days to read a severance deal.", clip))
+        _, p = ai.read_answer(json.dumps({"segments": [{"clip": "tiktok_0"}, {"host": "Rent was $900 last year, now $1,250, with two kids."}]}), self._gather())
+        self.assertEqual([x["kind"] for x in p], ["story"])
+        self.assertNotIn("story", ai.BLOCKING)
+
+    def test_shape_of_a_long_video(self):
+        req = {"clips": [{"id": h, "handle": h, "caption": "", "sentences": [{"start": 0, "end": 60, "text": "Something."}]} for h in "abc"]}
+        clip = lambda h: {"clip": h, "start": 0, "end": 60}
+        thin = [clip("a"), clip("b"), {"host": "Now think about that."}, clip("c"), clip("a"), clip("b")]
+        text = " ".join(p["text"] for p in ai.story({"segments": thin}, req))
+        self.assertIn("120 seconds of clips", text)
+        self.assertIn("speaks for", text)
+        self.assertNotIn("nobody comes back", text)
+        line = {"host": "Federal records tell another side here. " * 9}
+        self.assertEqual(ai.story({"segments": [clip("a"), line, clip("b"), line, clip("a"), line, clip("c"), line]}, req), [])
+
+    def _under(self, segs, dur):
+        with mock.patch.object(rr, "probe", lambda p: {"dur": dur[p]}):
+            rr.fresh_footage(segs, log=lambda *_: None)
+        return [s for s in segs if s["kind"] == "host"]
+
+    def test_no_footage_is_replayed_under_the_narrator(self):
+        clip = lambda p, a, b: {"kind": "clip", "path": p, "handle": p, "clip_id": p, "start": a, "end": b, "_dur": b - a}
+        say = lambda d, **k: {"kind": "host", "say": "x", "_dur": d, **k}
+        segs = [clip("a", 0, 20), say(5), say(5), clip("b", 10, 30), say(5, about="a"), clip("c", 0, 9), say(5)]
+        got = self._under(segs, {"a": 60.0, "b": 32.0, "c": 9.0})
+        self.assertEqual([s["_bg_clip"] for s in got[:2]], [("a", 20.0), ("a", 25.1)])     # the person who just spoke goes on
+        self.assertEqual((got[2]["_bg_clip"][0], got[2]["_bg_clip"][1] >= 30.2), ("a", True))     # the one the line is about
+        self.assertEqual([bool(s.get("_soft")) for s in got], [False, False, False, True])        # nothing unseen left: blurred
+
+    def test_the_picture_gives_nothing_away_and_shows_no_wrong_face(self):
+        words = lambda text, t0: [[w, t0 + k, t0 + k + 0.9] for k, w in enumerate(text.split())]
+        early = words("hello friends today was quite normal really nothing strange", 0)
+        early += words("they offered money then misled about benefits badly there honestly", 10)      # what the video only tells later
+        early += words("anyway this kitchen looks lovely with fresh yellow paint everywhere", 20)
+        clip = lambda p, a, b, w: {"kind": "clip", "path": p, "handle": "ann" if p != "b" else p, "clip_id": p, "start": a, "end": b, "_dur": b - a, "_words": w}
+        say = lambda **k: {"kind": "host", "say": "x", "_dur": 5, **k}
+        late = clip("a2", 0, 10, words("she was misled about benefits and offered less money overall", 0))
+        segs = [clip("a", 0, 10, early), say(), say(about="other"), clip("b", 0, 10, []), say(), clip("b", 10, 20, []), late, say()]
+        got = self._under(segs, {"a": 32.0, "a2": 20.0, "b": 41.0})
+        self.assertEqual(got[0]["_bg_clip"][0], "a")
+        self.assertGreaterEqual(got[0]["_bg_clip"][1], 15)           # not the seconds that say it
+        self.assertTrue(got[1]["_soft"])                             # a court case: nobody's face
+        self.assertTrue(got[2]["_soft"])                             # they come back and we do not know what is said there
+        self.assertEqual((got[3]["_bg_clip"], got[3].get("_soft")), (("a2", 10.0), None))     # her story is over: free to show
+
+    def test_thumbnail_wants_a_clear_face(self):
+        from reaction import thumb
+        size, face = (1080, 1920), {"x": 0.3, "y": 0.5, "w": 0.4, "h": 0.22, "quality": 0.5}
+        s, box = thumb._score(size, {"faces": [face], "texts": []}, 580)
+        self.assertGreater(s, 0.4)                                   # not hidden by a label or the headline
+        self.assertLess(thumb._score(size, {"faces": [face], "texts": [[0.3, 0.55, 0.4, 0.05]]}, 580)[0], s - 0.3)      # text on the face
+        self.assertLess(thumb._score(size, {"faces": [{**face, "y": 0.0}]}, 580)[0], s)          # chin under the headline
+        self.assertIsNone(thumb._score(size, {}, 580)[1])
+
+    def test_mac_vision_reads_a_picture(self):
+        from PIL import Image
+        from podcast_cut import vision_faces
+        if not vision_faces.available():
+            self.skipTest("macOS only")
+        Image.new("RGB", (320, 320), "grey").save(self.d / "p.jpg")
+        self.assertEqual(vision_faces.analyse([self.d / "p.jpg"])[str(self.d / "p.jpg")]["faces"], [])      # {} = it did not run
+
+    def test_who_a_line_is_about(self):
+        stat = {"value": "7 days", "caption": "to take it back", "source": "29 CFR"}
+        spec, _ = ai.read_answer(json.dumps({"segments": [{"clip": "tiktok_0"}, {"host": "One.", "about": "tiktok_1"}, {"host": "Two.", "stat": stat},
+                                                          {"host": "Three.", "about": "nobody I know"}, {"host": "Four.", "about": "other"}]}), self._gather())
+        self.assertEqual([s.get("about") for s in spec["segments"][1:]], ["tiktok_1", None, None, "other"])
+
+    def test_a_long_label_stays_off_the_picture(self):
+        for text in ("60", "55, more than 20 years at one company", "Occupational therapist, laid off for the first time in 35 years"):
+            self.assertLessEqual(rr.look.draw_who(rr.look.blank(), text, 60, 588)[0], 648)
+
+    def test_a_chapter_is_a_label_not_a_pause(self):
+        plan = {"segments": [{"kind": "chapter", "n": 1, "of": 2, "title": "THE LETTER"}, {"kind": "clip"}, {"kind": "host"}]}
+        rr.fold_chapters(plan)
+        self.assertEqual([s["kind"] for s in plan["segments"]], ["clip", "host"])
+        self.assertEqual(plan["segments"][0]["_part"], [1, 2, "THE LETTER"])
 
     def test_unusable_answers(self):
         req = self._gather()

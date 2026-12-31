@@ -118,7 +118,10 @@ def card(title, text, color, width=520, big=False):
     d.rounded_rectangle((0, 0, width - 1, h - 1), 26, fill=(16, 18, 24, 240), outline=color, width=5)
     d.rounded_rectangle((0, 0, width - 1, 76), 26, fill=color)
     d.rectangle((0, 50, width - 1, 76), fill=color)
-    d.text((30, 38), title.upper(), font=look.font(44), fill=INK if color == Y else WHITE, anchor="lm")
+    ts = 44
+    while d.textlength(title.upper(), font=look.font(ts)) > width - 50 and ts > 24:
+        ts -= 2
+    d.text((28, 38), title.upper(), font=look.font(ts), fill=INK if color == Y else WHITE, anchor="lm")
     for i, ln in enumerate(lines):
         x = 30
         for w in ln.split():
@@ -277,7 +280,7 @@ def build(data, wd, base):
             fines += it["fine"]
 
         cw_, ch_, _, _ = probe(clip)
-        wide = cw_ > ch_
+        wide = cw_ >= ch_ * 0.9
         sx = 185 if wide else 330                      # side-card centre from the edge
         sw_card = 340 if wide else 520
 
@@ -327,7 +330,7 @@ def build(data, wd, base):
             if it.get("owner_says"):
                 ev += pop(dur * 0.28, dur, card(it.get("green_title", "Homeowner says"), it["owner_says"], G, sw_card), W - sx, 330)
             if it.get("happened"):
-                ev += pop(dur * 0.55, dur, card("What happened", it["happened"], Y, sw_card), sx, 690)
+                ev += pop(dur * 0.55, dur, card("What happened", it["happened"], Y, sw_card), sx, 760 if wide else 690)
             if it.get("stamp"):
                 ev += pop(dur * 0.75, dur, fit(stamp(it["stamp"])), W - sx, 700)
             return ev

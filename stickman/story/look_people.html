@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><body style="margin:0"><script type=module>
+import * as C from '/stickman/story/cast.js';
+const v=document.createElement('canvas');v.width=1920;v.height=1080;v.style.display='block';document.body.appendChild(v);const c=v.getContext('2d');C.use(c);
+window.renderAt=(t)=>{c.setTransform(1,0,0,1,0,0);c.fillStyle='#e8c98e';c.fillRect(0,0,1920,1080);
+ const row=(id,y,a)=>a.forEach((o,i)=>C.at(170+i*262,y,.78,()=>C.person(id,o)));
+ row('you',520,[{feel:'calm'},{yaw:.6,feel:'smug',r:[150,-40,'open']},{yaw:1.4,legs:'walk',t:.3},{yaw:3.14},{yaw:-.6,feel:'shock',l:[-120,-130,'open'],r:[120,-130,'open'],near:'both'},{feel:'laugh',l:[-70,30,'flat'],r:[70,30,'flat'],near:'both'},{yaw:.3,feel:'scared',r:[170,-90,'point']}]);
+ row('grandpa',1050,[{feel:'calm'},{yaw:.6,feel:'plan',r:[150,-40,'grip']},{yaw:1.4,legs:'walk',t:.3},{yaw:3.14},{yaw:-.6,feel:'shock',l:[-120,-130,'open'],r:[120,-130,'open'],near:'both'},{feel:'laugh',l:[-70,30,'flat'],r:[70,30,'flat'],near:'both'},{yaw:.3,feel:'happy',talk:.7,r:[170,-90,'point']}]);};
+</script>

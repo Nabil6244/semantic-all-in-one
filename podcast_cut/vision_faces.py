@@ -1,6 +1,7 @@
 """macOS Vision for thumbnails: faces (box + a feature print of the face crop) and how much of the frame is text.
 
-analyse(paths) -> {path: {"faces": [{"x","y","w","h","print":[floats]}], "text": covered fraction}}
+analyse(paths) -> {path: {"faces": [{"x","y","w","h","print":[floats]}], "text": covered fraction, "texts": [[x, y, w, h]]}}
+A face also has "quality" (0-1: sharp, eyes open, facing us) when Vision can tell.
 Empty dict when Vision is not available (Windows, Linux, no pyobjc-framework-Vision).
 Boxes are normalised 0-1 with the origin at the bottom left, as Vision gives them.
 """
@@ -29,7 +30,7 @@ def _print(cg) -> List[float]:
     import Vision
     import numpy as np
     req = Vision.VNGenerateImageFeaturePrintRequest.alloc().init()
-    h = Vision.VNImageRequestHandler.alloc().initWithCGImage_options_(cg, {})
+    h = Vision.VNImageRequestHandler.alloc().initWithCGImage_options_(cg, None)
     ok, _ = h.performRequests_error_([req], None)
     res = req.results() if ok else None
     if not res:
@@ -54,16 +55,22 @@ def analyse(paths: Sequence) -> Dict[str, Dict]:
             faces_r = Vision.VNDetectFaceRectanglesRequest.alloc().init()
             text_r = Vision.VNRecognizeTextRequest.alloc().init()
             text_r.setRecognitionLevel_(Vision.VNRequestTextRecognitionLevelFast)
-            h = Vision.VNImageRequestHandler.alloc().initWithCGImage_options_(cg, {})
+            h = Vision.VNImageRequestHandler.alloc().initWithCGImage_options_(cg, None)
             h.performRequests_error_([faces_r, text_r], None)
-            text = 0.0
+            text, texts = 0.0, []
             for t in text_r.results() or []:
                 c = t.topCandidates_(1)
                 if c and len(str(c[0].string()).strip()) >= 3:
                     b = t.boundingBox()
                     text += b.size.width * b.size.height
+                    texts.append([b.origin.x, b.origin.y, b.size.width, b.size.height])
             W, H = Quartz.CGImageGetWidth(cg), Quartz.CGImageGetHeight(cg)
-            faces = []
+            faces, good = [], {}
+            if faces_r.results():
+                q = Vision.VNDetectFaceCaptureQualityRequest.alloc().init()
+                q.setInputFaceObservations_(faces_r.results())
+                if h.performRequests_error_([q], None)[0]:
+                    good = {str(f.uuid()): float(f.faceCaptureQuality() or 0) for f in q.results() or []}
             for f in faces_r.results() or []:
                 b = f.boundingBox()
                 x, y, w, hh = b.origin.x, b.origin.y, b.size.width, b.size.height
@@ -73,8 +80,8 @@ def analyse(paths: Sequence) -> Dict[str, Dict]:
                 rect = Quartz.CGRectMake(rx, ry, min(W - rx, w * 1.3 * W), min(H - ry, hh * 1.3 * H))
                 crop = Quartz.CGImageCreateWithImageInRect(cg, rect)
                 fp = _print(crop) if crop is not None and rect.size.width > 24 else []
-                faces.append({"x": x, "y": y, "w": w, "h": hh, "print": fp})
-            out[p] = {"faces": faces, "text": text}
+                faces.append({"x": x, "y": y, "w": w, "h": hh, "print": fp, "quality": good.get(str(f.uuid()))})
+            out[p] = {"faces": faces, "text": text, "texts": texts}
         except Exception:  # noqa: BLE001 - one bad frame never stops the thumbnail
             continue
     return out

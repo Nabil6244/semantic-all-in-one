@@ -72,7 +72,7 @@ def _clip(r) -> Optional[Dict]:
     if not sents or not Path(r["path"] or "").is_file():
         return None
     return {"id": r["id"], "handle": r["handle"] or "unknown", "url": r["url"], "path": r["path"], "caption": r["caption"] or "",
-            "duration": float(r["duration"] or 0), "sentences": sents}
+            "views": int(r["views"] or 0), "comments": int(r["comments"] or 0), "duration": float(r["duration"] or 0), "sentences": sents}
 
 
 def _rows(con, ids: List[str]) -> List:
@@ -166,6 +166,8 @@ def gather(params: Dict, folder: Path, log: Log = print, progress=lambda f, m=""
     (folder / "prompt.txt").write_text(ai.prompt(req), encoding="utf-8")
     progress(0.65, f"{len(clips)} clips ready")
     log(f"{len(clips)} clips to choose from (about {talk:.0f} minutes of talk)")
+    if not req["facts"].strip():
+        log("No facts were given: the narrator can then only repeat the clips. Add 10 to 15 sourced facts and real cases first.")
     return req
 
 
@@ -189,7 +191,7 @@ def _short(spec: Dict, req: Dict) -> str:
 def summary(spec: Dict) -> Dict:
     clips = [s for s in spec["segments"] if "clip" in s]
     words = sum(len(str(s.get("host", s.get("say", ""))).split()) for s in spec["segments"])
-    secs = sum(s["end"] - s["start"] for s in clips) + words / 2.6 + 2.4 * sum(1 for s in spec["segments"] if "chapter" in s)
+    secs = sum(s["end"] - s["start"] for s in clips) + words / 2.6
     return {"title": spec.get("title", ""), "clips": len(clips), "chapters": sum(1 for s in spec["segments"] if "chapter" in s), "seconds": secs}
 
 
@@ -263,7 +265,7 @@ def _short_lines(plan: Dict, top: int = 24) -> None:
 def build(folder: Path, log: Log = print, cancel=_NO) -> Path:
     folder = Path(folder)
     d = load(folder)
-    stop = [p for p in d["problems"] if p["kind"] != "number"]
+    stop = [p for p in d["problems"] if p["kind"] in ai.BLOCKING]
     if stop:
         raise RuntimeError("Not ready to render: " + "; ".join(f"line {p['at'] + 1 if p['at'] is not None else '-'}: {p['text']}" for p in stop[:4]))
     params = d["req"]["params"]
@@ -323,11 +325,15 @@ def thumbnail(d: Dict, out: Path) -> Optional[Path]:
     ids = list(dict.fromkeys([i for i in th.get("faces") or [] if i in first] + list(first)))[:3]
     if any(i not in clips for i in ids):
         return None
+    # where the clearest moment of each person is looked for: the longest part of theirs that the video shows
+    long = {i: max(((s["start"], s["end"]) for s in spec["segments"] if s.get("clip") == i), key=lambda p: p[1] - p[0]) for i in ids}
+    spans = [long[i] for i in ids]
     at, named = [first[i] for i in ids], len([i for i in dict.fromkeys(th.get("faces") or []) if i in first])
     for s in [s for s in spec["segments"] if "clip" in s and not s.get("cold")] * 3:      # fewer than 3 people: other moments of them
         if len(ids) < 3:
             ids.append(s["clip"])
             at.append(s["start"] + (s["end"] - s["start"]) * (0.4 + 0.2 * len(ids)) * 0.9)
+            spans.append((max(s["start"], at[-1] - 1.5), min(s["end"], at[-1] + 1.5)))
     if len(ids) < 3:
         return None
     labels = th.get("labels") or []
@@ -341,7 +347,8 @@ def thumbnail(d: Dict, out: Path) -> Optional[Path]:
     if not head[0].endswith(" "):
         head = [head[0] + " ", head[1]]
     # a phone video: the face is in the upper middle
-    return thumb.make({"faces": [{"path": clips[i]["path"], "t": t, "box": [0.2, 0.14, 0.8, 0.5]} for i, t in zip(ids, at)],
+    return thumb.make({"faces": [{"path": clips[i]["path"], "t": t, "box": [0.2, 0.14, 0.8, 0.5], "span": list(sp)}
+                                 for i, t, sp in zip(ids, at, spans)],
                        "labels": labels, "headline": head}, Path(out))
 
 

@@ -42,15 +42,26 @@ Run it in the background; it can take many minutes, longer while other videos re
 
     PY -m reaction.runner "<same topic>" --region <r> --category "<c>" --source auto --minutes <m> --folder out/reaction/<slug> --only gather
 
-This writes `prompt.txt` (the rules and every clip, sentence by sentence) and `request.json`. If too few clips fit, it collects more first,
-so the one-collection rule applies here too. Outside facts go in a text file, each with its source: `--facts facts.txt`.
+This writes `prompt.txt` (the rules and every clip, sentence by sentence, with its views and comments) and `request.json`. If too few clips fit, it collects more first,
+so the one-collection rule applies here too.
+
+**Facts first: no facts, no script.** Before this step collect 10 to 15 facts in `out/reaction/<slug>/facts.txt` and pass `--facts` with it.
+At least 4 of them are real cases told as a tiny story (who, what they did, what it cost them), the rest are rules viewers can use and
+fresh official numbers. Open the source page itself for each (EEOC, HUD, BLS, court news, GOV.UK), write its name and date after the
+fact, and say "a settlement" when no court decided. Without them the narrator can only repeat the clips, and that is why people leave.
 
 ## 3. Write the script
 
 Read ALL of `prompt.txt` and follow its rules. Write the JSON reply to `out/reaction/<slug>/answer.txt`. Besides those rules:
 - Leave out clips that only touch the topic (a Christmas dinner, a food bank vlog) even though they are in the list.
-- Each chapter goes from its weakest clip to its strongest. Open with the hottest single sentences.
-- The narrator adds something: what connects two stories, what changed, the next question. No sums or estimates of your own. Never repeat what the clip just said.
+- The best full story comes first, right after the opening; the second best in the last fifth. Choose by story, then comments, then views.
+- Keep the payoff of every story inside the cut. Split one or two strong stories: stop at the tense moment, come back later.
+- The narrator is about a quarter of the video (10 to 30 seconds at a time) and never recaps: a fact, a real case, what happened next, the
+  other side. No sums or estimates of your own. Take a position where the facts support one.
+- Every host line has "about": the clip id of the person it talks about, or "other" (the story of somebody not in the clips, like a court case; put it in a line of its own). It decides whose
+  picture is on screen; without a safe one the renderer shows a soft blurred picture with the narrator's words.
+- One real disagreement: two clips that see it differently, the fact that tests both, then a yes/no question in the middle of the video.
+- CHECK lines of kind "story" are about people leaving (a recap, a long stretch without the narrator, nobody who returns): fix them too.
 - Every number must be said in a clip or be in the facts. Whisper mishears prices: leave out a number that looks odd.
 - Two videos planned at the same time must not share clips (clips are only marked as used after a render).
 
