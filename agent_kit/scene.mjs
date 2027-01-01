@@ -46,11 +46,15 @@ function serve(sceneDir) {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file;
     if (ALIAS[p]) file = ALIAS[p];
-    else if (p.startsWith('/@fs/')) file = p.slice(4);
+    else if (p === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+    else if (p.startsWith('/@fs')) {          // /@fs/Users/x (Mac), /@fs/C:/x or /@fsC:/x (Windows drive paths)
+      file = p.slice(4);
+      if (/^\/?[A-Za-z]:[\\/]/.test(file)) file = file.replace(/^\//, '');
+    }
     else if (p.startsWith('/@scene/')) file = path.join(sceneDir, p.slice(8));
     else file = path.join(REPO, p);
     fs.readFile(file, (err, buf) => {
-      if (err) { res.writeHead(404); res.end('not found: ' + p); return; }
+      if (err) { process.stderr.write('scene 404: ' + p + '\n'); res.writeHead(404); res.end('not found: ' + p); return; }
       let type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
       if (/^text\/|javascript|json/.test(type)) type += '; charset=utf-8';     // "·", "–" and non-English text stay right
       res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
@@ -112,7 +116,7 @@ async function main() {
   const html = path.resolve(a.html);
   if (!fs.existsSync(html)) throw new Error('no scene file: ' + html);
   const srv = await serve(path.dirname(html));
-  const url = `http://127.0.0.1:${srv.address().port}/@fs${html}`;
+  const url = `http://127.0.0.1:${srv.address().port}/@fs/${html.replace(/\\/g, '/').replace(/^\//, '')}`;
   const { chromium } = createRequire(path.join(FLOW, 'package.json'))('playwright');
   const launch = () => launchChromium(chromium, { headless: true, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal',
     '--hide-scrollbars', '--autoplay-policy=no-user-gesture-required'] }, { flowDir: FLOW, emit });

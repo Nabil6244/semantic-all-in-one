@@ -318,7 +318,7 @@ def _loudness(files: list) -> float:
     """Integrated loudness of several takes together (LUFS)."""
     args = [x for f in files for x in ("-i", str(f))]
     r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *args, "-filter_complex", "".join(f"[{i}:a]aresample=48000,aformat=channel_layouts=mono[a{i}];" for i in range(len(files)))
-                        + "".join(f"[a{i}]" for i in range(len(files))) + f"concat=n={len(files)}:v=0:a=1,ebur128[o]", "-map", "[o]", "-f", "null", "-"], capture_output=True, text=True)
+                        + "".join(f"[a{i}]" for i in range(len(files))) + f"concat=n={len(files)}:v=0:a=1,ebur128[o]", "-map", "[o]", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
     return float(m[-1]) if m else -20.0
 
@@ -378,7 +378,7 @@ def make(tagged: Path, project: Path, narrator_voice: str = VOICES["andrew"], lo
             f"concat=n={len(takes)}:v=0:a=1,highpass=f=70,equalizer=f=280:t=q:w=1:g=-1.5,equalizer=f=4200:t=q:w=1:g=1.5,"
             "acompressor=threshold=-24dB:ratio=3:attack=5:release=120:knee=6:makeup=2,alimiter=limit=0.5:level=0:attack=3:release=60[o]")
         r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args, "-filter_complex", graph,
-                            "-map", "[o]", "-c:a", "libmp3lame", "-b:a", "320k", str(out)], capture_output=True, text=True)
+                            "-map", "[o]", "-c:a", "libmp3lame", "-b:a", "320k", str(out)], capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode or not out.exists():
             raise RuntimeError("joining the voices failed: " + r.stderr[-400:])
     return out

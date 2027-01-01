@@ -63,6 +63,20 @@ def command(script, args: Sequence = ()) -> list:
     return [sys.executable, str(script), *map(str, args)]
 
 
+def _bundled_bin_on_path() -> None:
+    """The app's own node / ffmpeg (its bin folder) first on PATH, as the window's start does: a headless run
+    (AI Director, You Story) calls bare "node" and "ffmpeg", which a PC without Node.js would not find."""
+    roots = [Path(getattr(sys, "_MEIPASS", "")) if getattr(sys, "_MEIPASS", "") else None, Path(sys.executable).resolve().parent]
+    dirs = []
+    for root in filter(None, roots):
+        for d in (root / "bin", root, root.parent / "Resources" / "bin", root.parent / "Frameworks" / "bin"):
+            if any((d / n).is_file() for n in ("node.exe", "node", "ffmpeg.exe", "ffmpeg")) and str(d) not in dirs:
+                dirs.append(str(d))
+    if dirs:
+        old = os.environ.get("PATH", "")
+        os.environ["PATH"] = os.pathsep.join([*dirs, *([old] if old else [])])
+
+
 def dispatch(argv=None) -> bool:
     """Called first thing by the app's entry: `<app> --run-script <file.py> args...` runs that script as __main__ in this
     process and exits, without opening the app's window. Returns False when this is a normal start."""
@@ -81,6 +95,7 @@ def dispatch(argv=None) -> bool:
             sys.stdin = io.TextIOWrapper(io.FileIO(0, "r", closefd=False))
         except Exception:   # noqa: BLE001
             sys.stdin = open(os.devnull)
+    _bundled_bin_on_path()
     sys.argv = [str(script), *argv[3:]]
     sys.path.insert(0, str(script.parent))
     code = 0
@@ -88,5 +103,10 @@ def dispatch(argv=None) -> bool:
         runpy.run_path(str(script), run_name="__main__")
     except SystemExit as e:
         code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
+    except Exception:   # noqa: BLE001  a headless run writes its error to the log and ends, never a popup that waits for a click
+        import traceback
+        traceback.print_exc()
+        sys.stderr.flush()
+        code = 1
     sys.stdout.flush()
     raise SystemExit(code)

@@ -459,6 +459,14 @@ async function runUiGeneration(page, prompt, opts = {}) {
           await modeBtn.click();
         }
         diag.modeSelected = opts.mode;
+        // One picture per prompt: Flow's panel can default to x2 outputs, which painted every scene twice (owner 2027-01-01).
+        if (opts.mode === "image") {
+          const one = page.locator('button[role="radio"]').filter({ hasText: /^\s*x1\s*$/ }).first();
+          if (await one.isVisible().catch(() => false)) {
+            if ((await one.getAttribute("aria-checked").catch(() => null)) !== "true") await one.click().catch(() => {});
+            diag.outputs = "x1";
+          } else diag.outputs = "x1_not_found";
+        }
 
         if (!panelAlreadyOpen) {
           await page.keyboard.press("Escape");

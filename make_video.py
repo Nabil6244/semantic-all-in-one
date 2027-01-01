@@ -79,6 +79,7 @@ VOICE_EXT = (".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg")
 
 def find_app(explicit: str = "") -> list:
     """The command that starts the app: [python, app.py] for a development folder, else the installed executable."""
+    explicit = explicit or os.environ.get("SYT_APP", "")       # an app installed somewhere else, e.g. G:\\...\\Semantic YT Studio.exe
     if explicit:
         p = Path(explicit).expanduser()
         if p.suffix == ".app" and p.is_dir():

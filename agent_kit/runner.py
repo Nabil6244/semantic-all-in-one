@@ -116,7 +116,7 @@ def open_setup_terminal(agent: str) -> str:
                      "fi\n"
                      f"{cmd}\n", encoding="utf-8")
         f.chmod(0o755)
-        r = subprocess.run(["open", "-a", "Terminal", str(f)], capture_output=True, text=True)
+        r = subprocess.run(["open", "-a", "Terminal", str(f)], capture_output=True, text=True, encoding="utf-8", errors="replace")
         if r.returncode != 0:
             raise RuntimeError(f"could not open Terminal ({(r.stderr or r.stdout).strip()}). Open Terminal and run:  {cmd}")
     elif sys.platform == "win32":
@@ -157,7 +157,7 @@ def check_ready(agent: str, timeout: float = 120) -> tuple:
     if not exe:
         return False, "not installed yet: click Set up / sign in"
     try:
-        r = subprocess.run([exe, "-p", "Reply with the single word READY."], capture_output=True, text=True, timeout=timeout,
+        r = subprocess.run([exe, "-p", "Reply with the single word READY."], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
                            stdin=subprocess.DEVNULL, cwd=str(Path.home()))
     except subprocess.TimeoutExpired:
         return False, "no answer in time: click Set up / sign in and finish signing in"
@@ -404,7 +404,7 @@ def _agy_model(exe: str, tier: str) -> str:
     if tier not in ("fast", "best"):
         return tier
     try:
-        out = subprocess.run([exe, "models"], capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL).stdout
+        out = subprocess.run([exe, "models"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, stdin=subprocess.DEVNULL).stdout
     except (OSError, subprocess.TimeoutExpired):
         return ""
     slugs = [l.split()[0] for l in out.splitlines() if l.strip().startswith("gemini-")]

@@ -739,7 +739,9 @@ APP_VERSION = _version_ns["APP_VERSION"]
 exe = EXE(
     pyz,
     a.scripts,
-    [],
+    # Python UTF-8 mode in the built app: on a Chinese / other-locale Windows (GBK etc.) every open() and tool output
+    # would otherwise be read in that locale and break (Flow painting failed with "'gbk' codec can't decode").
+    [("X utf8_mode=1", None, "OPTION")],
     exclude_binaries=True,
     name=APP_NAME,
     debug=False,

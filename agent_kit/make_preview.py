@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 
 def _dur(video: Path) -> float:
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(video)],
-                         capture_output=True, text=True, check=True).stdout
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", check=True).stdout
     return float(out.strip())
 
 

@@ -60,7 +60,10 @@ function makeLocator({ selector, hasText, state }) {
     },
     waitFor: async () => {},
     click: async () => {
-      if (selector === 'button[role="radio"]') state.modeClicked = hasText;
+      if (selector === 'button[role="radio"]') {
+        if (hasText instanceof RegExp && hasText.test("x1")) state.outputsClicked = "x1";   // one picture per prompt
+        else state.modeClicked = hasText;
+      }
       if (selector === 'button[aria-label="Start generation"]') state.generateClicked = true;
     },
     getAttribute: async (name) => {
@@ -169,6 +172,7 @@ test("generateOneImageViaUI still works (regression) after the video path was ad
   const result = await generateOneImageViaUI(page, PROJECT_ID, PROMPT, { outputDir }, 0);
 
   assert.equal(state.modeClicked, "Image");
+  assert.equal(state.outputsClicked, "x1");   // Flow's x2 default painted every scene twice
   assert.equal(result.mediaId, "img-xyz-789");
   assert.ok(result.fifeUrl.includes("flow-content.google/image/"));
 });

@@ -38,7 +38,7 @@ def _project(project: str) -> Path:
 
 
 def _run(cmd: list, timeout: int = 3600) -> str:
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     if r.returncode != 0:
         raise RuntimeError(f"{Path(cmd[0]).name} failed: " + (r.stderr or r.stdout).strip()[-800:])
     return r.stdout
@@ -64,7 +64,7 @@ def _settings() -> dict:
 def _mix_loudness(cmd: list, filters: list, mix: list, end: float) -> float | None:
     """Loudness (LUFS) of the finished mix before its level is set; None when it cannot be measured."""
     graph = ";".join(filters + [f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0:duration=longest,ebur128[a]"])
-    r = subprocess.run([*cmd, "-nostats", "-filter_complex", graph, "-map", "[a]", "-t", f"{end:.3f}", "-f", "null", "-"], capture_output=True, text=True)
+    r = subprocess.run([*cmd, "-nostats", "-filter_complex", graph, "-map", "[a]", "-t", f"{end:.3f}", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     m = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
     return float(m[-1]) if r.returncode == 0 and m and float(m[-1]) > -60 else None
 
@@ -486,7 +486,7 @@ def scene(project: str, name: str, duration: float, html: str = "", media: str =
         hp = _page(hp, P)
         r = subprocess.run(["node", str(HERE / "scene.mjs"), "--html", str(hp), "--out", str(out), "--duration", f"{dur:.3f}",
                             "--fps", str(FPS), "--w", str(W), "--h", str(H), "--workers", str(workers), *_scene_words(P, name, at, dur)],
-                           capture_output=True, text=True, timeout=3600)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3600)
         events = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
         last = events[-1] if events else {"event": "error", "message": r.stderr[-600:]}
         if last.get("event") != "done":
@@ -547,7 +547,7 @@ def scene(project: str, name: str, duration: float, html: str = "", media: str =
         r = subprocess.run(["node", str(HERE / "scene.mjs"), "--html", str(hp), "--over", str(base), "--out", str(out),
                             "--duration", f"{dur:.3f}", "--fps", str(FPS), "--w", str(W), "--h", str(H), "--workers", str(workers),
                             *_scene_words(P, name, at, dur)],
-                           capture_output=True, text=True, timeout=3600)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3600)
         events = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
         if not events or events[-1].get("event") != "done":
             raise RuntimeError((events[-1] if events else {}).get("message") or r.stderr[-600:])
@@ -1228,7 +1228,7 @@ def news(project: str, query: str, line: str = "", count: int = 2, seconds: floa
     The news audio is not used (the narrator speaks over it)."""
     P = _project(project)
     ytdlp = _ytdlp_cmd()
-    r = subprocess.run([*ytdlp, "--flat-playlist", "-J", "--no-warnings", f"ytsearch25:{query}"], capture_output=True, text=True, timeout=180)
+    r = subprocess.run([*ytdlp, "--flat-playlist", "-J", "--no-warnings", f"ytsearch25:{query}"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
     try:
         entries = json.loads(r.stdout or "{}").get("entries") or []
     except ValueError:
@@ -1253,7 +1253,7 @@ def news(project: str, query: str, line: str = "", count: int = 2, seconds: floa
         vid = e["id"]
         url = f"https://www.youtube.com/watch?v={vid}"
         meta = subprocess.run([*ytdlp, "-J", "--no-simulate", "--no-warnings", "--skip-download", "--write-auto-subs", "--write-subs", "--sub-langs", "en.*",
-                               "--sub-format", "vtt", "-o", str(tmp / vid), url], capture_output=True, text=True, timeout=180)
+                               "--sub-format", "vtt", "-o", str(tmp / vid), url], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
         try:
             info = json.loads(meta.stdout or "{}") or {}
         except ValueError:
@@ -1283,7 +1283,7 @@ def news(project: str, query: str, line: str = "", count: int = 2, seconds: floa
         if not dst.exists():
             subprocess.run([*ytdlp, "--no-warnings", "-q", "-f", "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080]/b",
                             "--download-sections", f"*{start:.1f}-{start + seconds:.1f}", "--force-keyframes-at-cuts",
-                            "--merge-output-format", "mp4", "-o", str(dst), url], capture_output=True, text=True, timeout=600)
+                            "--merge-output-format", "mp4", "-o", str(dst), url], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         if not dst.exists() or _probe(dst) < min(2.0, seconds * 0.5):
             dst.unlink(missing_ok=True)
             continue
@@ -1949,7 +1949,7 @@ def look(path: str, frames: int = 8, times: str = "", at: float | None = None, d
         extra = _scene_words(p.parent.parent, p.stem, at, duration) if p.parent.name == "scenes" else []
         page = _page(p)
         r = subprocess.run(["node", str(HERE / "scene.mjs"), "--html", str(page), "--stills", ts, "--outdir", str(outdir),
-                            "--w", str(W), "--h", str(H), *(["--check", f"{duration:.2f}"] if check else []), *extra], capture_output=True, text=True, timeout=600)
+                            "--w", str(W), "--h", str(H), *(["--check", f"{duration:.2f}"] if check else []), *extra], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
         ev = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
         if not ev or ev[-1].get("event") != "done":
             raise RuntimeError((ev[-1] if ev else {}).get("message") or r.stderr[-600:])
@@ -2155,7 +2155,7 @@ def _aac() -> str:
     """Apple's AAC encoder where ffmpeg has it: ffmpeg's own one left single-sample clicks up to +2.6 dB over the limiter (2026-12-26)."""
     if sys.platform != "darwin":
         return "aac"
-    got = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True).stdout
+    got = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
     return "aac_at" if " aac_at " in got else "aac"
 
 

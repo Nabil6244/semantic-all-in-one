@@ -64,7 +64,7 @@ def thumbnail(project: str, picture: str, lead: str, shock: str, tag: str = "", 
                              "mark": "" if real_photo else '<div class="il">ILLUSTRATION</div>'}, encoding="utf-8")
     tmp = Y / f".still_{name}"
     r = subprocess.run(["node", str(HERE / "scene.mjs"), "--html", str(page), "--stills", "0", "--outdir", str(tmp), "--w", "1280", "--h", "720"],
-                       capture_output=True, text=True, timeout=180)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
     ev = [json.loads(l) for l in r.stdout.splitlines() if l.startswith("{")]
     if not ev or ev[-1].get("event") != "done" or ev[-1].get("errors"):
         raise RuntimeError(str((ev[-1] if ev else {}).get("message") or (ev[-1] if ev else {}).get("errors") or r.stderr[-500:]))

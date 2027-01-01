@@ -137,13 +137,28 @@ def steady_twins(art: dict, cast_dir: Path, who: str, neck: float = 0) -> None:
         art[name] = {**base, "src": talk["src"], "v": hashlib.md5(px.tobytes()).hexdigest()[:8]}
 
 
+def _flow_mode() -> str:
+    """Settings -> Flow, as the app picks it: agent (default on: many pictures per request) > ui > rpc. FLOW_PAINT_MODE wins."""
+    import json
+    import os
+    import sys
+    if os.environ.get("FLOW_PAINT_MODE") in ("agent", "ui", "rpc"):
+        return os.environ["FLOW_PAINT_MODE"]
+    f = Path.home() / ".videogen" / "settings.json" if getattr(sys, "frozen", False) else REPO / "settings.json"
+    try:
+        s = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
+    except (OSError, ValueError):
+        s = {}
+    return "agent" if s.get("flow_agent_images", True) else ("ui" if s.get("flow_ui_mode", True) else "rpc")
+
+
 def _run_flow(jf: Path, sheets: Path, log) -> int:
     """Send one job. Uses the running Flow engine, or starts one and stops only that one."""
     import os
     import time
 
     from toontales import runner as tt
-    env, started = {**os.environ, "FLOW_ALLOW_REAL_CREDITS": "1"}, None
+    env, started = {**os.environ, "FLOW_ALLOW_REAL_CREDITS": "1", "FLOW_PAINT_MODE": _flow_mode()}, None
     if not tt._flow_up():
         log("starting the Flow engine")
         started = subprocess.Popen(["node", "server.js"], cwd=str(tt.FLOW), stdout=open(sheets / "engine.log", "ab"), stderr=subprocess.STDOUT,
@@ -154,7 +169,7 @@ def _run_flow(jf: Path, sheets: Path, log) -> int:
             time.sleep(1)
     try:
         proc = subprocess.Popen(["node", str(HERE / "paint_sheets.mjs"), str(jf)], cwd=str(REPO), env=env, text=True,
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                                encoding="utf-8", errors="replace", stdout=subprocess.PIPE, stderr=subprocess.STDOUT)   # node writes UTF-8; a Chinese/other-locale Windows would read it as GBK
         for ln in proc.stdout:
             if ln.startswith("SHEET "):
                 _, name, path = ln.strip().split(" ", 2)

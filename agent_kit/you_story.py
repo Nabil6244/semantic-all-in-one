@@ -1233,7 +1233,7 @@ def _mix(P: Path, film: dict) -> Path:
     raw, out = P / "clips" / ".mix.f32", P / "clips" / "sound.wav"
     x[:n].astype("<f4").tofile(raw)
     src = ["-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", str(raw)]
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *src, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True)
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *src, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     m_ = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
     gain = -14 - float(m_[-1]) if m_ else 0
     kit._run(["ffmpeg", "-hide_banner", "-y", *src, "-af", f"volume={gain:.2f}dB,alimiter=limit=0.8:level=0:attack=3:release=70", "-ac", "2", "-c:a", "pcm_s16le", str(out)])

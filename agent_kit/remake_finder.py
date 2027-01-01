@@ -51,7 +51,7 @@ def search(job):
     cmd = ["yt-dlp", "--flat-playlist", "--no-warnings", "--extractor-args", "youtubetab:approximate_date",
            "--playlist-end", "18", "--print", FIELDS, url]
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=25)
     except subprocess.TimeoutExpired:
         return topic, {}, False
     return topic, parse(r.stdout, topic), bool(r.stdout.strip())

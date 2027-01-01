@@ -20,6 +20,9 @@ if (state !== false) { console.log(state ? 'BUSY Flow is making something else; 
 // Flow accounts never used for sheets, by exact label (owner 2026-12-24: skip Account 3). FLOW_SKIP_ACCOUNTS="A,B" changes the list, "" clears it.
 const SKIP = new Set((process.env.FLOW_SKIP_ACCOUNTS ?? 'Account 3').split(',').map((x) => x.trim()).filter(Boolean));
 if (!accounts.some((a) => a.authenticated && !SKIP.has(a.label))) { console.log(`ERROR no signed-in Flow account left after skipping ${[...SKIP].join(', ')}; nothing was sent`); process.exit(3); }     // an empty list would mean "use them all"
+// Flow mode as the app's Settings -> Flow picks it (paint_cast.py passes FLOW_PAINT_MODE): agent = many pictures in one request.
+const MODE = ['agent', 'ui', 'rpc'].includes(process.env.FLOW_PAINT_MODE) ? process.env.FLOW_PAINT_MODE : 'ui';
+console.log(`FLOW mode ${MODE}`);
 const groups = new Map(); for (const s of job.sheets) { const k = JSON.stringify([s.refs || [], !!s.tall]); groups.set(k, [...(groups.get(k) || []), s]); }
 let ok = 0;
 for (const [k, list] of groups) {
@@ -32,7 +35,7 @@ for (const [k, list] of groups) {
   };
   ws.send(JSON.stringify({ type: 'GENERATE', prompts: list.map((s) => s.prompt.replace(/\s*\n\s*/g, ' ')).join('\n'), settings: {
     mediaKind: 'image', model: 'BELUGA', aspectRatio: tall ? 'IMAGE_ASPECT_RATIO_PORTRAIT' : 'IMAGE_ASPECT_RATIO_LANDSCAPE', imageCount: 1, autoDownload: true, outputDir: raw, folder: job.id,
-    generationMode: 'ui' /* rpc paints, then its download is often refused (HTTP 401) */, ...(refs.length ? { referenceImages: refs } : {}), delayMin: 2, delayMax: 4, refreshFrequency: 50 }, accountIds: accounts.filter((a) => a.authenticated && !SKIP.has(a.label)).slice(0, list.length).map((a) => a.id) }));     // no more accounts than sheets: each extra one waits its 20 s turn for nothing
+    generationMode: MODE /* agent batches many; ui one by one; rpc paints, then its download is often refused (HTTP 401) */, ...(refs.length ? { referenceImages: refs } : {}), delayMin: 2, delayMax: 4, refreshFrequency: 50 }, accountIds: accounts.filter((a) => a.authenticated && !SKIP.has(a.label)).slice(0, MODE === 'agent' ? Math.max(1, Math.ceil(list.length / 8)) : list.length).map((a) => a.id) }));     // no more accounts than needed: each extra one waits its 20 s turn for nothing (agent: ~8 pictures per account request)
   const end = Date.now() + 15 * 60 * 1000; while (!done && Date.now() < end) await new Promise((r) => setTimeout(r, 500));
   list.forEach((s, i) => { if (got[i] && fs.existsSync(got[i])) { ok++; console.log(`SHEET ${s.name} ${got[i]}`); } else console.log(`MISSING ${s.name}`); });
   for (let i = 0; i < 60 && state; i++) await new Promise((r) => setTimeout(r, 500));       // the engine is free again before the next group
